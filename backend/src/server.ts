@@ -1,23 +1,33 @@
 import Fastify from "fastify";
 import cors from "@fastify/cors";
 import { Prisma, PrismaClient } from "@prisma/client";
+import "./config.js";
 
 const app = Fastify({ logger: true });
 const prisma = new PrismaClient();
 await app.register(cors, { origin: true, methods: ["GET"] });
 
 app.get("/health", async () => ({ ok: true }));
-/** Royalty received by each star club (3% of every withdrawal), and what went to the vault while empty. */
+/** Weekly royalty received by each star club, and what went to the vault when empty at close. */
 app.get("/api/clubs", async () => {
-  const [received, toVault, checkpoint] = await Promise.all([
+  const [received, toVault, funding, checkpoint] = await Promise.all([
     prisma.clubRoyalty.groupBy({ by: ["rank"], where: { members: { gt: 0 } }, _sum: { amount: true }, _count: true }),
     prisma.clubRoyalty.groupBy({ by: ["rank"], where: { members: 0 }, _sum: { amount: true } }),
+    prisma.$queryRaw<{ regular: Prisma.Decimal; fifth: Prisma.Decimal }[]>(Prisma.sql`
+      SELECT
+        COALESCE(SUM(TRUNC(royalty / 5)), 0) AS regular,
+        COALESCE(SUM(royalty - TRUNC(royalty / 5) * 4), 0) AS fifth
+      FROM "Claim"
+    `),
     prisma.blockCheckpoint.findFirst({ orderBy: { blockNumber: "desc" } }),
   ]);
+  const regularFunding = funding[0]?.regular.toFixed() ?? "0";
+  const fifthFunding = funding[0]?.fifth.toFixed() ?? "0";
   return {
     indexedThrough: checkpoint?.blockNumber.toString() ?? null,
     clubs: [1, 2, 3, 4, 5].map((rank) => ({
       rank,
+      funded: rank === 5 ? fifthFunding : regularFunding,
       received: received.find((row) => row.rank === rank)?._sum.amount?.toFixed() ?? "0",
       distributions: received.find((row) => row.rank === rank)?._count ?? 0,
       toVault: toVault.find((row) => row.rank === rank)?._sum.amount?.toFixed() ?? "0",
@@ -311,7 +321,8 @@ app.get<{ Params: { address: string } }>("/api/participants/:address/income", as
 });
 
 const port = Number(process.env.PORT ?? 4000);
-await app.listen({ port, host: "0.0.0.0" });
+const host = process.env.HOST ?? "127.0.0.1";
+await app.listen({ port, host });
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.on(signal, async () => { await app.close(); await prisma.$disconnect(); process.exit(0); });

@@ -25,6 +25,11 @@
       "address": "0xaDcA8CcdC6B8C945F0bB3aE86f347ef23C569205",
       "txHash": "0xda66a0e574cd8acaaad5841c46a55521f9769fe3c0c26c2331d16d4966c36807",
       "kind": "uups"
+    },
+    {
+      "address": "0x51Ba3e1dad6Ebe3F36392191D57F31497939A60E",
+      "txHash": "0x887e8132904565b8a8ea42b6a6c906a952ac564516b0dccec003e3cebd55adc3",
+      "kind": "uups"
     }
   ],
   "impls": {
@@ -28280,6 +28285,4022 @@
           },
           "t_mapping(t_uint256,t_mapping(t_address,t_uint64))": {
             "label": "mapping(uint256 => mapping(address => uint64))",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_uint256,t_struct(WeeklyCompetition)2333_storage)": {
+            "label": "mapping(uint256 => struct OpenProtocolParticipation.WeeklyCompetition)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_uint64,t_address)": {
+            "label": "mapping(uint64 => address)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_uint8,t_mapping(t_uint64,t_address))": {
+            "label": "mapping(uint8 => mapping(uint64 => address))",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_uint8,t_uint128)": {
+            "label": "mapping(uint8 => uint128)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_uint8,t_uint256)": {
+            "label": "mapping(uint8 => uint256)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_uint8,t_uint64)": {
+            "label": "mapping(uint8 => uint64)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_uint8,t_uint8)": {
+            "label": "mapping(uint8 => uint8)",
+            "numberOfBytes": "32"
+          },
+          "t_struct(Participant)2326_storage": {
+            "label": "struct OpenProtocolParticipation.Participant",
+            "members": [
+              {
+                "label": "id",
+                "type": "t_uint64",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "directCount",
+                "type": "t_uint64",
+                "offset": 8,
+                "slot": "0"
+              },
+              {
+                "label": "sponsor",
+                "type": "t_address",
+                "offset": 0,
+                "slot": "1"
+              },
+              {
+                "label": "joinedAt",
+                "type": "t_uint64",
+                "offset": 20,
+                "slot": "1"
+              }
+            ],
+            "numberOfBytes": "64"
+          },
+          "t_struct(WeeklyCompetition)2333_storage": {
+            "label": "struct OpenProtocolParticipation.WeeklyCompetition",
+            "members": [
+              {
+                "label": "leader",
+                "type": "t_address",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "winningDirects",
+                "type": "t_uint64",
+                "offset": 20,
+                "slot": "0"
+              },
+              {
+                "label": "closed",
+                "type": "t_bool",
+                "offset": 28,
+                "slot": "0"
+              }
+            ],
+            "numberOfBytes": "32"
+          },
+          "t_uint128": {
+            "label": "uint128",
+            "numberOfBytes": "16"
+          },
+          "t_uint8": {
+            "label": "uint8",
+            "numberOfBytes": "1"
+          }
+        },
+        "namespaces": {
+          "erc7201:openzeppelin.storage.ReentrancyGuard": [
+            {
+              "contract": "ReentrancyGuardUpgradeable",
+              "label": "_status",
+              "type": "t_uint256",
+              "src": "@openzeppelin/contracts-upgradeable/utils/ReentrancyGuardUpgradeable.sol:43",
+              "offset": 0,
+              "slot": "0"
+            }
+          ],
+          "erc7201:openzeppelin.storage.Ownable": [
+            {
+              "contract": "OwnableUpgradeable",
+              "label": "_owner",
+              "type": "t_address",
+              "src": "@openzeppelin/contracts-upgradeable/access/OwnableUpgradeable.sol:24",
+              "offset": 0,
+              "slot": "0"
+            }
+          ],
+          "erc7201:openzeppelin.storage.Initializable": [
+            {
+              "contract": "Initializable",
+              "label": "_initialized",
+              "type": "t_uint64",
+              "src": "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol:69",
+              "offset": 0,
+              "slot": "0"
+            },
+            {
+              "contract": "Initializable",
+              "label": "_initializing",
+              "type": "t_bool",
+              "src": "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol:73",
+              "offset": 8,
+              "slot": "0"
+            }
+          ]
+        }
+      }
+    },
+    "8086c5d839fca47c5a8cc0eacbac9a06337953616370f8563bf7e552466c0258": {
+      "address": "0x1364edc75aF12e8B59058eAEeD2649454D5c9f1c",
+      "txHash": "0x16d2c3fa1e632e4addd494ba64effa2402a0b907ec02f9475bc24bedae27688a",
+      "layout": {
+        "solcVersion": "0.8.28",
+        "storage": [
+          {
+            "label": "paymentToken",
+            "offset": 0,
+            "slot": "0",
+            "type": "t_contract(IERC20)1974",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:57"
+          },
+          {
+            "label": "workingPool",
+            "offset": 0,
+            "slot": "1",
+            "type": "t_address",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:58"
+          },
+          {
+            "label": "nonWorkingPool",
+            "offset": 0,
+            "slot": "2",
+            "type": "t_address",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:59"
+          },
+          {
+            "label": "fiveStarClub",
+            "offset": 0,
+            "slot": "3",
+            "type": "t_address",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:60"
+          },
+          {
+            "label": "developmentFund",
+            "offset": 0,
+            "slot": "4",
+            "type": "t_address",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:61"
+          },
+          {
+            "label": "ticketPrice",
+            "offset": 0,
+            "slot": "5",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:62"
+          },
+          {
+            "label": "tokenUnit",
+            "offset": 0,
+            "slot": "6",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:63"
+          },
+          {
+            "label": "workingAllocation",
+            "offset": 0,
+            "slot": "7",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:64"
+          },
+          {
+            "label": "nonWorkingAllocation",
+            "offset": 0,
+            "slot": "8",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:65"
+          },
+          {
+            "label": "clubAllocation",
+            "offset": 0,
+            "slot": "9",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:66"
+          },
+          {
+            "label": "memberCount",
+            "offset": 0,
+            "slot": "10",
+            "type": "t_uint64",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:68"
+          },
+          {
+            "label": "matrixCursor",
+            "offset": 8,
+            "slot": "10",
+            "type": "t_uint64",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:69"
+          },
+          {
+            "label": "fiveStarCount",
+            "offset": 16,
+            "slot": "10",
+            "type": "t_uint64",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:70"
+          },
+          {
+            "label": "totalParticipated",
+            "offset": 0,
+            "slot": "11",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:71"
+          },
+          {
+            "label": "totalWorkingAllocated",
+            "offset": 0,
+            "slot": "12",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:72"
+          },
+          {
+            "label": "totalNonWorkingAllocated",
+            "offset": 0,
+            "slot": "13",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:73"
+          },
+          {
+            "label": "totalClubAllocated",
+            "offset": 0,
+            "slot": "14",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:74"
+          },
+          {
+            "label": "totalGrossRewards",
+            "offset": 0,
+            "slot": "15",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:75"
+          },
+          {
+            "label": "totalClaimedGross",
+            "offset": 0,
+            "slot": "16",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:76"
+          },
+          {
+            "label": "workingReserve",
+            "offset": 0,
+            "slot": "17",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:77"
+          },
+          {
+            "label": "singleLegReserve",
+            "offset": 0,
+            "slot": "18",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:78"
+          },
+          {
+            "label": "nonWorkingReserve",
+            "offset": 0,
+            "slot": "19",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:79"
+          },
+          {
+            "label": "pendingNonWorkingRedirect",
+            "offset": 0,
+            "slot": "20",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:80"
+          },
+          {
+            "label": "superstarReserve",
+            "offset": 0,
+            "slot": "21",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:81"
+          },
+          {
+            "label": "fiveStarLiability",
+            "offset": 0,
+            "slot": "22",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:82"
+          },
+          {
+            "label": "accFiveStarRewardPerMember",
+            "offset": 0,
+            "slot": "23",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:83"
+          },
+          {
+            "label": "totalFiveStarWeight",
+            "offset": 0,
+            "slot": "24",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:84"
+          },
+          {
+            "label": "workingAutoUpgradeConsumed",
+            "offset": 0,
+            "slot": "25",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:85"
+          },
+          {
+            "label": "nonWorkingAutoUpgradeConsumed",
+            "offset": 0,
+            "slot": "26",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:86"
+          },
+          {
+            "label": "participants",
+            "offset": 0,
+            "slot": "27",
+            "type": "t_mapping(t_address,t_struct(Participant)3008_storage)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:88"
+          },
+          {
+            "label": "memberById",
+            "offset": 0,
+            "slot": "28",
+            "type": "t_mapping(t_uint64,t_address)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:89"
+          },
+          {
+            "label": "matrixQueue",
+            "offset": 0,
+            "slot": "29",
+            "type": "t_mapping(t_uint64,t_address)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:90"
+          },
+          {
+            "label": "matrixParent",
+            "offset": 0,
+            "slot": "30",
+            "type": "t_mapping(t_address,t_address)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:91"
+          },
+          {
+            "label": "matrixChildren",
+            "offset": 0,
+            "slot": "31",
+            "type": "t_mapping(t_address,t_array(t_address)2_storage)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:92"
+          },
+          {
+            "label": "teamCount",
+            "offset": 0,
+            "slot": "32",
+            "type": "t_mapping(t_address,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:93"
+          },
+          {
+            "label": "workingLevel",
+            "offset": 0,
+            "slot": "33",
+            "type": "t_mapping(t_address,t_uint8)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:94"
+          },
+          {
+            "label": "nonWorkingLevel",
+            "offset": 0,
+            "slot": "34",
+            "type": "t_mapping(t_address,t_uint8)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:95"
+          },
+          {
+            "label": "starRank",
+            "offset": 0,
+            "slot": "35",
+            "type": "t_mapping(t_address,t_uint8)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:96"
+          },
+          {
+            "label": "workingReentries",
+            "offset": 0,
+            "slot": "36",
+            "type": "t_mapping(t_address,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:97"
+          },
+          {
+            "label": "nonWorkingReentries",
+            "offset": 0,
+            "slot": "37",
+            "type": "t_mapping(t_address,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:98"
+          },
+          {
+            "label": "singleLegEntries",
+            "offset": 0,
+            "slot": "38",
+            "type": "t_mapping(t_address,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:99"
+          },
+          {
+            "label": "singleLegReentries",
+            "offset": 0,
+            "slot": "39",
+            "type": "t_mapping(t_address,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:100"
+          },
+          {
+            "label": "nonWorkingEntryCredit",
+            "offset": 0,
+            "slot": "40",
+            "type": "t_mapping(t_address,t_uint256)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:101"
+          },
+          {
+            "label": "qualifiedLevelTeamCount",
+            "offset": 0,
+            "slot": "41",
+            "type": "t_mapping(t_address,t_mapping(t_uint8,t_uint64))",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:102"
+          },
+          {
+            "label": "autoUpgradeCredit",
+            "offset": 0,
+            "slot": "42",
+            "type": "t_mapping(t_address,t_uint256)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:103"
+          },
+          {
+            "label": "claimable",
+            "offset": 0,
+            "slot": "43",
+            "type": "t_mapping(t_address,t_uint256)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:104"
+          },
+          {
+            "label": "fiveStarRewardDebt",
+            "offset": 0,
+            "slot": "44",
+            "type": "t_mapping(t_address,t_uint256)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:105"
+          },
+          {
+            "label": "fiveStarWeight",
+            "offset": 0,
+            "slot": "45",
+            "type": "t_mapping(t_address,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:106"
+          },
+          {
+            "label": "singleLegLevel",
+            "offset": 0,
+            "slot": "46",
+            "type": "t_mapping(t_address,t_uint8)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:107"
+          },
+          {
+            "label": "pendingSingleLegIncome",
+            "offset": 0,
+            "slot": "47",
+            "type": "t_mapping(t_address,t_uint256)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:108"
+          },
+          {
+            "label": "pendingWorkingPoolIncome",
+            "offset": 0,
+            "slot": "48",
+            "type": "t_mapping(t_address,t_uint256)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:109"
+          },
+          {
+            "label": "pendingNonWorkingPoolIncome",
+            "offset": 0,
+            "slot": "49",
+            "type": "t_mapping(t_address,t_uint256)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:110"
+          },
+          {
+            "label": "rankedPoolRewardsCredited",
+            "offset": 0,
+            "slot": "50",
+            "type": "t_mapping(t_address,t_uint256)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:111"
+          },
+          {
+            "label": "weeklyDirects",
+            "offset": 0,
+            "slot": "51",
+            "type": "t_mapping(t_uint256,t_mapping(t_address,t_uint64))",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:112"
+          },
+          {
+            "label": "weeklyCompetition",
+            "offset": 0,
+            "slot": "52",
+            "type": "t_mapping(t_uint256,t_struct(WeeklyCompetition)3015_storage)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:113"
+          },
+          {
+            "label": "accClubRewardPerMember",
+            "offset": 0,
+            "slot": "53",
+            "type": "t_mapping(t_uint8,t_uint256)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:117"
+          },
+          {
+            "label": "clubMemberCount",
+            "offset": 0,
+            "slot": "54",
+            "type": "t_mapping(t_uint8,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:119"
+          },
+          {
+            "label": "clubRank",
+            "offset": 0,
+            "slot": "55",
+            "type": "t_mapping(t_address,t_uint8)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:121"
+          },
+          {
+            "label": "clubRewardDebt",
+            "offset": 0,
+            "slot": "56",
+            "type": "t_mapping(t_address,t_uint256)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:122"
+          },
+          {
+            "label": "clubLiability",
+            "offset": 0,
+            "slot": "57",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:124"
+          },
+          {
+            "label": "levelTeamCount",
+            "offset": 0,
+            "slot": "58",
+            "type": "t_mapping(t_address,t_mapping(t_uint8,t_uint64))",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:128"
+          },
+          {
+            "label": "levelTeamRecorded",
+            "offset": 0,
+            "slot": "59",
+            "type": "t_mapping(t_address,t_bool)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:130"
+          },
+          {
+            "label": "incomeByReason",
+            "offset": 0,
+            "slot": "60",
+            "type": "t_mapping(t_address,t_mapping(t_bytes32,t_uint256))",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:134"
+          },
+          {
+            "label": "incomeCountByReason",
+            "offset": 0,
+            "slot": "61",
+            "type": "t_mapping(t_address,t_mapping(t_bytes32,t_uint64))",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:135"
+          },
+          {
+            "label": "totalWithdrawnGross",
+            "offset": 0,
+            "slot": "62",
+            "type": "t_mapping(t_address,t_uint256)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:137"
+          },
+          {
+            "label": "withdrawCount",
+            "offset": 0,
+            "slot": "63",
+            "type": "t_mapping(t_address,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:138"
+          },
+          {
+            "label": "directList",
+            "offset": 0,
+            "slot": "64",
+            "type": "t_mapping(t_address,t_array(t_address)dyn_storage)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:139"
+          },
+          {
+            "label": "directListed",
+            "offset": 0,
+            "slot": "65",
+            "type": "t_mapping(t_address,t_bool)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:140"
+          },
+          {
+            "label": "heldRoyalty",
+            "offset": 0,
+            "slot": "66",
+            "type": "t_mapping(t_address,t_uint256)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:144"
+          },
+          {
+            "label": "heldRoyaltyLiability",
+            "offset": 0,
+            "slot": "67",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:145"
+          },
+          {
+            "label": "nonWorkingTeamCount",
+            "offset": 0,
+            "slot": "68",
+            "type": "t_mapping(t_address,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:149"
+          },
+          {
+            "label": "lineLength",
+            "offset": 0,
+            "slot": "69",
+            "type": "t_uint64",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:154"
+          },
+          {
+            "label": "lineOwner",
+            "offset": 0,
+            "slot": "70",
+            "type": "t_mapping(t_uint64,t_address)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:155"
+          },
+          {
+            "label": "primaryPosition",
+            "offset": 0,
+            "slot": "71",
+            "type": "t_mapping(t_address,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:156"
+          },
+          {
+            "label": "reentryPosition",
+            "offset": 0,
+            "slot": "72",
+            "type": "t_mapping(t_address,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:157"
+          },
+          {
+            "label": "reentryLevel",
+            "offset": 0,
+            "slot": "73",
+            "type": "t_mapping(t_address,t_uint8)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:158"
+          },
+          {
+            "label": "lineCursor",
+            "offset": 0,
+            "slot": "74",
+            "type": "t_mapping(t_uint8,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:160"
+          },
+          {
+            "label": "workingEnteredCount",
+            "offset": 0,
+            "slot": "75",
+            "type": "t_mapping(t_address,t_mapping(t_uint8,t_uint64))",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:165"
+          },
+          {
+            "label": "nonWorkingTicketAllocation",
+            "offset": 0,
+            "slot": "76",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:169"
+          },
+          {
+            "label": "matrixFilled",
+            "offset": 0,
+            "slot": "77",
+            "type": "t_mapping(t_address,t_mapping(t_uint8,t_uint8))",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:174"
+          },
+          {
+            "label": "singleLegReached",
+            "offset": 0,
+            "slot": "78",
+            "type": "t_mapping(t_uint8,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:178"
+          },
+          {
+            "label": "singleLegBehind",
+            "offset": 0,
+            "slot": "79",
+            "type": "t_mapping(t_uint8,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:180"
+          },
+          {
+            "label": "nonWorkingQueue",
+            "offset": 0,
+            "slot": "80",
+            "type": "t_mapping(t_uint8,t_mapping(t_uint64,t_address))",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:184"
+          },
+          {
+            "label": "nonWorkingQueueBounds",
+            "offset": 0,
+            "slot": "81",
+            "type": "t_mapping(t_uint8,t_uint128)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:186"
+          },
+          {
+            "label": "workingExtraPositions",
+            "offset": 0,
+            "slot": "82",
+            "type": "t_mapping(t_address,t_mapping(t_uint8,t_uint64))",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:189"
+          },
+          {
+            "label": "singleLegReentryConsumed",
+            "offset": 0,
+            "slot": "83",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:192"
+          },
+          {
+            "label": "singleLegCursorsUpdated",
+            "offset": 0,
+            "slot": "84",
+            "type": "t_bool",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:193"
+          },
+          {
+            "label": "__gap",
+            "offset": 0,
+            "slot": "85",
+            "type": "t_array(t_uint256)18_storage",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:197"
+          }
+        ],
+        "types": {
+          "t_address": {
+            "label": "address",
+            "numberOfBytes": "20"
+          },
+          "t_bool": {
+            "label": "bool",
+            "numberOfBytes": "1"
+          },
+          "t_struct(InitializableStorage)73_storage": {
+            "label": "struct Initializable.InitializableStorage",
+            "members": [
+              {
+                "label": "_initialized",
+                "type": "t_uint64",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "_initializing",
+                "type": "t_bool",
+                "offset": 8,
+                "slot": "0"
+              }
+            ],
+            "numberOfBytes": "32"
+          },
+          "t_struct(OwnableStorage)13_storage": {
+            "label": "struct OwnableUpgradeable.OwnableStorage",
+            "members": [
+              {
+                "label": "_owner",
+                "type": "t_address",
+                "offset": 0,
+                "slot": "0"
+              }
+            ],
+            "numberOfBytes": "32"
+          },
+          "t_struct(ReentrancyGuardStorage)226_storage": {
+            "label": "struct ReentrancyGuardUpgradeable.ReentrancyGuardStorage",
+            "members": [
+              {
+                "label": "_status",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "0"
+              }
+            ],
+            "numberOfBytes": "32"
+          },
+          "t_uint256": {
+            "label": "uint256",
+            "numberOfBytes": "32"
+          },
+          "t_uint64": {
+            "label": "uint64",
+            "numberOfBytes": "8"
+          },
+          "t_array(t_address)2_storage": {
+            "label": "address[2]",
+            "numberOfBytes": "64"
+          },
+          "t_array(t_address)dyn_storage": {
+            "label": "address[]",
+            "numberOfBytes": "32"
+          },
+          "t_array(t_uint256)18_storage": {
+            "label": "uint256[18]",
+            "numberOfBytes": "576"
+          },
+          "t_bytes32": {
+            "label": "bytes32",
+            "numberOfBytes": "32"
+          },
+          "t_contract(IERC20)1974": {
+            "label": "contract IERC20",
+            "numberOfBytes": "20"
+          },
+          "t_mapping(t_address,t_address)": {
+            "label": "mapping(address => address)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_array(t_address)2_storage)": {
+            "label": "mapping(address => address[2])",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_array(t_address)dyn_storage)": {
+            "label": "mapping(address => address[])",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_bool)": {
+            "label": "mapping(address => bool)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_mapping(t_bytes32,t_uint256))": {
+            "label": "mapping(address => mapping(bytes32 => uint256))",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_mapping(t_bytes32,t_uint64))": {
+            "label": "mapping(address => mapping(bytes32 => uint64))",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_mapping(t_uint8,t_uint64))": {
+            "label": "mapping(address => mapping(uint8 => uint64))",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_mapping(t_uint8,t_uint8))": {
+            "label": "mapping(address => mapping(uint8 => uint8))",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_struct(Participant)3008_storage)": {
+            "label": "mapping(address => struct OpenProtocolParticipation.Participant)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_uint256)": {
+            "label": "mapping(address => uint256)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_uint64)": {
+            "label": "mapping(address => uint64)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_uint8)": {
+            "label": "mapping(address => uint8)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_bytes32,t_uint256)": {
+            "label": "mapping(bytes32 => uint256)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_bytes32,t_uint64)": {
+            "label": "mapping(bytes32 => uint64)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_uint256,t_mapping(t_address,t_uint64))": {
+            "label": "mapping(uint256 => mapping(address => uint64))",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_uint256,t_struct(WeeklyCompetition)3015_storage)": {
+            "label": "mapping(uint256 => struct OpenProtocolParticipation.WeeklyCompetition)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_uint64,t_address)": {
+            "label": "mapping(uint64 => address)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_uint8,t_mapping(t_uint64,t_address))": {
+            "label": "mapping(uint8 => mapping(uint64 => address))",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_uint8,t_uint128)": {
+            "label": "mapping(uint8 => uint128)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_uint8,t_uint256)": {
+            "label": "mapping(uint8 => uint256)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_uint8,t_uint64)": {
+            "label": "mapping(uint8 => uint64)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_uint8,t_uint8)": {
+            "label": "mapping(uint8 => uint8)",
+            "numberOfBytes": "32"
+          },
+          "t_struct(Participant)3008_storage": {
+            "label": "struct OpenProtocolParticipation.Participant",
+            "members": [
+              {
+                "label": "id",
+                "type": "t_uint64",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "directCount",
+                "type": "t_uint64",
+                "offset": 8,
+                "slot": "0"
+              },
+              {
+                "label": "sponsor",
+                "type": "t_address",
+                "offset": 0,
+                "slot": "1"
+              },
+              {
+                "label": "joinedAt",
+                "type": "t_uint64",
+                "offset": 20,
+                "slot": "1"
+              }
+            ],
+            "numberOfBytes": "64"
+          },
+          "t_struct(WeeklyCompetition)3015_storage": {
+            "label": "struct OpenProtocolParticipation.WeeklyCompetition",
+            "members": [
+              {
+                "label": "leader",
+                "type": "t_address",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "winningDirects",
+                "type": "t_uint64",
+                "offset": 20,
+                "slot": "0"
+              },
+              {
+                "label": "closed",
+                "type": "t_bool",
+                "offset": 28,
+                "slot": "0"
+              }
+            ],
+            "numberOfBytes": "32"
+          },
+          "t_uint128": {
+            "label": "uint128",
+            "numberOfBytes": "16"
+          },
+          "t_uint8": {
+            "label": "uint8",
+            "numberOfBytes": "1"
+          }
+        },
+        "namespaces": {
+          "erc7201:openzeppelin.storage.ReentrancyGuard": [
+            {
+              "contract": "ReentrancyGuardUpgradeable",
+              "label": "_status",
+              "type": "t_uint256",
+              "src": "@openzeppelin/contracts-upgradeable/utils/ReentrancyGuardUpgradeable.sol:43",
+              "offset": 0,
+              "slot": "0"
+            }
+          ],
+          "erc7201:openzeppelin.storage.Ownable": [
+            {
+              "contract": "OwnableUpgradeable",
+              "label": "_owner",
+              "type": "t_address",
+              "src": "@openzeppelin/contracts-upgradeable/access/OwnableUpgradeable.sol:24",
+              "offset": 0,
+              "slot": "0"
+            }
+          ],
+          "erc7201:openzeppelin.storage.Initializable": [
+            {
+              "contract": "Initializable",
+              "label": "_initialized",
+              "type": "t_uint64",
+              "src": "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol:69",
+              "offset": 0,
+              "slot": "0"
+            },
+            {
+              "contract": "Initializable",
+              "label": "_initializing",
+              "type": "t_bool",
+              "src": "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol:73",
+              "offset": 8,
+              "slot": "0"
+            }
+          ]
+        }
+      }
+    },
+    "971ab0e030afb60b0ee16b666ed4b74e2ac97ca10543ccee819888b88f4b45e9": {
+      "address": "0x0c01EB66C417feA19C061ad12C86a3b78034c5dD",
+      "txHash": "0xa15d8373b8991caa88938c4631fb354a2d48845860d2bcc373c0f3555c23b900",
+      "layout": {
+        "solcVersion": "0.8.28",
+        "storage": [
+          {
+            "label": "paymentToken",
+            "offset": 0,
+            "slot": "0",
+            "type": "t_contract(IERC20)1322",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:57"
+          },
+          {
+            "label": "workingPool",
+            "offset": 0,
+            "slot": "1",
+            "type": "t_address",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:58"
+          },
+          {
+            "label": "nonWorkingPool",
+            "offset": 0,
+            "slot": "2",
+            "type": "t_address",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:59"
+          },
+          {
+            "label": "fiveStarClub",
+            "offset": 0,
+            "slot": "3",
+            "type": "t_address",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:60"
+          },
+          {
+            "label": "developmentFund",
+            "offset": 0,
+            "slot": "4",
+            "type": "t_address",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:61"
+          },
+          {
+            "label": "ticketPrice",
+            "offset": 0,
+            "slot": "5",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:62"
+          },
+          {
+            "label": "tokenUnit",
+            "offset": 0,
+            "slot": "6",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:63"
+          },
+          {
+            "label": "workingAllocation",
+            "offset": 0,
+            "slot": "7",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:64"
+          },
+          {
+            "label": "nonWorkingAllocation",
+            "offset": 0,
+            "slot": "8",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:65"
+          },
+          {
+            "label": "clubAllocation",
+            "offset": 0,
+            "slot": "9",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:66"
+          },
+          {
+            "label": "memberCount",
+            "offset": 0,
+            "slot": "10",
+            "type": "t_uint64",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:68"
+          },
+          {
+            "label": "matrixCursor",
+            "offset": 8,
+            "slot": "10",
+            "type": "t_uint64",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:69"
+          },
+          {
+            "label": "fiveStarCount",
+            "offset": 16,
+            "slot": "10",
+            "type": "t_uint64",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:70"
+          },
+          {
+            "label": "totalParticipated",
+            "offset": 0,
+            "slot": "11",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:71"
+          },
+          {
+            "label": "totalWorkingAllocated",
+            "offset": 0,
+            "slot": "12",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:72"
+          },
+          {
+            "label": "totalNonWorkingAllocated",
+            "offset": 0,
+            "slot": "13",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:73"
+          },
+          {
+            "label": "totalClubAllocated",
+            "offset": 0,
+            "slot": "14",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:74"
+          },
+          {
+            "label": "totalGrossRewards",
+            "offset": 0,
+            "slot": "15",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:75"
+          },
+          {
+            "label": "totalClaimedGross",
+            "offset": 0,
+            "slot": "16",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:76"
+          },
+          {
+            "label": "workingReserve",
+            "offset": 0,
+            "slot": "17",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:77"
+          },
+          {
+            "label": "singleLegReserve",
+            "offset": 0,
+            "slot": "18",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:78"
+          },
+          {
+            "label": "nonWorkingReserve",
+            "offset": 0,
+            "slot": "19",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:79"
+          },
+          {
+            "label": "pendingNonWorkingRedirect",
+            "offset": 0,
+            "slot": "20",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:80"
+          },
+          {
+            "label": "superstarReserve",
+            "offset": 0,
+            "slot": "21",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:81"
+          },
+          {
+            "label": "fiveStarLiability",
+            "offset": 0,
+            "slot": "22",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:82"
+          },
+          {
+            "label": "accFiveStarRewardPerMember",
+            "offset": 0,
+            "slot": "23",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:83"
+          },
+          {
+            "label": "totalFiveStarWeight",
+            "offset": 0,
+            "slot": "24",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:84"
+          },
+          {
+            "label": "workingAutoUpgradeConsumed",
+            "offset": 0,
+            "slot": "25",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:85"
+          },
+          {
+            "label": "nonWorkingAutoUpgradeConsumed",
+            "offset": 0,
+            "slot": "26",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:86"
+          },
+          {
+            "label": "participants",
+            "offset": 0,
+            "slot": "27",
+            "type": "t_mapping(t_address,t_struct(Participant)2326_storage)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:88"
+          },
+          {
+            "label": "memberById",
+            "offset": 0,
+            "slot": "28",
+            "type": "t_mapping(t_uint64,t_address)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:89"
+          },
+          {
+            "label": "matrixQueue",
+            "offset": 0,
+            "slot": "29",
+            "type": "t_mapping(t_uint64,t_address)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:90"
+          },
+          {
+            "label": "matrixParent",
+            "offset": 0,
+            "slot": "30",
+            "type": "t_mapping(t_address,t_address)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:91"
+          },
+          {
+            "label": "matrixChildren",
+            "offset": 0,
+            "slot": "31",
+            "type": "t_mapping(t_address,t_array(t_address)2_storage)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:92"
+          },
+          {
+            "label": "teamCount",
+            "offset": 0,
+            "slot": "32",
+            "type": "t_mapping(t_address,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:93"
+          },
+          {
+            "label": "workingLevel",
+            "offset": 0,
+            "slot": "33",
+            "type": "t_mapping(t_address,t_uint8)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:94"
+          },
+          {
+            "label": "nonWorkingLevel",
+            "offset": 0,
+            "slot": "34",
+            "type": "t_mapping(t_address,t_uint8)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:95"
+          },
+          {
+            "label": "starRank",
+            "offset": 0,
+            "slot": "35",
+            "type": "t_mapping(t_address,t_uint8)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:96"
+          },
+          {
+            "label": "workingReentries",
+            "offset": 0,
+            "slot": "36",
+            "type": "t_mapping(t_address,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:97"
+          },
+          {
+            "label": "nonWorkingReentries",
+            "offset": 0,
+            "slot": "37",
+            "type": "t_mapping(t_address,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:98"
+          },
+          {
+            "label": "singleLegEntries",
+            "offset": 0,
+            "slot": "38",
+            "type": "t_mapping(t_address,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:99"
+          },
+          {
+            "label": "singleLegReentries",
+            "offset": 0,
+            "slot": "39",
+            "type": "t_mapping(t_address,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:100"
+          },
+          {
+            "label": "nonWorkingEntryCredit",
+            "offset": 0,
+            "slot": "40",
+            "type": "t_mapping(t_address,t_uint256)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:101"
+          },
+          {
+            "label": "qualifiedLevelTeamCount",
+            "offset": 0,
+            "slot": "41",
+            "type": "t_mapping(t_address,t_mapping(t_uint8,t_uint64))",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:102"
+          },
+          {
+            "label": "autoUpgradeCredit",
+            "offset": 0,
+            "slot": "42",
+            "type": "t_mapping(t_address,t_uint256)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:103"
+          },
+          {
+            "label": "claimable",
+            "offset": 0,
+            "slot": "43",
+            "type": "t_mapping(t_address,t_uint256)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:104"
+          },
+          {
+            "label": "fiveStarRewardDebt",
+            "offset": 0,
+            "slot": "44",
+            "type": "t_mapping(t_address,t_uint256)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:105"
+          },
+          {
+            "label": "fiveStarWeight",
+            "offset": 0,
+            "slot": "45",
+            "type": "t_mapping(t_address,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:106"
+          },
+          {
+            "label": "singleLegLevel",
+            "offset": 0,
+            "slot": "46",
+            "type": "t_mapping(t_address,t_uint8)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:107"
+          },
+          {
+            "label": "pendingSingleLegIncome",
+            "offset": 0,
+            "slot": "47",
+            "type": "t_mapping(t_address,t_uint256)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:108"
+          },
+          {
+            "label": "pendingWorkingPoolIncome",
+            "offset": 0,
+            "slot": "48",
+            "type": "t_mapping(t_address,t_uint256)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:109"
+          },
+          {
+            "label": "pendingNonWorkingPoolIncome",
+            "offset": 0,
+            "slot": "49",
+            "type": "t_mapping(t_address,t_uint256)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:110"
+          },
+          {
+            "label": "rankedPoolRewardsCredited",
+            "offset": 0,
+            "slot": "50",
+            "type": "t_mapping(t_address,t_uint256)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:111"
+          },
+          {
+            "label": "weeklyDirects",
+            "offset": 0,
+            "slot": "51",
+            "type": "t_mapping(t_uint256,t_mapping(t_address,t_uint64))",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:112"
+          },
+          {
+            "label": "weeklyCompetition",
+            "offset": 0,
+            "slot": "52",
+            "type": "t_mapping(t_uint256,t_struct(WeeklyCompetition)2333_storage)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:113"
+          },
+          {
+            "label": "accClubRewardPerMember",
+            "offset": 0,
+            "slot": "53",
+            "type": "t_mapping(t_uint8,t_uint256)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:117"
+          },
+          {
+            "label": "clubMemberCount",
+            "offset": 0,
+            "slot": "54",
+            "type": "t_mapping(t_uint8,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:119"
+          },
+          {
+            "label": "clubRank",
+            "offset": 0,
+            "slot": "55",
+            "type": "t_mapping(t_address,t_uint8)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:121"
+          },
+          {
+            "label": "clubRewardDebt",
+            "offset": 0,
+            "slot": "56",
+            "type": "t_mapping(t_address,t_uint256)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:122"
+          },
+          {
+            "label": "clubLiability",
+            "offset": 0,
+            "slot": "57",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:124"
+          },
+          {
+            "label": "levelTeamCount",
+            "offset": 0,
+            "slot": "58",
+            "type": "t_mapping(t_address,t_mapping(t_uint8,t_uint64))",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:128"
+          },
+          {
+            "label": "levelTeamRecorded",
+            "offset": 0,
+            "slot": "59",
+            "type": "t_mapping(t_address,t_bool)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:130"
+          },
+          {
+            "label": "incomeByReason",
+            "offset": 0,
+            "slot": "60",
+            "type": "t_mapping(t_address,t_mapping(t_bytes32,t_uint256))",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:134"
+          },
+          {
+            "label": "incomeCountByReason",
+            "offset": 0,
+            "slot": "61",
+            "type": "t_mapping(t_address,t_mapping(t_bytes32,t_uint64))",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:135"
+          },
+          {
+            "label": "totalWithdrawnGross",
+            "offset": 0,
+            "slot": "62",
+            "type": "t_mapping(t_address,t_uint256)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:137"
+          },
+          {
+            "label": "withdrawCount",
+            "offset": 0,
+            "slot": "63",
+            "type": "t_mapping(t_address,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:138"
+          },
+          {
+            "label": "directList",
+            "offset": 0,
+            "slot": "64",
+            "type": "t_mapping(t_address,t_array(t_address)dyn_storage)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:139"
+          },
+          {
+            "label": "directListed",
+            "offset": 0,
+            "slot": "65",
+            "type": "t_mapping(t_address,t_bool)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:140"
+          },
+          {
+            "label": "heldRoyalty",
+            "offset": 0,
+            "slot": "66",
+            "type": "t_mapping(t_address,t_uint256)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:144"
+          },
+          {
+            "label": "heldRoyaltyLiability",
+            "offset": 0,
+            "slot": "67",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:145"
+          },
+          {
+            "label": "nonWorkingTeamCount",
+            "offset": 0,
+            "slot": "68",
+            "type": "t_mapping(t_address,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:149"
+          },
+          {
+            "label": "lineLength",
+            "offset": 0,
+            "slot": "69",
+            "type": "t_uint64",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:154"
+          },
+          {
+            "label": "lineOwner",
+            "offset": 0,
+            "slot": "70",
+            "type": "t_mapping(t_uint64,t_address)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:155"
+          },
+          {
+            "label": "primaryPosition",
+            "offset": 0,
+            "slot": "71",
+            "type": "t_mapping(t_address,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:156"
+          },
+          {
+            "label": "reentryPosition",
+            "offset": 0,
+            "slot": "72",
+            "type": "t_mapping(t_address,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:157"
+          },
+          {
+            "label": "reentryLevel",
+            "offset": 0,
+            "slot": "73",
+            "type": "t_mapping(t_address,t_uint8)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:158"
+          },
+          {
+            "label": "lineCursor",
+            "offset": 0,
+            "slot": "74",
+            "type": "t_mapping(t_uint8,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:160"
+          },
+          {
+            "label": "workingEnteredCount",
+            "offset": 0,
+            "slot": "75",
+            "type": "t_mapping(t_address,t_mapping(t_uint8,t_uint64))",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:165"
+          },
+          {
+            "label": "nonWorkingTicketAllocation",
+            "offset": 0,
+            "slot": "76",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:169"
+          },
+          {
+            "label": "matrixFilled",
+            "offset": 0,
+            "slot": "77",
+            "type": "t_mapping(t_address,t_mapping(t_uint8,t_uint8))",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:174"
+          },
+          {
+            "label": "singleLegReached",
+            "offset": 0,
+            "slot": "78",
+            "type": "t_mapping(t_uint8,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:178"
+          },
+          {
+            "label": "singleLegBehind",
+            "offset": 0,
+            "slot": "79",
+            "type": "t_mapping(t_uint8,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:180"
+          },
+          {
+            "label": "nonWorkingQueue",
+            "offset": 0,
+            "slot": "80",
+            "type": "t_mapping(t_uint8,t_mapping(t_uint64,t_address))",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:184"
+          },
+          {
+            "label": "nonWorkingQueueBounds",
+            "offset": 0,
+            "slot": "81",
+            "type": "t_mapping(t_uint8,t_uint128)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:186"
+          },
+          {
+            "label": "workingExtraPositions",
+            "offset": 0,
+            "slot": "82",
+            "type": "t_mapping(t_address,t_mapping(t_uint8,t_uint64))",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:189"
+          },
+          {
+            "label": "singleLegReentryConsumed",
+            "offset": 0,
+            "slot": "83",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:192"
+          },
+          {
+            "label": "singleLegCursorsUpdated",
+            "offset": 0,
+            "slot": "84",
+            "type": "t_bool",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:193"
+          },
+          {
+            "label": "weeklyClubRoyalty",
+            "offset": 0,
+            "slot": "85",
+            "type": "t_mapping(t_uint256,t_mapping(t_uint8,t_uint256))",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:196"
+          },
+          {
+            "label": "weeklyClubLiability",
+            "offset": 0,
+            "slot": "86",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:197"
+          },
+          {
+            "label": "__gap",
+            "offset": 0,
+            "slot": "87",
+            "type": "t_array(t_uint256)16_storage",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:201"
+          }
+        ],
+        "types": {
+          "t_address": {
+            "label": "address",
+            "numberOfBytes": "20"
+          },
+          "t_bool": {
+            "label": "bool",
+            "numberOfBytes": "1"
+          },
+          "t_struct(InitializableStorage)73_storage": {
+            "label": "struct Initializable.InitializableStorage",
+            "members": [
+              {
+                "label": "_initialized",
+                "type": "t_uint64",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "_initializing",
+                "type": "t_bool",
+                "offset": 8,
+                "slot": "0"
+              }
+            ],
+            "numberOfBytes": "32"
+          },
+          "t_struct(OwnableStorage)13_storage": {
+            "label": "struct OwnableUpgradeable.OwnableStorage",
+            "members": [
+              {
+                "label": "_owner",
+                "type": "t_address",
+                "offset": 0,
+                "slot": "0"
+              }
+            ],
+            "numberOfBytes": "32"
+          },
+          "t_struct(ReentrancyGuardStorage)226_storage": {
+            "label": "struct ReentrancyGuardUpgradeable.ReentrancyGuardStorage",
+            "members": [
+              {
+                "label": "_status",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "0"
+              }
+            ],
+            "numberOfBytes": "32"
+          },
+          "t_uint256": {
+            "label": "uint256",
+            "numberOfBytes": "32"
+          },
+          "t_uint64": {
+            "label": "uint64",
+            "numberOfBytes": "8"
+          },
+          "t_array(t_address)2_storage": {
+            "label": "address[2]",
+            "numberOfBytes": "64"
+          },
+          "t_array(t_address)dyn_storage": {
+            "label": "address[]",
+            "numberOfBytes": "32"
+          },
+          "t_array(t_uint256)16_storage": {
+            "label": "uint256[16]",
+            "numberOfBytes": "512"
+          },
+          "t_bytes32": {
+            "label": "bytes32",
+            "numberOfBytes": "32"
+          },
+          "t_contract(IERC20)1322": {
+            "label": "contract IERC20",
+            "numberOfBytes": "20"
+          },
+          "t_mapping(t_address,t_address)": {
+            "label": "mapping(address => address)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_array(t_address)2_storage)": {
+            "label": "mapping(address => address[2])",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_array(t_address)dyn_storage)": {
+            "label": "mapping(address => address[])",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_bool)": {
+            "label": "mapping(address => bool)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_mapping(t_bytes32,t_uint256))": {
+            "label": "mapping(address => mapping(bytes32 => uint256))",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_mapping(t_bytes32,t_uint64))": {
+            "label": "mapping(address => mapping(bytes32 => uint64))",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_mapping(t_uint8,t_uint64))": {
+            "label": "mapping(address => mapping(uint8 => uint64))",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_mapping(t_uint8,t_uint8))": {
+            "label": "mapping(address => mapping(uint8 => uint8))",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_struct(Participant)2326_storage)": {
+            "label": "mapping(address => struct OpenProtocolParticipation.Participant)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_uint256)": {
+            "label": "mapping(address => uint256)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_uint64)": {
+            "label": "mapping(address => uint64)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_uint8)": {
+            "label": "mapping(address => uint8)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_bytes32,t_uint256)": {
+            "label": "mapping(bytes32 => uint256)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_bytes32,t_uint64)": {
+            "label": "mapping(bytes32 => uint64)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_uint256,t_mapping(t_address,t_uint64))": {
+            "label": "mapping(uint256 => mapping(address => uint64))",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_uint256,t_mapping(t_uint8,t_uint256))": {
+            "label": "mapping(uint256 => mapping(uint8 => uint256))",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_uint256,t_struct(WeeklyCompetition)2333_storage)": {
+            "label": "mapping(uint256 => struct OpenProtocolParticipation.WeeklyCompetition)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_uint64,t_address)": {
+            "label": "mapping(uint64 => address)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_uint8,t_mapping(t_uint64,t_address))": {
+            "label": "mapping(uint8 => mapping(uint64 => address))",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_uint8,t_uint128)": {
+            "label": "mapping(uint8 => uint128)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_uint8,t_uint256)": {
+            "label": "mapping(uint8 => uint256)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_uint8,t_uint64)": {
+            "label": "mapping(uint8 => uint64)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_uint8,t_uint8)": {
+            "label": "mapping(uint8 => uint8)",
+            "numberOfBytes": "32"
+          },
+          "t_struct(Participant)2326_storage": {
+            "label": "struct OpenProtocolParticipation.Participant",
+            "members": [
+              {
+                "label": "id",
+                "type": "t_uint64",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "directCount",
+                "type": "t_uint64",
+                "offset": 8,
+                "slot": "0"
+              },
+              {
+                "label": "sponsor",
+                "type": "t_address",
+                "offset": 0,
+                "slot": "1"
+              },
+              {
+                "label": "joinedAt",
+                "type": "t_uint64",
+                "offset": 20,
+                "slot": "1"
+              }
+            ],
+            "numberOfBytes": "64"
+          },
+          "t_struct(WeeklyCompetition)2333_storage": {
+            "label": "struct OpenProtocolParticipation.WeeklyCompetition",
+            "members": [
+              {
+                "label": "leader",
+                "type": "t_address",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "winningDirects",
+                "type": "t_uint64",
+                "offset": 20,
+                "slot": "0"
+              },
+              {
+                "label": "closed",
+                "type": "t_bool",
+                "offset": 28,
+                "slot": "0"
+              }
+            ],
+            "numberOfBytes": "32"
+          },
+          "t_uint128": {
+            "label": "uint128",
+            "numberOfBytes": "16"
+          },
+          "t_uint8": {
+            "label": "uint8",
+            "numberOfBytes": "1"
+          }
+        },
+        "namespaces": {
+          "erc7201:openzeppelin.storage.ReentrancyGuard": [
+            {
+              "contract": "ReentrancyGuardUpgradeable",
+              "label": "_status",
+              "type": "t_uint256",
+              "src": "@openzeppelin/contracts-upgradeable/utils/ReentrancyGuardUpgradeable.sol:43",
+              "offset": 0,
+              "slot": "0"
+            }
+          ],
+          "erc7201:openzeppelin.storage.Ownable": [
+            {
+              "contract": "OwnableUpgradeable",
+              "label": "_owner",
+              "type": "t_address",
+              "src": "@openzeppelin/contracts-upgradeable/access/OwnableUpgradeable.sol:24",
+              "offset": 0,
+              "slot": "0"
+            }
+          ],
+          "erc7201:openzeppelin.storage.Initializable": [
+            {
+              "contract": "Initializable",
+              "label": "_initialized",
+              "type": "t_uint64",
+              "src": "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol:69",
+              "offset": 0,
+              "slot": "0"
+            },
+            {
+              "contract": "Initializable",
+              "label": "_initializing",
+              "type": "t_bool",
+              "src": "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol:73",
+              "offset": 8,
+              "slot": "0"
+            }
+          ]
+        }
+      }
+    },
+    "5405064e01ecdefe166badb613945241a83ef3f0265d19a2bf8405b817279729": {
+      "address": "0xD9388Fd1C590C756E16A9824BAAe075ae2a03A12",
+      "txHash": "0x630f627d389de9c026a091158c75d48625b2f5681db06009751b3ee1cf4013f5",
+      "layout": {
+        "solcVersion": "0.8.28",
+        "storage": [
+          {
+            "label": "paymentToken",
+            "offset": 0,
+            "slot": "0",
+            "type": "t_contract(IERC20)1322",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:56"
+          },
+          {
+            "label": "workingPool",
+            "offset": 0,
+            "slot": "1",
+            "type": "t_address",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:57"
+          },
+          {
+            "label": "nonWorkingPool",
+            "offset": 0,
+            "slot": "2",
+            "type": "t_address",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:58"
+          },
+          {
+            "label": "fiveStarClub",
+            "offset": 0,
+            "slot": "3",
+            "type": "t_address",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:59"
+          },
+          {
+            "label": "developmentFund",
+            "offset": 0,
+            "slot": "4",
+            "type": "t_address",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:60"
+          },
+          {
+            "label": "ticketPrice",
+            "offset": 0,
+            "slot": "5",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:61"
+          },
+          {
+            "label": "tokenUnit",
+            "offset": 0,
+            "slot": "6",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:62"
+          },
+          {
+            "label": "workingAllocation",
+            "offset": 0,
+            "slot": "7",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:63"
+          },
+          {
+            "label": "nonWorkingAllocation",
+            "offset": 0,
+            "slot": "8",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:64"
+          },
+          {
+            "label": "clubAllocation",
+            "offset": 0,
+            "slot": "9",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:65"
+          },
+          {
+            "label": "memberCount",
+            "offset": 0,
+            "slot": "10",
+            "type": "t_uint64",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:67"
+          },
+          {
+            "label": "matrixCursor",
+            "offset": 8,
+            "slot": "10",
+            "type": "t_uint64",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:68"
+          },
+          {
+            "label": "fiveStarCount",
+            "offset": 16,
+            "slot": "10",
+            "type": "t_uint64",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:69"
+          },
+          {
+            "label": "totalParticipated",
+            "offset": 0,
+            "slot": "11",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:70"
+          },
+          {
+            "label": "totalWorkingAllocated",
+            "offset": 0,
+            "slot": "12",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:71"
+          },
+          {
+            "label": "totalNonWorkingAllocated",
+            "offset": 0,
+            "slot": "13",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:72"
+          },
+          {
+            "label": "totalClubAllocated",
+            "offset": 0,
+            "slot": "14",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:73"
+          },
+          {
+            "label": "totalGrossRewards",
+            "offset": 0,
+            "slot": "15",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:74"
+          },
+          {
+            "label": "totalClaimedGross",
+            "offset": 0,
+            "slot": "16",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:75"
+          },
+          {
+            "label": "workingReserve",
+            "offset": 0,
+            "slot": "17",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:76"
+          },
+          {
+            "label": "singleLegReserve",
+            "offset": 0,
+            "slot": "18",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:77"
+          },
+          {
+            "label": "nonWorkingReserve",
+            "offset": 0,
+            "slot": "19",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:78"
+          },
+          {
+            "label": "pendingNonWorkingRedirect",
+            "offset": 0,
+            "slot": "20",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:79"
+          },
+          {
+            "label": "superstarReserve",
+            "offset": 0,
+            "slot": "21",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:80"
+          },
+          {
+            "label": "fiveStarLiability",
+            "offset": 0,
+            "slot": "22",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:81"
+          },
+          {
+            "label": "accFiveStarRewardPerMember",
+            "offset": 0,
+            "slot": "23",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:82"
+          },
+          {
+            "label": "totalFiveStarWeight",
+            "offset": 0,
+            "slot": "24",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:83"
+          },
+          {
+            "label": "workingAutoUpgradeConsumed",
+            "offset": 0,
+            "slot": "25",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:84"
+          },
+          {
+            "label": "nonWorkingAutoUpgradeConsumed",
+            "offset": 0,
+            "slot": "26",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:85"
+          },
+          {
+            "label": "participants",
+            "offset": 0,
+            "slot": "27",
+            "type": "t_mapping(t_address,t_struct(Participant)2326_storage)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:87"
+          },
+          {
+            "label": "memberById",
+            "offset": 0,
+            "slot": "28",
+            "type": "t_mapping(t_uint64,t_address)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:88"
+          },
+          {
+            "label": "matrixQueue",
+            "offset": 0,
+            "slot": "29",
+            "type": "t_mapping(t_uint64,t_address)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:89"
+          },
+          {
+            "label": "matrixParent",
+            "offset": 0,
+            "slot": "30",
+            "type": "t_mapping(t_address,t_address)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:90"
+          },
+          {
+            "label": "matrixChildren",
+            "offset": 0,
+            "slot": "31",
+            "type": "t_mapping(t_address,t_array(t_address)2_storage)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:91"
+          },
+          {
+            "label": "teamCount",
+            "offset": 0,
+            "slot": "32",
+            "type": "t_mapping(t_address,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:92"
+          },
+          {
+            "label": "workingLevel",
+            "offset": 0,
+            "slot": "33",
+            "type": "t_mapping(t_address,t_uint8)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:93"
+          },
+          {
+            "label": "nonWorkingLevel",
+            "offset": 0,
+            "slot": "34",
+            "type": "t_mapping(t_address,t_uint8)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:94"
+          },
+          {
+            "label": "starRank",
+            "offset": 0,
+            "slot": "35",
+            "type": "t_mapping(t_address,t_uint8)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:95"
+          },
+          {
+            "label": "workingReentries",
+            "offset": 0,
+            "slot": "36",
+            "type": "t_mapping(t_address,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:96"
+          },
+          {
+            "label": "nonWorkingReentries",
+            "offset": 0,
+            "slot": "37",
+            "type": "t_mapping(t_address,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:97"
+          },
+          {
+            "label": "singleLegEntries",
+            "offset": 0,
+            "slot": "38",
+            "type": "t_mapping(t_address,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:98"
+          },
+          {
+            "label": "singleLegReentries",
+            "offset": 0,
+            "slot": "39",
+            "type": "t_mapping(t_address,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:99"
+          },
+          {
+            "label": "nonWorkingEntryCredit",
+            "offset": 0,
+            "slot": "40",
+            "type": "t_mapping(t_address,t_uint256)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:100"
+          },
+          {
+            "label": "qualifiedLevelTeamCount",
+            "offset": 0,
+            "slot": "41",
+            "type": "t_mapping(t_address,t_mapping(t_uint8,t_uint64))",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:101"
+          },
+          {
+            "label": "autoUpgradeCredit",
+            "offset": 0,
+            "slot": "42",
+            "type": "t_mapping(t_address,t_uint256)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:102"
+          },
+          {
+            "label": "claimable",
+            "offset": 0,
+            "slot": "43",
+            "type": "t_mapping(t_address,t_uint256)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:103"
+          },
+          {
+            "label": "fiveStarRewardDebt",
+            "offset": 0,
+            "slot": "44",
+            "type": "t_mapping(t_address,t_uint256)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:104"
+          },
+          {
+            "label": "fiveStarWeight",
+            "offset": 0,
+            "slot": "45",
+            "type": "t_mapping(t_address,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:105"
+          },
+          {
+            "label": "singleLegLevel",
+            "offset": 0,
+            "slot": "46",
+            "type": "t_mapping(t_address,t_uint8)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:106"
+          },
+          {
+            "label": "pendingSingleLegIncome",
+            "offset": 0,
+            "slot": "47",
+            "type": "t_mapping(t_address,t_uint256)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:107"
+          },
+          {
+            "label": "pendingWorkingPoolIncome",
+            "offset": 0,
+            "slot": "48",
+            "type": "t_mapping(t_address,t_uint256)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:108"
+          },
+          {
+            "label": "pendingNonWorkingPoolIncome",
+            "offset": 0,
+            "slot": "49",
+            "type": "t_mapping(t_address,t_uint256)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:109"
+          },
+          {
+            "label": "rankedPoolRewardsCredited",
+            "offset": 0,
+            "slot": "50",
+            "type": "t_mapping(t_address,t_uint256)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:110"
+          },
+          {
+            "label": "weeklyDirects",
+            "offset": 0,
+            "slot": "51",
+            "type": "t_mapping(t_uint256,t_mapping(t_address,t_uint64))",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:111"
+          },
+          {
+            "label": "weeklyCompetition",
+            "offset": 0,
+            "slot": "52",
+            "type": "t_mapping(t_uint256,t_struct(WeeklyCompetition)2333_storage)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:112"
+          },
+          {
+            "label": "accClubRewardPerMember",
+            "offset": 0,
+            "slot": "53",
+            "type": "t_mapping(t_uint8,t_uint256)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:116"
+          },
+          {
+            "label": "clubMemberCount",
+            "offset": 0,
+            "slot": "54",
+            "type": "t_mapping(t_uint8,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:118"
+          },
+          {
+            "label": "clubRank",
+            "offset": 0,
+            "slot": "55",
+            "type": "t_mapping(t_address,t_uint8)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:120"
+          },
+          {
+            "label": "clubRewardDebt",
+            "offset": 0,
+            "slot": "56",
+            "type": "t_mapping(t_address,t_uint256)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:121"
+          },
+          {
+            "label": "clubLiability",
+            "offset": 0,
+            "slot": "57",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:123"
+          },
+          {
+            "label": "levelTeamCount",
+            "offset": 0,
+            "slot": "58",
+            "type": "t_mapping(t_address,t_mapping(t_uint8,t_uint64))",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:127"
+          },
+          {
+            "label": "levelTeamRecorded",
+            "offset": 0,
+            "slot": "59",
+            "type": "t_mapping(t_address,t_bool)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:129"
+          },
+          {
+            "label": "incomeByReason",
+            "offset": 0,
+            "slot": "60",
+            "type": "t_mapping(t_address,t_mapping(t_bytes32,t_uint256))",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:133"
+          },
+          {
+            "label": "incomeCountByReason",
+            "offset": 0,
+            "slot": "61",
+            "type": "t_mapping(t_address,t_mapping(t_bytes32,t_uint64))",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:134"
+          },
+          {
+            "label": "totalWithdrawnGross",
+            "offset": 0,
+            "slot": "62",
+            "type": "t_mapping(t_address,t_uint256)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:136"
+          },
+          {
+            "label": "withdrawCount",
+            "offset": 0,
+            "slot": "63",
+            "type": "t_mapping(t_address,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:137"
+          },
+          {
+            "label": "directList",
+            "offset": 0,
+            "slot": "64",
+            "type": "t_mapping(t_address,t_array(t_address)dyn_storage)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:138"
+          },
+          {
+            "label": "directListed",
+            "offset": 0,
+            "slot": "65",
+            "type": "t_mapping(t_address,t_bool)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:139"
+          },
+          {
+            "label": "heldRoyalty",
+            "offset": 0,
+            "slot": "66",
+            "type": "t_mapping(t_address,t_uint256)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:143"
+          },
+          {
+            "label": "heldRoyaltyLiability",
+            "offset": 0,
+            "slot": "67",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:144"
+          },
+          {
+            "label": "nonWorkingTeamCount",
+            "offset": 0,
+            "slot": "68",
+            "type": "t_mapping(t_address,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:148"
+          },
+          {
+            "label": "lineLength",
+            "offset": 0,
+            "slot": "69",
+            "type": "t_uint64",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:153"
+          },
+          {
+            "label": "lineOwner",
+            "offset": 0,
+            "slot": "70",
+            "type": "t_mapping(t_uint64,t_address)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:154"
+          },
+          {
+            "label": "primaryPosition",
+            "offset": 0,
+            "slot": "71",
+            "type": "t_mapping(t_address,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:155"
+          },
+          {
+            "label": "reentryPosition",
+            "offset": 0,
+            "slot": "72",
+            "type": "t_mapping(t_address,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:156"
+          },
+          {
+            "label": "reentryLevel",
+            "offset": 0,
+            "slot": "73",
+            "type": "t_mapping(t_address,t_uint8)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:157"
+          },
+          {
+            "label": "lineCursor",
+            "offset": 0,
+            "slot": "74",
+            "type": "t_mapping(t_uint8,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:159"
+          },
+          {
+            "label": "workingEnteredCount",
+            "offset": 0,
+            "slot": "75",
+            "type": "t_mapping(t_address,t_mapping(t_uint8,t_uint64))",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:164"
+          },
+          {
+            "label": "nonWorkingTicketAllocation",
+            "offset": 0,
+            "slot": "76",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:168"
+          },
+          {
+            "label": "matrixFilled",
+            "offset": 0,
+            "slot": "77",
+            "type": "t_mapping(t_address,t_mapping(t_uint8,t_uint8))",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:173"
+          },
+          {
+            "label": "singleLegReached",
+            "offset": 0,
+            "slot": "78",
+            "type": "t_mapping(t_uint8,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:177"
+          },
+          {
+            "label": "singleLegBehind",
+            "offset": 0,
+            "slot": "79",
+            "type": "t_mapping(t_uint8,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:179"
+          },
+          {
+            "label": "nonWorkingQueue",
+            "offset": 0,
+            "slot": "80",
+            "type": "t_mapping(t_uint8,t_mapping(t_uint64,t_address))",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:183"
+          },
+          {
+            "label": "nonWorkingQueueBounds",
+            "offset": 0,
+            "slot": "81",
+            "type": "t_mapping(t_uint8,t_uint128)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:185"
+          },
+          {
+            "label": "workingExtraPositions",
+            "offset": 0,
+            "slot": "82",
+            "type": "t_mapping(t_address,t_mapping(t_uint8,t_uint64))",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:188"
+          },
+          {
+            "label": "singleLegReentryConsumed",
+            "offset": 0,
+            "slot": "83",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:191"
+          },
+          {
+            "label": "singleLegCursorsUpdated",
+            "offset": 0,
+            "slot": "84",
+            "type": "t_bool",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:192"
+          },
+          {
+            "label": "weeklyClubRoyalty",
+            "offset": 0,
+            "slot": "85",
+            "type": "t_mapping(t_uint256,t_mapping(t_uint8,t_uint256))",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:195"
+          },
+          {
+            "label": "weeklyClubLiability",
+            "offset": 0,
+            "slot": "86",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:196"
+          },
+          {
+            "label": "pendingNonWorkingByDirects",
+            "offset": 0,
+            "slot": "87",
+            "type": "t_mapping(t_address,t_mapping(t_uint8,t_uint256))",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:201"
+          },
+          {
+            "label": "__gap",
+            "offset": 0,
+            "slot": "88",
+            "type": "t_array(t_uint256)15_storage",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:205"
+          }
+        ],
+        "types": {
+          "t_address": {
+            "label": "address",
+            "numberOfBytes": "20"
+          },
+          "t_bool": {
+            "label": "bool",
+            "numberOfBytes": "1"
+          },
+          "t_struct(InitializableStorage)73_storage": {
+            "label": "struct Initializable.InitializableStorage",
+            "members": [
+              {
+                "label": "_initialized",
+                "type": "t_uint64",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "_initializing",
+                "type": "t_bool",
+                "offset": 8,
+                "slot": "0"
+              }
+            ],
+            "numberOfBytes": "32"
+          },
+          "t_struct(OwnableStorage)13_storage": {
+            "label": "struct OwnableUpgradeable.OwnableStorage",
+            "members": [
+              {
+                "label": "_owner",
+                "type": "t_address",
+                "offset": 0,
+                "slot": "0"
+              }
+            ],
+            "numberOfBytes": "32"
+          },
+          "t_struct(ReentrancyGuardStorage)226_storage": {
+            "label": "struct ReentrancyGuardUpgradeable.ReentrancyGuardStorage",
+            "members": [
+              {
+                "label": "_status",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "0"
+              }
+            ],
+            "numberOfBytes": "32"
+          },
+          "t_uint256": {
+            "label": "uint256",
+            "numberOfBytes": "32"
+          },
+          "t_uint64": {
+            "label": "uint64",
+            "numberOfBytes": "8"
+          },
+          "t_array(t_address)2_storage": {
+            "label": "address[2]",
+            "numberOfBytes": "64"
+          },
+          "t_array(t_address)dyn_storage": {
+            "label": "address[]",
+            "numberOfBytes": "32"
+          },
+          "t_array(t_uint256)15_storage": {
+            "label": "uint256[15]",
+            "numberOfBytes": "480"
+          },
+          "t_bytes32": {
+            "label": "bytes32",
+            "numberOfBytes": "32"
+          },
+          "t_contract(IERC20)1322": {
+            "label": "contract IERC20",
+            "numberOfBytes": "20"
+          },
+          "t_mapping(t_address,t_address)": {
+            "label": "mapping(address => address)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_array(t_address)2_storage)": {
+            "label": "mapping(address => address[2])",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_array(t_address)dyn_storage)": {
+            "label": "mapping(address => address[])",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_bool)": {
+            "label": "mapping(address => bool)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_mapping(t_bytes32,t_uint256))": {
+            "label": "mapping(address => mapping(bytes32 => uint256))",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_mapping(t_bytes32,t_uint64))": {
+            "label": "mapping(address => mapping(bytes32 => uint64))",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_mapping(t_uint8,t_uint256))": {
+            "label": "mapping(address => mapping(uint8 => uint256))",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_mapping(t_uint8,t_uint64))": {
+            "label": "mapping(address => mapping(uint8 => uint64))",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_mapping(t_uint8,t_uint8))": {
+            "label": "mapping(address => mapping(uint8 => uint8))",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_struct(Participant)2326_storage)": {
+            "label": "mapping(address => struct OpenProtocolParticipation.Participant)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_uint256)": {
+            "label": "mapping(address => uint256)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_uint64)": {
+            "label": "mapping(address => uint64)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_uint8)": {
+            "label": "mapping(address => uint8)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_bytes32,t_uint256)": {
+            "label": "mapping(bytes32 => uint256)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_bytes32,t_uint64)": {
+            "label": "mapping(bytes32 => uint64)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_uint256,t_mapping(t_address,t_uint64))": {
+            "label": "mapping(uint256 => mapping(address => uint64))",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_uint256,t_mapping(t_uint8,t_uint256))": {
+            "label": "mapping(uint256 => mapping(uint8 => uint256))",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_uint256,t_struct(WeeklyCompetition)2333_storage)": {
+            "label": "mapping(uint256 => struct OpenProtocolParticipation.WeeklyCompetition)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_uint64,t_address)": {
+            "label": "mapping(uint64 => address)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_uint8,t_mapping(t_uint64,t_address))": {
+            "label": "mapping(uint8 => mapping(uint64 => address))",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_uint8,t_uint128)": {
+            "label": "mapping(uint8 => uint128)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_uint8,t_uint256)": {
+            "label": "mapping(uint8 => uint256)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_uint8,t_uint64)": {
+            "label": "mapping(uint8 => uint64)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_uint8,t_uint8)": {
+            "label": "mapping(uint8 => uint8)",
+            "numberOfBytes": "32"
+          },
+          "t_struct(Participant)2326_storage": {
+            "label": "struct OpenProtocolParticipation.Participant",
+            "members": [
+              {
+                "label": "id",
+                "type": "t_uint64",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "directCount",
+                "type": "t_uint64",
+                "offset": 8,
+                "slot": "0"
+              },
+              {
+                "label": "sponsor",
+                "type": "t_address",
+                "offset": 0,
+                "slot": "1"
+              },
+              {
+                "label": "joinedAt",
+                "type": "t_uint64",
+                "offset": 20,
+                "slot": "1"
+              }
+            ],
+            "numberOfBytes": "64"
+          },
+          "t_struct(WeeklyCompetition)2333_storage": {
+            "label": "struct OpenProtocolParticipation.WeeklyCompetition",
+            "members": [
+              {
+                "label": "leader",
+                "type": "t_address",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "winningDirects",
+                "type": "t_uint64",
+                "offset": 20,
+                "slot": "0"
+              },
+              {
+                "label": "closed",
+                "type": "t_bool",
+                "offset": 28,
+                "slot": "0"
+              }
+            ],
+            "numberOfBytes": "32"
+          },
+          "t_uint128": {
+            "label": "uint128",
+            "numberOfBytes": "16"
+          },
+          "t_uint8": {
+            "label": "uint8",
+            "numberOfBytes": "1"
+          }
+        },
+        "namespaces": {
+          "erc7201:openzeppelin.storage.ReentrancyGuard": [
+            {
+              "contract": "ReentrancyGuardUpgradeable",
+              "label": "_status",
+              "type": "t_uint256",
+              "src": "@openzeppelin/contracts-upgradeable/utils/ReentrancyGuardUpgradeable.sol:43",
+              "offset": 0,
+              "slot": "0"
+            }
+          ],
+          "erc7201:openzeppelin.storage.Ownable": [
+            {
+              "contract": "OwnableUpgradeable",
+              "label": "_owner",
+              "type": "t_address",
+              "src": "@openzeppelin/contracts-upgradeable/access/OwnableUpgradeable.sol:24",
+              "offset": 0,
+              "slot": "0"
+            }
+          ],
+          "erc7201:openzeppelin.storage.Initializable": [
+            {
+              "contract": "Initializable",
+              "label": "_initialized",
+              "type": "t_uint64",
+              "src": "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol:69",
+              "offset": 0,
+              "slot": "0"
+            },
+            {
+              "contract": "Initializable",
+              "label": "_initializing",
+              "type": "t_bool",
+              "src": "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol:73",
+              "offset": 8,
+              "slot": "0"
+            }
+          ]
+        }
+      }
+    },
+    "bfbb9d8c0ba12319f977438fa2c0a49f37f94154c20eca35871f2e115b212b07": {
+      "address": "0x9CBE008C5D617df26C8E4881c3B5911bc07a1020",
+      "txHash": "0xab54865acaaa6a821d8e906cecedffff813c755ff3ea8d4f125dbea3ba5ab3d5",
+      "layout": {
+        "solcVersion": "0.8.28",
+        "storage": [
+          {
+            "label": "paymentToken",
+            "offset": 0,
+            "slot": "0",
+            "type": "t_contract(IERC20)1322",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:56"
+          },
+          {
+            "label": "workingPool",
+            "offset": 0,
+            "slot": "1",
+            "type": "t_address",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:57"
+          },
+          {
+            "label": "nonWorkingPool",
+            "offset": 0,
+            "slot": "2",
+            "type": "t_address",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:58"
+          },
+          {
+            "label": "fiveStarClub",
+            "offset": 0,
+            "slot": "3",
+            "type": "t_address",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:59"
+          },
+          {
+            "label": "developmentFund",
+            "offset": 0,
+            "slot": "4",
+            "type": "t_address",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:60"
+          },
+          {
+            "label": "ticketPrice",
+            "offset": 0,
+            "slot": "5",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:61"
+          },
+          {
+            "label": "tokenUnit",
+            "offset": 0,
+            "slot": "6",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:62"
+          },
+          {
+            "label": "workingAllocation",
+            "offset": 0,
+            "slot": "7",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:63"
+          },
+          {
+            "label": "nonWorkingAllocation",
+            "offset": 0,
+            "slot": "8",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:64"
+          },
+          {
+            "label": "clubAllocation",
+            "offset": 0,
+            "slot": "9",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:65"
+          },
+          {
+            "label": "memberCount",
+            "offset": 0,
+            "slot": "10",
+            "type": "t_uint64",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:67"
+          },
+          {
+            "label": "matrixCursor",
+            "offset": 8,
+            "slot": "10",
+            "type": "t_uint64",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:68"
+          },
+          {
+            "label": "fiveStarCount",
+            "offset": 16,
+            "slot": "10",
+            "type": "t_uint64",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:69"
+          },
+          {
+            "label": "totalParticipated",
+            "offset": 0,
+            "slot": "11",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:70"
+          },
+          {
+            "label": "totalWorkingAllocated",
+            "offset": 0,
+            "slot": "12",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:71"
+          },
+          {
+            "label": "totalNonWorkingAllocated",
+            "offset": 0,
+            "slot": "13",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:72"
+          },
+          {
+            "label": "totalClubAllocated",
+            "offset": 0,
+            "slot": "14",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:73"
+          },
+          {
+            "label": "totalGrossRewards",
+            "offset": 0,
+            "slot": "15",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:74"
+          },
+          {
+            "label": "totalClaimedGross",
+            "offset": 0,
+            "slot": "16",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:75"
+          },
+          {
+            "label": "workingReserve",
+            "offset": 0,
+            "slot": "17",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:76"
+          },
+          {
+            "label": "singleLegReserve",
+            "offset": 0,
+            "slot": "18",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:77"
+          },
+          {
+            "label": "nonWorkingReserve",
+            "offset": 0,
+            "slot": "19",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:78"
+          },
+          {
+            "label": "pendingNonWorkingRedirect",
+            "offset": 0,
+            "slot": "20",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:79"
+          },
+          {
+            "label": "superstarReserve",
+            "offset": 0,
+            "slot": "21",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:80"
+          },
+          {
+            "label": "fiveStarLiability",
+            "offset": 0,
+            "slot": "22",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:81"
+          },
+          {
+            "label": "accFiveStarRewardPerMember",
+            "offset": 0,
+            "slot": "23",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:82"
+          },
+          {
+            "label": "totalFiveStarWeight",
+            "offset": 0,
+            "slot": "24",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:83"
+          },
+          {
+            "label": "workingAutoUpgradeConsumed",
+            "offset": 0,
+            "slot": "25",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:84"
+          },
+          {
+            "label": "nonWorkingAutoUpgradeConsumed",
+            "offset": 0,
+            "slot": "26",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:85"
+          },
+          {
+            "label": "participants",
+            "offset": 0,
+            "slot": "27",
+            "type": "t_mapping(t_address,t_struct(Participant)2326_storage)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:87"
+          },
+          {
+            "label": "memberById",
+            "offset": 0,
+            "slot": "28",
+            "type": "t_mapping(t_uint64,t_address)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:88"
+          },
+          {
+            "label": "matrixQueue",
+            "offset": 0,
+            "slot": "29",
+            "type": "t_mapping(t_uint64,t_address)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:89"
+          },
+          {
+            "label": "matrixParent",
+            "offset": 0,
+            "slot": "30",
+            "type": "t_mapping(t_address,t_address)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:90"
+          },
+          {
+            "label": "matrixChildren",
+            "offset": 0,
+            "slot": "31",
+            "type": "t_mapping(t_address,t_array(t_address)2_storage)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:91"
+          },
+          {
+            "label": "teamCount",
+            "offset": 0,
+            "slot": "32",
+            "type": "t_mapping(t_address,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:92"
+          },
+          {
+            "label": "workingLevel",
+            "offset": 0,
+            "slot": "33",
+            "type": "t_mapping(t_address,t_uint8)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:93"
+          },
+          {
+            "label": "nonWorkingLevel",
+            "offset": 0,
+            "slot": "34",
+            "type": "t_mapping(t_address,t_uint8)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:94"
+          },
+          {
+            "label": "starRank",
+            "offset": 0,
+            "slot": "35",
+            "type": "t_mapping(t_address,t_uint8)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:95"
+          },
+          {
+            "label": "workingReentries",
+            "offset": 0,
+            "slot": "36",
+            "type": "t_mapping(t_address,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:96"
+          },
+          {
+            "label": "nonWorkingReentries",
+            "offset": 0,
+            "slot": "37",
+            "type": "t_mapping(t_address,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:97"
+          },
+          {
+            "label": "singleLegEntries",
+            "offset": 0,
+            "slot": "38",
+            "type": "t_mapping(t_address,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:98"
+          },
+          {
+            "label": "singleLegReentries",
+            "offset": 0,
+            "slot": "39",
+            "type": "t_mapping(t_address,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:99"
+          },
+          {
+            "label": "nonWorkingEntryCredit",
+            "offset": 0,
+            "slot": "40",
+            "type": "t_mapping(t_address,t_uint256)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:100"
+          },
+          {
+            "label": "qualifiedLevelTeamCount",
+            "offset": 0,
+            "slot": "41",
+            "type": "t_mapping(t_address,t_mapping(t_uint8,t_uint64))",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:101"
+          },
+          {
+            "label": "autoUpgradeCredit",
+            "offset": 0,
+            "slot": "42",
+            "type": "t_mapping(t_address,t_uint256)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:102"
+          },
+          {
+            "label": "claimable",
+            "offset": 0,
+            "slot": "43",
+            "type": "t_mapping(t_address,t_uint256)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:103"
+          },
+          {
+            "label": "fiveStarRewardDebt",
+            "offset": 0,
+            "slot": "44",
+            "type": "t_mapping(t_address,t_uint256)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:104"
+          },
+          {
+            "label": "fiveStarWeight",
+            "offset": 0,
+            "slot": "45",
+            "type": "t_mapping(t_address,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:105"
+          },
+          {
+            "label": "singleLegLevel",
+            "offset": 0,
+            "slot": "46",
+            "type": "t_mapping(t_address,t_uint8)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:106"
+          },
+          {
+            "label": "pendingSingleLegIncome",
+            "offset": 0,
+            "slot": "47",
+            "type": "t_mapping(t_address,t_uint256)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:107"
+          },
+          {
+            "label": "pendingWorkingPoolIncome",
+            "offset": 0,
+            "slot": "48",
+            "type": "t_mapping(t_address,t_uint256)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:108"
+          },
+          {
+            "label": "pendingNonWorkingPoolIncome",
+            "offset": 0,
+            "slot": "49",
+            "type": "t_mapping(t_address,t_uint256)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:109"
+          },
+          {
+            "label": "rankedPoolRewardsCredited",
+            "offset": 0,
+            "slot": "50",
+            "type": "t_mapping(t_address,t_uint256)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:110"
+          },
+          {
+            "label": "weeklyDirects",
+            "offset": 0,
+            "slot": "51",
+            "type": "t_mapping(t_uint256,t_mapping(t_address,t_uint64))",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:111"
+          },
+          {
+            "label": "weeklyCompetition",
+            "offset": 0,
+            "slot": "52",
+            "type": "t_mapping(t_uint256,t_struct(WeeklyCompetition)2333_storage)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:112"
+          },
+          {
+            "label": "accClubRewardPerMember",
+            "offset": 0,
+            "slot": "53",
+            "type": "t_mapping(t_uint8,t_uint256)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:116"
+          },
+          {
+            "label": "clubMemberCount",
+            "offset": 0,
+            "slot": "54",
+            "type": "t_mapping(t_uint8,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:118"
+          },
+          {
+            "label": "clubRank",
+            "offset": 0,
+            "slot": "55",
+            "type": "t_mapping(t_address,t_uint8)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:120"
+          },
+          {
+            "label": "clubRewardDebt",
+            "offset": 0,
+            "slot": "56",
+            "type": "t_mapping(t_address,t_uint256)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:121"
+          },
+          {
+            "label": "clubLiability",
+            "offset": 0,
+            "slot": "57",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:123"
+          },
+          {
+            "label": "levelTeamCount",
+            "offset": 0,
+            "slot": "58",
+            "type": "t_mapping(t_address,t_mapping(t_uint8,t_uint64))",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:127"
+          },
+          {
+            "label": "levelTeamRecorded",
+            "offset": 0,
+            "slot": "59",
+            "type": "t_mapping(t_address,t_bool)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:129"
+          },
+          {
+            "label": "incomeByReason",
+            "offset": 0,
+            "slot": "60",
+            "type": "t_mapping(t_address,t_mapping(t_bytes32,t_uint256))",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:133"
+          },
+          {
+            "label": "incomeCountByReason",
+            "offset": 0,
+            "slot": "61",
+            "type": "t_mapping(t_address,t_mapping(t_bytes32,t_uint64))",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:134"
+          },
+          {
+            "label": "totalWithdrawnGross",
+            "offset": 0,
+            "slot": "62",
+            "type": "t_mapping(t_address,t_uint256)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:136"
+          },
+          {
+            "label": "withdrawCount",
+            "offset": 0,
+            "slot": "63",
+            "type": "t_mapping(t_address,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:137"
+          },
+          {
+            "label": "directList",
+            "offset": 0,
+            "slot": "64",
+            "type": "t_mapping(t_address,t_array(t_address)dyn_storage)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:138"
+          },
+          {
+            "label": "directListed",
+            "offset": 0,
+            "slot": "65",
+            "type": "t_mapping(t_address,t_bool)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:139"
+          },
+          {
+            "label": "heldRoyalty",
+            "offset": 0,
+            "slot": "66",
+            "type": "t_mapping(t_address,t_uint256)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:143"
+          },
+          {
+            "label": "heldRoyaltyLiability",
+            "offset": 0,
+            "slot": "67",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:144"
+          },
+          {
+            "label": "nonWorkingTeamCount",
+            "offset": 0,
+            "slot": "68",
+            "type": "t_mapping(t_address,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:148"
+          },
+          {
+            "label": "lineLength",
+            "offset": 0,
+            "slot": "69",
+            "type": "t_uint64",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:153"
+          },
+          {
+            "label": "lineOwner",
+            "offset": 0,
+            "slot": "70",
+            "type": "t_mapping(t_uint64,t_address)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:154"
+          },
+          {
+            "label": "primaryPosition",
+            "offset": 0,
+            "slot": "71",
+            "type": "t_mapping(t_address,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:155"
+          },
+          {
+            "label": "reentryPosition",
+            "offset": 0,
+            "slot": "72",
+            "type": "t_mapping(t_address,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:156"
+          },
+          {
+            "label": "reentryLevel",
+            "offset": 0,
+            "slot": "73",
+            "type": "t_mapping(t_address,t_uint8)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:157"
+          },
+          {
+            "label": "lineCursor",
+            "offset": 0,
+            "slot": "74",
+            "type": "t_mapping(t_uint8,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:159"
+          },
+          {
+            "label": "workingEnteredCount",
+            "offset": 0,
+            "slot": "75",
+            "type": "t_mapping(t_address,t_mapping(t_uint8,t_uint64))",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:164"
+          },
+          {
+            "label": "nonWorkingTicketAllocation",
+            "offset": 0,
+            "slot": "76",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:168"
+          },
+          {
+            "label": "matrixFilled",
+            "offset": 0,
+            "slot": "77",
+            "type": "t_mapping(t_address,t_mapping(t_uint8,t_uint8))",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:173"
+          },
+          {
+            "label": "singleLegReached",
+            "offset": 0,
+            "slot": "78",
+            "type": "t_mapping(t_uint8,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:177"
+          },
+          {
+            "label": "singleLegBehind",
+            "offset": 0,
+            "slot": "79",
+            "type": "t_mapping(t_uint8,t_uint64)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:179"
+          },
+          {
+            "label": "nonWorkingQueue",
+            "offset": 0,
+            "slot": "80",
+            "type": "t_mapping(t_uint8,t_mapping(t_uint64,t_address))",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:183"
+          },
+          {
+            "label": "nonWorkingQueueBounds",
+            "offset": 0,
+            "slot": "81",
+            "type": "t_mapping(t_uint8,t_uint128)",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:185"
+          },
+          {
+            "label": "workingExtraPositions",
+            "offset": 0,
+            "slot": "82",
+            "type": "t_mapping(t_address,t_mapping(t_uint8,t_uint64))",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:188"
+          },
+          {
+            "label": "singleLegReentryConsumed",
+            "offset": 0,
+            "slot": "83",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:191"
+          },
+          {
+            "label": "singleLegCursorsUpdated",
+            "offset": 0,
+            "slot": "84",
+            "type": "t_bool",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:192"
+          },
+          {
+            "label": "weeklyClubRoyalty",
+            "offset": 0,
+            "slot": "85",
+            "type": "t_mapping(t_uint256,t_mapping(t_uint8,t_uint256))",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:195"
+          },
+          {
+            "label": "weeklyClubLiability",
+            "offset": 0,
+            "slot": "86",
+            "type": "t_uint256",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:196"
+          },
+          {
+            "label": "pendingNonWorkingByDirects",
+            "offset": 0,
+            "slot": "87",
+            "type": "t_mapping(t_address,t_mapping(t_uint8,t_uint256))",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:201"
+          },
+          {
+            "label": "__gap",
+            "offset": 0,
+            "slot": "88",
+            "type": "t_array(t_uint256)15_storage",
+            "contract": "OpenProtocolParticipation",
+            "src": "src/OpenProtocolParticipation.sol:205"
+          }
+        ],
+        "types": {
+          "t_address": {
+            "label": "address",
+            "numberOfBytes": "20"
+          },
+          "t_bool": {
+            "label": "bool",
+            "numberOfBytes": "1"
+          },
+          "t_struct(InitializableStorage)73_storage": {
+            "label": "struct Initializable.InitializableStorage",
+            "members": [
+              {
+                "label": "_initialized",
+                "type": "t_uint64",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "_initializing",
+                "type": "t_bool",
+                "offset": 8,
+                "slot": "0"
+              }
+            ],
+            "numberOfBytes": "32"
+          },
+          "t_struct(OwnableStorage)13_storage": {
+            "label": "struct OwnableUpgradeable.OwnableStorage",
+            "members": [
+              {
+                "label": "_owner",
+                "type": "t_address",
+                "offset": 0,
+                "slot": "0"
+              }
+            ],
+            "numberOfBytes": "32"
+          },
+          "t_struct(ReentrancyGuardStorage)226_storage": {
+            "label": "struct ReentrancyGuardUpgradeable.ReentrancyGuardStorage",
+            "members": [
+              {
+                "label": "_status",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "0"
+              }
+            ],
+            "numberOfBytes": "32"
+          },
+          "t_uint256": {
+            "label": "uint256",
+            "numberOfBytes": "32"
+          },
+          "t_uint64": {
+            "label": "uint64",
+            "numberOfBytes": "8"
+          },
+          "t_array(t_address)2_storage": {
+            "label": "address[2]",
+            "numberOfBytes": "64"
+          },
+          "t_array(t_address)dyn_storage": {
+            "label": "address[]",
+            "numberOfBytes": "32"
+          },
+          "t_array(t_uint256)15_storage": {
+            "label": "uint256[15]",
+            "numberOfBytes": "480"
+          },
+          "t_bytes32": {
+            "label": "bytes32",
+            "numberOfBytes": "32"
+          },
+          "t_contract(IERC20)1322": {
+            "label": "contract IERC20",
+            "numberOfBytes": "20"
+          },
+          "t_mapping(t_address,t_address)": {
+            "label": "mapping(address => address)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_array(t_address)2_storage)": {
+            "label": "mapping(address => address[2])",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_array(t_address)dyn_storage)": {
+            "label": "mapping(address => address[])",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_bool)": {
+            "label": "mapping(address => bool)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_mapping(t_bytes32,t_uint256))": {
+            "label": "mapping(address => mapping(bytes32 => uint256))",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_mapping(t_bytes32,t_uint64))": {
+            "label": "mapping(address => mapping(bytes32 => uint64))",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_mapping(t_uint8,t_uint256))": {
+            "label": "mapping(address => mapping(uint8 => uint256))",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_mapping(t_uint8,t_uint64))": {
+            "label": "mapping(address => mapping(uint8 => uint64))",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_mapping(t_uint8,t_uint8))": {
+            "label": "mapping(address => mapping(uint8 => uint8))",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_struct(Participant)2326_storage)": {
+            "label": "mapping(address => struct OpenProtocolParticipation.Participant)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_uint256)": {
+            "label": "mapping(address => uint256)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_uint64)": {
+            "label": "mapping(address => uint64)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_uint8)": {
+            "label": "mapping(address => uint8)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_bytes32,t_uint256)": {
+            "label": "mapping(bytes32 => uint256)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_bytes32,t_uint64)": {
+            "label": "mapping(bytes32 => uint64)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_uint256,t_mapping(t_address,t_uint64))": {
+            "label": "mapping(uint256 => mapping(address => uint64))",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_uint256,t_mapping(t_uint8,t_uint256))": {
+            "label": "mapping(uint256 => mapping(uint8 => uint256))",
             "numberOfBytes": "32"
           },
           "t_mapping(t_uint256,t_struct(WeeklyCompetition)2333_storage)": {

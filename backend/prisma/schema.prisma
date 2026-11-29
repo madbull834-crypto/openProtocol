@@ -90,7 +90,7 @@ model PoolQueue {
   @@index([account])
 }
 
-/// One `ClubRoyaltyDistributed` event: `rank`'s club received `amount` (3% of a withdrawal).
+/// One `ClubRoyaltyDistributed` event: `rank`'s club received its accumulated weekly fund.
 /// `members` = 0 means the club was empty and the amount went to the club vault.
 model ClubRoyalty {
   id          BigInt   @id @default(autoincrement())

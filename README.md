@@ -7,7 +7,7 @@ Testnet-validation implementation derived from the supplied 27-page Community Fu
 - UUPS-upgradeable Solidity participation contract for BSC/BEP-20 USDT, with owner-restricted implementation upgrades.
 - Exact $25 accounting: $15 Working Matrix, $9 Single-Leg reserve, $1 Weekly Superstar fund.
 - Sponsor graph, breadth-first binary matrix, direct/upline rewards, automatic levels and re-entry, ranks, weekly competition, and claims.
-- Withdrawal settlement at 80% user / 15% star-club royalty (3% to each of the 1–5 Star clubs) / 5% development.
+- Withdrawal settlement at 80% user / 15% weekly star-club royalty (3% accumulated for each of the 1–5 Star clubs) / 5% development.
 - Premium React wallet UI with BSC validation, exact approval, registration, on-chain dashboard reads, referral links, and explorer receipts.
 - Read-only Fastify/Prisma event indexer with finality lag, idempotent logs, checkpoints, replay, and reorg rewind.
 - Contract, frontend utility, and indexer-boundary tests.
@@ -73,21 +73,27 @@ The deployment script does not deploy placeholder pool vaults. Externally owned 
 
 | | Address |
 |---|---|
-| Protocol proxy (use this everywhere) | `0xaDcA8CcdC6B8C945F0bB3aE86f347ef23C569205` |
-| Implementation | `0x38C988095e379020F8EEF04a702f2BDAbdF0b253` |
-| Deployment block (`INDEXER_START_BLOCK`) | `144709726` |
+| Protocol proxy (use this everywhere) | `0x51Ba3e1dad6Ebe3F36392191D57F31497939A60E` |
+| Implementation | `0x9CBE008C5D617df26C8E4881c3B5911bc07a1020` |
+| Deployment block (`INDEXER_START_BLOCK`) | `145514058` |
 | Test USDT | `0x59ab714Eb2ff96869504302e38d5E8459009e84C` |
 | Genesis / owner | `0x9ee6572EcE42BeD72EA265d3AE46D7c60c0489D0` |
 
-Fresh deployment on 2026-11-25 with the 30 USDT ticket (15 Working, 5 Non-Working, 9 Single-Leg, 1 Superstar), immediate per-position Working distributions, self-funding Working / Non-Working matrices, the global first-come-first-served Non-Working queue and qualified-member Single-Leg levels. Deployment transaction: `0xda66a0e574cd8acaaad5841c46a55521f9769fe3c0c26c2331d16d4966c36807`. Set
+Fresh deployment on 2026-11-29 with the 30 USDT ticket (15 Working, 5 Non-Working, 9 Single-Leg, 1 Superstar), immediate per-position Working distributions, self-funding Working / Non-Working matrices, the global first-come-first-served Non-Working queue, qualified-member Single-Leg levels and direct-gated Non-Working withdrawals. Set
 `PROTOCOL_PROXY_ADDRESS`, `VITE_PROTOCOL_ADDRESS` and `INDEXER_PROTOCOL_ADDRESS` to the proxy and
-`INDEXER_START_BLOCK=144709726`. When switching an existing server from a previous proxy, including `0x0f89BF511e1e67fC842ed3967D81E824d3f96E72`, clear the indexed tables before restarting the indexer:
+`INDEXER_START_BLOCK=145514058`. When switching an existing server from a previous proxy, clear the indexed tables before restarting the indexer:
 
 ```sql
 TRUNCATE "Participant", "Allocation", "RewardCredit", "Claim", "PoolQueue", "ClubRoyalty", "BlockCheckpoint" RESTART IDENTITY;
 ```
 
-On 2026-11-25, the proxy was upgraded in block `144745365` to accept unlimited qualifying entries at each Working level and unlock the next level as soon as its upgrade is fully funded. Levels 2–14 advance on their second paid entry. [Upgrade transaction](https://testnet.bscscan.com/tx/0x32036bfa0a3a332936192d180b31bfd7052d620e4be200e85c2aa290db466dd5).
+### Previous proxy history (`0xaDcA8CcdC6B8C945F0bB3aE86f347ef23C569205`)
+
+On 2026-11-25, this proxy was upgraded in block `144745365` to accept unlimited qualifying entries at each Working level and unlock the next level as soon as its upgrade is fully funded. Levels 2–14 advance on their second paid entry. [Upgrade transaction](https://testnet.bscscan.com/tx/0x32036bfa0a3a332936192d180b31bfd7052d620e4be200e85c2aa290db466dd5).
+
+On 2026-11-26, the proxy was upgraded in block `144938520`. Single-Leg Level 2 requires 40 global positions after the member. Level 3 requires 35 positions that have reached Level 2. On the original position, 9 USDT of the 35 USDT Level 3 reward funds re-entry and 26 USDT is credited to the member. [Upgrade transaction](https://testnet.bscscan.com/tx/0x941341ccb7c6102d99cb6a13dab363374874aa82c348a53ed9f387b33edc5758).
+
+On 2026-11-29, the proxy was upgraded in block `145507046` to add the Unranked basket and weekly 1–5 Star Club accounting. Members with 1–3 directs receive no club allocation; 27 legacy members were migrated before weekly funding began. [Upgrade transaction](https://testnet.bscscan.com/tx/0x618af089b9b316526eb926d2e87681c13134068560ed12b27404b40e0a23cbeb).
 
 ### Previous proxy history (`0x0f89BF511e1e67fC842ed3967D81E824d3f96E72`)
 

@@ -22,15 +22,18 @@ const lineInfo = new Map([
 ]);
 
 describe("Single-Leg progress", () => {
+  let level2Cursor: bigint;
+
   beforeEach(() => {
     vi.clearAllMocks();
+    level2Cursor = 7n;
     client.getBlockNumber.mockResolvedValue(100n);
     client.readContract.mockImplementation(({ args: [account] }) => lineInfo.get(account));
     client.multicall.mockImplementation(({ blockNumber, contracts }) => {
       expect(blockNumber).toBe(100n);
       return contracts.map(({ functionName, args: [arg] }: { functionName: string; args: [number | bigint | Address] }) => {
         switch (functionName) {
-          case "lineCursor": return arg === 2 ? 7n : 1n;
+          case "lineCursor": return arg === 1 ? 7n : arg === 2 ? level2Cursor : 1n;
           case "singleLegReached": return arg === 2 ? 5n : 0n;
           case "lineOwnerAt": return owners[Number(arg) - 1];
           case "singleLegInfo": return lineInfo.get(arg as Address);
@@ -51,6 +54,11 @@ describe("Single-Leg progress", () => {
 
   it("counts a qualified re-entry behind a member using the level of that position", async () => {
     expect(await readProgress(4)).toMatchObject({ primaryLevel: 2, qualifiedLevel: 2, qualifiedAfter: 2 });
+  });
+
+  it("counts positions that already earned Level 2 before its cursor moved back", async () => {
+    level2Cursor = 4n;
+    expect(await readProgress(4)).toMatchObject({ qualifiedLevel: 2, qualifiedAfter: 2 });
   });
 
   it("uses the re-entry position and its own completed level to count progress", async () => {

@@ -82,7 +82,9 @@ export function useSingleLegLine(address?: Address, limit = 50) {
       const qualifiedLevel = Math.max(2, primaryLevel);
       const countQualifiedAfter = async (position: number, ownLevel: number, requiredLevel: number) => {
         if (!position || requiredLevel >= 10 || membersMet(position, requiredLevel + 1)) return undefined;
-        const lastCandidate = cursors[requiredLevel - 1] - 1;
+        // A position that earned Level 2 before its threshold increased may be beyond
+        // the current Level 2 cursor. It still had to pass the Level 1 cursor.
+        const lastCandidate = (requiredLevel === 2 ? Math.max(cursors[0], cursors[1]) : cursors[requiredLevel - 1]) - 1;
         if (lastCandidate <= position || reachedTotals[requiredLevel - 1] === 0) return 0;
 
         // Count the shorter side of your position using the global total to recover the suffix.

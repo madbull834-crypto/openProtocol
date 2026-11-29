@@ -14,7 +14,9 @@ async function main() {
   // Optional one-time initializer to run inside the upgrade transaction, e.g. UPGRADE_CALL=initializeTicket30.
   const call = process.env.UPGRADE_CALL?.trim();
   const protocol = await upgrades.upgradeProxy(proxyAddress, factory, { kind: "uups", ...(call ? { call: { fn: call } } : {}) });
+  const transaction = protocol.deploymentTransaction();
   await protocol.waitForDeployment();
+  const receipt = transaction ? await transaction.wait() : null;
   // Public RPCs can lag the upgrade block; wait before reading the new implementation slot.
   await new Promise((resolve) => setTimeout(resolve, 6_000));
   const implementation = await upgrades.erc1967.getImplementationAddress(proxyAddress);
@@ -25,6 +27,8 @@ async function main() {
     proxy: proxyAddress,
     previousImplementation,
     implementation,
+    transactionHash: transaction?.hash ?? null,
+    blockNumber: receipt?.blockNumber ?? null,
   }, null, 2));
 }
 

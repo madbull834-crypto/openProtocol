@@ -1,3 +1,4 @@
+import { pathToFileURL } from "node:url";
 import { PrismaClient, Prisma } from "@prisma/client";
 import { createPublicClient, http, zeroAddress } from "viem";
 import { bscTestnet } from "viem/chains";
@@ -221,7 +222,7 @@ export async function syncOnce() {
   return { head, indexedThrough: target };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   if (process.argv.includes("--backfill-pool-queue")) {
     const stored = await backfillPoolQueue();
     console.log(`Backfilled ${stored} PoolIncomeQueued events`);

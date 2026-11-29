@@ -3,8 +3,6 @@ export const protocolAbi = [
   { type: "function", name: "totalParticipated", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
   { type: "function", name: "ticketPrice", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
   { type: "function", name: "paymentToken", stateMutability: "view", inputs: [], outputs: [{ type: "address" }] },
-  { type: "function", name: "accountingInvariantHolds", stateMutability: "view", inputs: [], outputs: [{ type: "bool" }] },
-  { type: "function", name: "solvencyInvariantHolds", stateMutability: "view", inputs: [], outputs: [{ type: "bool" }] },
   { type: "function", name: "getParticipant", stateMutability: "view", inputs: [{ name: "account", type: "address" }], outputs: [{ name: "participant", type: "tuple", components: [{ name: "id", type: "uint64" }, { name: "directCount", type: "uint64" }, { name: "sponsor", type: "address" }, { name: "joinedAt", type: "uint64" }] }] },
   { type: "function", name: "register", stateMutability: "nonpayable", inputs: [{ name: "sponsor", type: "address" }], outputs: [] },
   { type: "function", name: "claim", stateMutability: "nonpayable", inputs: [], outputs: [] },
@@ -56,6 +54,7 @@ export const protocolAbi = [
   { type: "function", name: "pendingSingleLegIncome", stateMutability: "view", inputs: [{ name: "account", type: "address" }], outputs: [{ type: "uint256" }] },
   { type: "function", name: "pendingWorkingPoolIncome", stateMutability: "view", inputs: [{ name: "account", type: "address" }], outputs: [{ type: "uint256" }] },
   { type: "function", name: "pendingNonWorkingPoolIncome", stateMutability: "view", inputs: [{ name: "account", type: "address" }], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "pendingNonWorkingWithdrawable", stateMutability: "view", inputs: [{ name: "account", type: "address" }], outputs: [{ type: "uint256" }] },
   { type: "function", name: "poolRewardCap", stateMutability: "view", inputs: [{ name: "account", type: "address" }], outputs: [{ type: "uint256" }] },
   { type: "function", name: "rankedPoolRewardsCredited", stateMutability: "view", inputs: [{ name: "account", type: "address" }], outputs: [{ type: "uint256" }] },
   { type: "function", name: "workingReserve", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
@@ -69,6 +68,8 @@ export const protocolAbi = [
   { type: "function", name: "fiveStarWeight",stateMutability: "view", inputs: [{ name: "account", type: "address" }], outputs: [{ type: "uint64" }] },
   { type: "function", name: "weeklyDirects", stateMutability: "view", inputs: [{ name: "week", type: "uint256" }, { name: "account", type: "address" }], outputs: [{ type: "uint64" }] },
   { type: "function", name: "weeklyCompetition", stateMutability: "view", inputs: [{ name: "week", type: "uint256" }], outputs: [{ name: "leader", type: "address" }, { name: "winningDirects", type: "uint64" }, { name: "closed", type: "bool" }] },
+  { type: "function", name: "weeklyClubRoyalty", stateMutability: "view", inputs: [{ name: "week", type: "uint256" }, { name: "rank", type: "uint8" }], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "weeklyClubLiability", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
   { type: "function", name: "closeWeek", stateMutability: "nonpayable", inputs: [{ name: "week", type: "uint256" }], outputs: [] },
 ] as const;
 

@@ -44,7 +44,6 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
     struct WeeklyCompetition { address leader; uint64 winningDirects; bool closed; }
 
     error ZeroAddress();
-    error UnsupportedTokenDecimals(uint8 decimals);
     error AlreadyRegistered(address account);
     error SponsorNotRegistered(address sponsor);
     error SelfSponsorship();
@@ -188,9 +187,22 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
     // Working entries received after the one-time advancement threshold.
     mapping(address => mapping(uint8 => uint64)) private workingExtraPositions;
 
+    /// @notice Single-Leg funds reinvested in re-entry positions under the funded re-entry rule.
+    uint256 public singleLegReentryConsumed;
+    bool private singleLegCursorsUpdated;
+
+    /// @notice Withdrawal royalty accumulated for each UTC week and Star Club rank.
+    mapping(uint256 => mapping(uint8 => uint256)) public weeklyClubRoyalty;
+    uint256 public weeklyClubLiability;
+
+    // ---- Appended in the Non-Working withdrawal-direct upgrade (uses 1 gap slot). ----
+    /// @notice Non-Working income grouped by the personal-direct count required before withdrawal.
+    /// Level 3 requires 1 direct, increasing by one per level through Level 15 requiring 13.
+    mapping(address => mapping(uint8 => uint256)) private pendingNonWorkingByDirects;
+
     // Storage reserved for future implementations. New state must be appended here
     // and the gap reduced by the same number of slots.
-    uint256[20] private __gap;
+    uint256[15] private __gap;
 
     event ParticipantRegistered(address indexed account, address indexed sponsor, uint64 indexed memberId, uint64 joinedAt);
     event MatrixPlaced(address indexed account, address indexed parent, uint64 position);
@@ -232,7 +244,6 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
         __UUPSUpgradeable_init();
         __ReentrancyGuard_init();
         uint8 decimals = token_.decimals();
-        if (decimals > 72) revert UnsupportedTokenDecimals(decimals);
         uint256 unit = 10 ** decimals;
         paymentToken = IERC20(address(token_));
         tokenUnit = unit;
@@ -243,7 +254,8 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
         workingAllocation = 15 * unit;
         nonWorkingAllocation = 9 * unit;
         clubAllocation = unit;
-        _setTicket(unit);
+        ticketPrice = 30 * unit;
+        nonWorkingTicketAllocation = 5 * unit;
         memberCount = 1;
         participants[genesisParticipant_] = Participant(1, 0, address(0), uint64(block.timestamp));
         starRank[genesisParticipant_] = 1;
@@ -255,16 +267,6 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
     }
 
     function _authorizeUpgrade(address) internal override onlyOwner {}
-
-    /// @notice One-time move of a live proxy to the 30 USDT ticket (run in the upgrade transaction).
-    function initializeTicket30() external reinitializer(2) onlyOwner {
-        _setTicket(tokenUnit);
-    }
-    /// @dev 30 USDT ticket: 15 Working, 5 Non-Working, 9 Single-Leg (`nonWorkingAllocation`), 1 Superstar.
-    function _setTicket(uint256 unit) private {
-        ticketPrice = 30 * unit;
-        nonWorkingTicketAllocation = 5 * unit;
-    }
 
     function register(address sponsor) external nonReentrant {
         if (participants[msg.sender].id != 0) revert AlreadyRegistered(msg.sender);
@@ -286,8 +288,7 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
         _recordDirect(msg.sender);
         _recordWeeklyDirect(sponsor);
         primaryPosition[msg.sender] = _addToLine(msg.sender);
-        _processOwner(sponsor);
-        _sweepLine();
+        _processSingleLeg(sponsor);
 
         totalParticipated += ticketPrice;
         totalWorkingAllocated += workingAllocation;
@@ -338,6 +339,7 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
             superstarReserve = 0;
             _credit(competition.leader, reward, keccak256("WEEKLY_SUPERSTAR"));
         }
+        _closeClubWeek(week);
         emit WeekClosed(week, competition.leader, reward);
     }
 
@@ -361,9 +363,9 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
     /// @notice Re-checks all of `account`'s Single-Leg positions. Permissionless.
     function syncSingleLeg(address account) external nonReentrant {
         if (participants[account].id == 0) revert SponsorNotRegistered(account);
+        _updateRank(account);
         _initLine();
-        _processOwner(account);
-        _sweepLine();
+        _processSingleLeg(account);
     }
 
     /// @notice An account's Single-Leg positions and levels, and the current line length.
@@ -379,11 +381,19 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
         uint256 credited = rankedPoolRewardsCredited[account];
         uint256 capacity = cap == type(uint256).max ? type(uint256).max : cap > credited ? cap - credited : 0;
 
-        uint256 singleAmount = _settleSingleLegBacked(account, capacity);
-        capacity = capacity == type(uint256).max ? capacity : capacity - singleAmount;
-        uint256 workingAmount = _settleWorkingBacked(pendingWorkingPoolIncome, account, capacity);
-        capacity = capacity == type(uint256).max ? capacity : capacity - workingAmount;
-        uint256 nonWorkingAmount = _settleNonWorkingBacked(account, capacity);
+        uint256 singleAmount = _takeBacked(pendingSingleLegIncome, account, capacity, singleLegReserve);
+        uint256 workingAmount;
+        uint256 nonWorkingAmount;
+        unchecked {
+            // Each amount is bounded by its reserve and the available capacity.
+            singleLegReserve -= singleAmount;
+            if (capacity != type(uint256).max) capacity -= singleAmount;
+            workingAmount = _takeBacked(pendingWorkingPoolIncome, account, capacity, workingReserve);
+            workingReserve -= workingAmount;
+            if (capacity != type(uint256).max) capacity -= workingAmount;
+            nonWorkingAmount = _takeWithdrawableNonWorking(account, capacity, nonWorkingReserve);
+            nonWorkingReserve -= nonWorkingAmount;
+        }
         uint256 total = singleAmount + workingAmount + nonWorkingAmount;
         rankedPoolRewardsCredited[account] += total;
         _credit(account, singleAmount, keccak256("SINGLE_LEG_INCOME"));
@@ -418,6 +428,7 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
         page = new address[](end - offset);
         for (uint256 i = offset; i < end; ++i) page[i - offset] = list[i];
     }
+    /// @notice Returns the gross member reward and the amount reinvested on the original position.
     function singleLegQuote(uint8 level)
         external view returns (uint64 members, uint64 directs, uint256 income, uint256 extra, uint256 u1, uint256 u2)
     {
@@ -425,13 +436,22 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
         members = _singleLegMembers(level);
         directs = _singleLegDirects(level);
         income = _singleLegIncome(level) * tokenUnit;
-        extra = _singleLegExtra(level) * tokenUnit;
+        if (level == 3) extra = 9 * tokenUnit;
         u1 = _singleLegUpline(level) * tokenUnit;
         u2 = u1;
     }
     function withdrawable(address account) external view returns (uint256) {
         if (!royaltyClaimable(account)) return claimable[account];
         return claimable[account] + pendingFiveStarReward(account) + pendingClubReward(account) + heldRoyalty[account];
+    }
+    /// @notice Non-Working income currently eligible to settle during `claim()`.
+    function pendingNonWorkingWithdrawable(address account) public view returns (uint256 amount) {
+        amount = pendingNonWorkingPoolIncome[account];
+        uint64 directs = participants[account].directCount;
+        // Subtract only unmet buckets. Income queued before this upgrade and Levels 1–2 remains unlocked.
+        for (uint8 required = 13; required > directs; --required) {
+            amount -= pendingNonWorkingByDirects[account][required];
+        }
     }
     /// @notice Total directs needed to claim a star club's royalty: 0, 4, 8, 12, 16 for 1–5 Star.
     function _clubClaimDirects(uint8 rank) private pure returns (uint64) {
@@ -443,16 +463,6 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
     }
     function getParticipant(address account) external view returns (Participant memory) { return participants[account]; }
     function _currentWeek() private view returns (uint256) { return block.timestamp / WEEK; }
-    function accountingInvariantHolds() external view returns (bool) {
-        return totalParticipated == totalWorkingAllocated + totalNonWorkingAllocated + totalClubAllocated;
-    }
-    function solvencyInvariantHolds() external view returns (bool) {
-        uint256 outstandingClaims = totalGrossRewards - totalClaimedGross;
-        return paymentToken.balanceOf(address(this))
-            >= outstandingClaims + workingReserve + singleLegReserve + nonWorkingReserve + superstarReserve
-                + fiveStarLiability + clubLiability + heldRoyaltyLiability;
-    }
-
     function _recordTeamGrowth(address account) private {
         for (uint8 depth; depth < MAX_UPLINE && account != address(0); ++depth) {
             uint64 newTeam = ++teamCount[account];
@@ -537,13 +547,14 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
         if (host != address(0) && matrixFilled[host][level + 16] == level * 2) _completeLevel(host, false, level);
     }
 
-    /// @notice One-time migration for a live proxy: appends existing members, in order, to a Non-Working
-    /// level's queue without filling anyone (they joined before the global queue existed).
-    function seedNonWorkingQueue(address[] calldata members, uint8 level) external onlyOwner {
-        uint128 bounds = nonWorkingQueueBounds[level];
-        uint64 tail = uint64(bounds);
-        for (uint256 i; i < members.length; ++i) nonWorkingQueue[level][tail++] = members[i];
-        nonWorkingQueueBounds[level] = (bounds >> 64 << 64) | tail;
+    /// @notice One-time live-proxy migration: lock previously queued Non-Working income using each
+    /// member's current completed level, because the old aggregate did not retain a level breakdown.
+    function migrateNonWorkingDirectLocks(address[] calldata accounts) external onlyOwner {
+        for (uint256 i; i < accounts.length; ++i) {
+            address account = accounts[i];
+            uint8 level = nonWorkingLevel[account];
+            if (level > 2) pendingNonWorkingByDirects[account][level - 2] = pendingNonWorkingPoolIncome[account];
+        }
     }
 
     /// @dev Completion advances the member once. Working distributions are queued per paying position;
@@ -571,8 +582,8 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
 
     function _updateRank(address account) private {
         uint64 directs = participants[account].directCount;
-        uint8 next = participants[account].id == 0 ? 0 : 1;
-        if (next != 0) {
+        uint8 next = participants[account].id == 0 ? 0 : directs == 0 ? 1 : 0;
+        if (directs >= 4) {
             for (uint8 rank = 5; rank >= 2; --rank) {
                 (uint64 needDirects, uint8 level, uint64 needTeam, ) = _rankRule(rank);
                 if (directs >= needDirects && (level == 0 || levelTeamCount[account][level] >= needTeam)) {
@@ -582,7 +593,7 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
             }
         }
         uint8 previous = starRank[account];
-        if (next <= previous) return;
+        if (next == previous) return;
         // Settle royalty earned in the old club under the old rank's claim rule, then move clubs.
         _settleClub(account);
         starRank[account] = next;
@@ -636,12 +647,12 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
         uint256 u1Amount = amount * 1_000 / BPS;
         uint256 upperAmount = amount - participantAmount - u1Amount;
         if (working) pendingWorkingPoolIncome[account] += participantAmount;
-        else pendingNonWorkingPoolIncome[account] += participantAmount;
+        else _queueNonWorkingIncome(account, participantAmount, level);
 
         address upline = participants[account].sponsor;
         if (_eligibleUpline(upline)) {
             if (working) pendingWorkingPoolIncome[upline] += u1Amount;
-            else pendingNonWorkingPoolIncome[upline] += u1Amount;
+            else _queueNonWorkingIncome(upline, u1Amount, level);
         }
         if (upline != address(0)) upline = participants[upline].sponsor;
 
@@ -649,7 +660,7 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
         for (uint8 i; i < 8 && upline != address(0); ++i) {
             if (_eligibleUpline(upline)) {
                 if (working) pendingWorkingPoolIncome[upline] += share;
-                else pendingNonWorkingPoolIncome[upline] += share;
+                else _queueNonWorkingIncome(upline, share, level);
             }
             upline = participants[upline].sponsor;
         }
@@ -659,6 +670,28 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
     /// @dev Before this upgrade positions equalled member ids; start the stored line from there.
     function _initLine() private {
         if (lineLength == 0) lineLength = memberCount;
+        if (singleLegCursorsUpdated) return;
+
+        unchecked {
+            uint64 members = _singleLegMembers(2);
+            uint64 next = lineLength > members ? lineLength - (members - 1) : 1;
+            if (lineCursor[2] > next) lineCursor[2] = next;
+
+            // Recheck legacy Level 3 eligibility in bounded batches. "Behind" is a subset of the total.
+            uint64 cursor = lineCursor[3];
+            uint64 behind = singleLegBehind[3];
+            uint64 reached = singleLegReached[2];
+            uint8 remaining = 32;
+            while (cursor > 1 && reached - behind < _singleLegMembers(3)) {
+                if (_levelOf(--cursor) >= 2) --behind;
+                if (--remaining == 0) break;
+            }
+            if (remaining != 0) singleLegCursorsUpdated = true;
+            if (cursor != lineCursor[3]) {
+                lineCursor[3] = cursor;
+                singleLegBehind[3] = behind;
+            }
+        }
     }
     function _lineLen() private view returns (uint64) {
         return lineLength == 0 ? memberCount : lineLength;
@@ -671,10 +704,11 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
         position = ++lineLength;
         lineOwner[position] = owner;
     }
-    function _processOwner(address owner) private {
+    function _processSingleLeg(address owner) private {
         _processPosition(_primaryOf(owner));
         uint64 reentry = reentryPosition[owner];
         if (reentry != 0) _processPosition(reentry);
+        _sweepLine();
     }
     /// @dev Checks every position whose team (positions after it) has just reached a level's size.
     /// @dev Levels 1 and 2 count every global position after yours; Level L (L >= 3) counts positions after
@@ -682,14 +716,19 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
     /// cursor: every position before lineCursor[L] already has enough qualified members after it.
     function _sweepLine() private {
         for (uint8 level = 1; level <= 10; ++level) {
+            if (level == 3 && !singleLegCursorsUpdated) continue;
             for (;;) {
                 uint64 position = _cursor(level);
                 if (position > lineLength) break;
-                uint64 qualified = level <= 2 ? lineLength - position
-                    : singleLegReached[level - 1] - singleLegBehind[level] - (_levelOf(position) >= level - 1 ? 1 : 0);
+                uint64 qualified;
+                unchecked {
+                    // The cursor and completed positions before it cannot exceed their respective totals.
+                    qualified = level <= 2 ? lineLength - position
+                        : singleLegReached[level - 1] - singleLegBehind[level] - (_levelOf(position) >= level - 1 ? 1 : 0);
+                }
                 if (qualified < _singleLegMembers(level)) break;
                 lineCursor[level] = position + 1;
-                if (level > 1 && _levelOf(position) >= level - 1) singleLegBehind[level]++;
+                if (level > 2 && _levelOf(position) >= level - 1) singleLegBehind[level]++;
                 _processPosition(position);
             }
         }
@@ -703,9 +742,8 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
         return position == _primaryOf(owner) ? singleLegLevel[owner] : reentryLevel[owner];
     }
 
-    /// @dev Single-Leg Pool (Hybrid) table for one position. "Your income" goes to the owner; on the first
-    /// position, Level 1 also redirects $5 into the Non-Working pool and Level 3 adds a re-entry position
-    /// at the end of the line, which climbs the levels and pays again.
+    /// @dev The original position reinvests 9 USDT of its Level 3 reward in a new position.
+    /// Only the remaining reward can be claimed, so the reinvested amount stays in the pool.
     function _processPosition(uint64 position) private {
         address account = lineOwnerAt(position);
         if (account == address(0)) return;
@@ -716,11 +754,17 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
                 && participants[account].directCount >= _singleLegDirects(level)
         ) {
             uint256 ownAmount = _singleLegIncome(level) * tokenUnit;
-            if (primary && level == 3) {
-                singleLegReentries[account]++;
-                singleLegEntries[account]++;
-                reentryPosition[account] = _addToLine(account);
-                emit SingleLegReentered(account, singleLegEntries[account], _singleLegExtra(level) * tokenUnit);
+            if (level == 3) {
+                if (!singleLegCursorsUpdated) break;
+                if (primary) {
+                    uint256 reentryAmount = 9 * tokenUnit;
+                    ownAmount -= reentryAmount;
+                    singleLegReentryConsumed += reentryAmount;
+                    singleLegReentries[account]++;
+                    singleLegEntries[account]++;
+                    reentryPosition[account] = _addToLine(account);
+                    emit SingleLegReentered(account, singleLegEntries[account], reentryAmount);
+                }
             }
             pendingSingleLegIncome[account] += ownAmount;
             address u1 = participants[account].sponsor;
@@ -732,35 +776,36 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
             else reentryLevel[account] = level;
             // This position now counts for Level `level + 1` of every position before it.
             singleLegReached[level]++;
-            if (level < 10 && position < _cursor(level + 1)) singleLegBehind[level + 1]++;
+            if (level > 1 && level < 10 && position < _cursor(level + 1)) singleLegBehind[level + 1]++;
             emit PoolIncomeQueued(account, 1, level, ownAmount + 2 * uplineAmount);
             unchecked { ++level; }
         }
     }
 
-    function _settleSingleLegBacked(address account, uint256 capacity) private returns (uint256 amount) {
-        amount = pendingSingleLegIncome[account];
-        if (amount > singleLegReserve || amount > capacity) return 0;
-        pendingSingleLegIncome[account] -= amount;
-        singleLegReserve -= amount;
-    }
-
-    function _settleWorkingBacked(
+    function _takeBacked(
         mapping(address => uint256) storage pending,
         address account,
-        uint256 capacity
+        uint256 capacity,
+        uint256 reserve
     ) private returns (uint256 amount) {
         amount = pending[account];
-        if (amount > workingReserve || amount > capacity) return 0;
-        pending[account] -= amount;
-        workingReserve -= amount;
+        if (amount > reserve || amount > capacity) return 0;
+        delete pending[account];
     }
 
-    function _settleNonWorkingBacked(address account, uint256 capacity) private returns (uint256 amount) {
-        amount = pendingNonWorkingPoolIncome[account];
-        if (amount > nonWorkingReserve || amount > capacity) return 0;
+    function _queueNonWorkingIncome(address account, uint256 amount, uint8 level) private {
+        if (amount == 0) return;
+        pendingNonWorkingPoolIncome[account] += amount;
+        uint8 required = level <= 2 ? 0 : level - 2;
+        if (required != 0) pendingNonWorkingByDirects[account][required] += amount;
+    }
+
+    function _takeWithdrawableNonWorking(address account, uint256 capacity, uint256 reserve)
+        private returns (uint256 amount)
+    {
+        amount = pendingNonWorkingWithdrawable(account);
+        if (amount == 0 || amount > reserve || amount > capacity) return 0;
         pendingNonWorkingPoolIncome[account] -= amount;
-        nonWorkingReserve -= amount;
     }
 
     function _updateFiveStarWeight(address account, uint64 team) private {
@@ -785,67 +830,41 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
 
     function _workingIdAmount(uint8 level) private pure returns (uint256) {
         if (level <= 2) return 15;
-        return 15 * (2 ** (level - 2));
+        return uint256(15) << (level - 2);
     }
 
     function _nonWorkingIdAmount(uint8 level) private pure returns (uint256) {
         if (level <= 2) return 5;
-        return 5 * (2 ** (level - 2));
+        return uint256(5) << (level - 2);
+    }
+
+    /// @dev Each table packs one 16-bit value per level, with Level 1 in the lowest bits.
+    function _singleLegTableValue(uint8 level, uint256 table) private pure returns (uint16) {
+        unchecked { return uint16(table >> (16 * (uint256(level) - 1))); }
     }
 
     /// @dev Members needed after your position: Levels 1 and 2 use the global line count; Level L >= 3
     /// counts those who reached Level L-1.
     function _singleLegMembers(uint8 level) private pure returns (uint64) {
-        if (level == 1) return 10;
-        if (level == 2) return 25;
-        if (level == 3) return 30;
-        if (level == 4) return 60;
-        if (level == 5) return 250;
-        if (level == 6) return 600;
-        if (level == 7) return 1_000;
-        if (level == 8) return 1_500;
-        if (level == 9) return 2_500;
-        return 3_700;
+        return _singleLegTableValue(level, 10 | (40 << 16) | (35 << 32) | (60 << 48) | (250 << 64)
+            | (600 << 80) | (1_000 << 96) | (1_500 << 112) | (2_500 << 128) | (3_700 << 144));
     }
 
     /// @dev Total directs for a Single-Leg level: the table's per-level directs (1,1,1,2,3,3,3,3,4,4) added up.
     function _singleLegDirects(uint8 level) private pure returns (uint64) {
-        if (level <= 3) return level;
-        if (level == 4) return 5;
-        if (level <= 8) return 8 + 3 * uint64(level - 5);
-        return level == 9 ? 21 : 25;
+        uint80 table = 1 | (2 << 8) | (3 << 16) | (5 << 24) | (8 << 32)
+            | (11 << 40) | (14 << 48) | (17 << 56) | (21 << 64) | (25 << 72);
+        unchecked { return uint8(table >> (8 * (uint256(level) - 1))); }
     }
 
     function _singleLegIncome(uint8 level) private pure returns (uint256) {
-        if (level == 1) return 6;
-        if (level == 2) return 15;
-        if (level == 3) return 35;
-        if (level == 4) return 50;
-        if (level == 5) return 150;
-        if (level == 6) return 500;
-        if (level == 7) return 1_500;
-        if (level == 8) return 3_500;
-        if (level == 9) return 10_000;
-        return 15_000;
-    }
-
-    /// @dev "Global pool + re-entry" column: Level 1 funds the Non-Working pool, Level 3 is the re-entry.
-    function _singleLegExtra(uint8 level) private pure returns (uint256) {
-        if (level == 3) return 9;
-        return 0;
+        return _singleLegTableValue(level, 6 | (15 << 16) | (35 << 32) | (50 << 48) | (150 << 64)
+            | (500 << 80) | (1_500 << 96) | (3_500 << 112) | (10_000 << 128) | (15_000 << 144));
     }
 
     function _singleLegUpline(uint8 level) private pure returns (uint256) {
-        if (level == 1) return 1;
-        if (level == 2) return 2;
-        if (level == 3) return 3;
-        if (level == 4) return 5;
-        if (level == 5) return 10;
-        if (level == 6) return 30;
-        if (level == 7) return 100;
-        if (level == 8) return 400;
-        if (level == 9) return 1_000;
-        return 2_500;
+        return _singleLegTableValue(level, 1 | (2 << 16) | (3 << 32) | (5 << 48) | (10 << 64)
+            | (30 << 80) | (100 << 96) | (400 << 112) | (1_000 << 128) | (2_500 << 144));
     }
 
     function _recordWeeklyDirect(address sponsor) private {
@@ -864,26 +883,34 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
         fiveStarLiability -= amount;
         _creditOrHoldRoyalty(account, amount, keccak256("FIVE_STAR_ROYALTY"));
     }
-    /// @dev Splits the withdrawal royalty equally across the five star clubs. A club with
-    /// no members forwards its share to the club vault, as the 5 Star club always has.
+    /// @dev Holds each club's share until the completed UTC week is closed.
     function _distributeRoyalty(uint256 royalty) private {
         if (royalty == 0) return;
         uint256 share = royalty / STAR_CLUBS;
+        uint256 week = _currentWeek();
+        for (uint8 club = 1; club < STAR_CLUBS; ++club) weeklyClubRoyalty[week][club] += share;
+        weeklyClubRoyalty[week][STAR_CLUBS] += royalty - share * (STAR_CLUBS - 1);
+        weeklyClubLiability += royalty;
+    }
+    /// @dev Shares a completed week's funds using club membership at close time.
+    function _closeClubWeek(uint256 week) private {
         uint256 toVault;
-        for (uint8 club = 1; club < STAR_CLUBS; ++club) {
-            uint64 members = clubMemberCount[club];
-            if (members == 0) {
-                toVault += share;
+        for (uint8 club = 1; club <= STAR_CLUBS; ++club) {
+            uint256 amount = weeklyClubRoyalty[week][club];
+            delete weeklyClubRoyalty[week][club];
+            weeklyClubLiability -= amount;
+            uint64 members = club == STAR_CLUBS ? fiveStarCount : clubMemberCount[club];
+            emit ClubRoyaltyDistributed(club, amount, members);
+            if (club == STAR_CLUBS) {
+                _distributeFiveStarOrVault(amount);
+            } else if (members == 0) {
+                toVault += amount;
             } else {
-                clubLiability += share;
-                accClubRewardPerMember[club] += share * ACC / members;
+                clubLiability += amount;
+                accClubRewardPerMember[club] += amount * ACC / members;
             }
-            emit ClubRoyaltyDistributed(club, share, members);
         }
-        uint256 fiveStarShare = royalty - share * (STAR_CLUBS - 1);
-        emit ClubRoyaltyDistributed(STAR_CLUBS, fiveStarShare, fiveStarCount);
         if (toVault > 0) paymentToken.safeTransfer(fiveStarClub, toVault);
-        _distributeFiveStarOrVault(fiveStarShare);
     }
     /// @dev Moves an account into the 1–4 Star club matching its rank, settling any royalty earned in its previous club.
     function _syncClub(address account) private {
