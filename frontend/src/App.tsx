@@ -8,7 +8,7 @@ import { useAccount, useBalance, usePublicClient, useReadContract, useReadContra
 import { chainId as requiredChainId, deploymentError, explorerUrl, genesisSponsor, protocolAddress, testTokenAddress, walletConnectEnabled } from "./config";
 import { erc20Abi, mockUsdtAbi, protocolAbi } from "./contracts/abi";
 import { useUi } from "./store/ui";
-import { formatToken, shortAddress } from "./utils/format";
+import { formatToken, memberCode, shortAddress } from "./utils/format";
 import { incomeName, incomeStreams, useClubFunds, useIncomeHistory, useLedger, usePoolSources, type CreditSource, type LedgerFilter } from "./income";
 import { useOnchainDirects, useOnchainIncome, useOnchainTeam, useProtocolRules, useSingleLegLine, type ProtocolRules, type RankRule } from "./onchain";
 import { Landing } from "./Landing";
@@ -62,7 +62,7 @@ export default function App() {
   return <div className="shell">
     <header className="globalnav">
       <div className="globalnav-inner">
-        <button className="wordmark" onClick={() => setView("landing")} aria-label="Open Protocol home"><span className="brand-mark"><b>O</b><i>P</i></span><span className="brand-copy"><b>Open Protocol</b><small>On-chain membership network</small></span></button>
+        <button className="wordmark" onClick={() => setView("landing")} aria-label="Open Protocol home"><img className="brand-logo" src="/brand/logo-mark-192.png" alt="" width={44} height={44}/><span className="brand-copy"><b>Open Protocol</b><small>On-chain membership network</small></span></button>
         <nav>{nav.map(([key, label]) => <button key={key} className={view === key ? "active" : ""} onClick={() => setView(key)}>{label}</button>)}</nav>
         <div className="globalnav-right"><GetTestUsdtButton/><ConnectButton accountStatus="address" chainStatus="none" showBalance={false} label="Connect"/></div>
       </div>
@@ -93,7 +93,7 @@ export default function App() {
     <footer>
       <div className="wrap">
         <p>This is a testnet validation build. It promises no returns and is not ready for mainnet. Read OPEN_QUESTIONS.md before any deployment.</p>
-        <div className="footer-row"><span className="footer-brand"><i>OP</i> Open Protocol</span><span>Immutable core</span><span>BNB Smart Chain</span><span>USDT, BEP-20</span></div>
+        <div className="footer-row"><span className="footer-brand"><img src="/brand/logo-full.png" alt="Open Protocol" width={150} height={96}/></span><span>Immutable core</span><span>BNB Smart Chain</span><span>USDT, BEP-20</span></div>
       </div>
     </footer>
   </div>;
@@ -812,7 +812,7 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
         <div className="db-head-row">
           <div>
             <div className={`db-status ${isActive ? "" : "inactive"}`}><i/> {isActive ? "Active member" : "Inactive · refer 2 members to activate"} · {networkName}</div>
-            <h1>Welcome back, <span className="grad">Member #{participant!.id.toString()}</span></h1>
+            <h1>Welcome back, <span className="grad">Member #{memberCode(participant!.id)}</span></h1>
             <div className="db-meta">
               <button className="db-chip mono" onClick={() => copyText(address, "address")} title="Copy wallet address">{shortAddress(address)} {copied === "address" ? <Check size={13}/> : <Copy size={13}/>}</button>
               <span className="db-chip"><Award size={13}/> {rankNames[currentRank]}</span>
@@ -832,7 +832,7 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
           <div className="db-balance">
             <div className="db-balance-top"><span>Available balance</span><span className="db-live"><i/> Live</span></div>
             <b className="db-balance-value">{formatToken(availableBalance)} <em>USDT</em></b>
-            <p className="db-balance-sub">{availableBalance ? <>You receive <b>{formatToken(fees.net)} USDT</b> after the {pct(rules.royaltyBps + rules.developmentBps)} withdrawal fee.</> : "New rewards are added here automatically."}</p>
+            <p className="db-balance-sub">{availableBalance ? <>You receive <b>{formatToken(fees.net)} USDT</b> after the {pct(rules.royaltyBps + rules.developmentBps)} royalty fee.</> : "New rewards are added here automatically."}</p>
             <button className="pill db-withdraw" disabled={!availableBalance || claimBusy} onClick={doClaim}>{claim.isPending ? "Confirm in wallet…" : claimReceipt.isLoading ? "Withdrawing…" : claimReceipt.isSuccess ? "Withdrawn" : "Withdraw to wallet"} {!claimBusy && <ArrowUpRight size={16}/>}</button>
             <div className="db-balance-breakdown">
               <small>Available balance breakdown</small>
@@ -852,7 +852,7 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
               <a href={`https://wa.me/?text=${shareText}`} target="_blank" rel="noreferrer"><MessageCircle size={14}/> WhatsApp</a>
               <a href={`https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent("Join my team on Open Protocol")}`} target="_blank" rel="noreferrer"><Send size={14}/> Telegram</a>
             </div>
-            <div className="db-invite-foot"><div><span>Your sponsor</span><b className="mono">{participant!.sponsor === zeroAddress ? "Genesis" : shortAddress(participant!.sponsor)}</b></div><div><span>Your member ID</span><b>#{participant!.id.toString()}</b></div></div>
+            <div className="db-invite-foot"><div><span>Your sponsor</span><b className="mono">{participant!.sponsor === zeroAddress ? "Genesis" : shortAddress(participant!.sponsor)}</b></div><div><span>Your member ID</span><b>#{memberCode(participant!.id)}</b></div></div>
           </div>
         </div>
 
@@ -962,7 +962,7 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
             {directReferrals.isError && <p className="db-warn">Couldn't read your referral list from the contract right now. Your on-chain count is {directCount}.</p>}
             {directReferrals.data?.length === 0 && <p className="db-empty-note">No direct members yet. Share your personal invitation link to begin.</p>}
             {directReferrals.data && directReferrals.data.length > 0 && <ul className="direct-list">{directReferrals.data.slice(0, 8).map(member => <li key={member.address}>
-              <span><b>Member #{member.memberId}</b><small>{new Date(member.joinedAt).toLocaleDateString()}</small></span>
+              <span><b>Member #{memberCode(member.memberId)}</b><small>{new Date(member.joinedAt).toLocaleDateString()}</small></span>
               <a className="mono" href={`${explorerUrl}/address/${member.address}`} target="_blank" rel="noreferrer">{shortAddress(member.address)} <ExternalLink size={11}/></a>
             </li>)}</ul>}
             {directReferrals.data && directReferrals.data.length > 8 && <p className="db-foot-note">Showing the first 8 of {directReferrals.data.length} direct members.</p>}
@@ -1137,7 +1137,7 @@ function MyTeam({ address }: { address: Address }) {
   const rows = members
     .map((member, index) => ({ ...member, rank: Number(reads.data?.[index * 2]?.result ?? 0), working: Number(reads.data?.[index * 2 + 1]?.result ?? 0) }))
     .filter(member => level === 0 || member.depth === level)
-    .filter(member => !query || member.address.toLowerCase().includes(query) || member.memberId === query)
+    .filter(member => !query || member.address.toLowerCase().includes(query) || memberCode(member.memberId) === query)
     .sort((a, b) => a.depth - b.depth || Number(BigInt(a.memberId) - BigInt(b.memberId)));
   const directs = members.filter(member => member.depth === 1).length;
 
@@ -1156,7 +1156,7 @@ function MyTeam({ address }: { address: Address }) {
     {rows.length > 0 && <div className="ledger-table-wrap"><table className="ledger-table my-team-table">
       <thead><tr><th>Member</th><th>Level</th><th>Sponsor</th><th className="num">Directs</th><th>Rank</th><th>Working</th><th>Joined</th></tr></thead>
       <tbody>{rows.slice(0, shown).map(member => <tr key={member.address}>
-        <td data-label="Member"><span className="my-team-member"><b>#{member.memberId}</b><a className="mono" href={`${explorerUrl}/address/${member.address}`} target="_blank" rel="noreferrer">{shortAddress(member.address)} <ExternalLink size={10}/></a></span></td>
+        <td data-label="Member"><span className="my-team-member"><b>#{memberCode(member.memberId)}</b><a className="mono" href={`${explorerUrl}/address/${member.address}`} target="_blank" rel="noreferrer">{shortAddress(member.address)} <ExternalLink size={10}/></a></span></td>
         <td data-label="Level"><span className={`my-team-depth d${Math.min(member.depth, 4)}`}>{member.depth === 1 ? "Direct" : `Level ${member.depth}`}</span></td>
         <td data-label="Sponsor" className="mono">{member.sponsor.toLowerCase() === address.toLowerCase() ? "You" : shortAddress(member.sponsor)}</td>
         <td data-label="Directs" className="num">{member.directCount}</td>
@@ -1174,7 +1174,7 @@ function MyTeam({ address }: { address: Address }) {
 function SourceNote({ source }: { source: CreditSource | null }) {
   if (!source) return <span className="src-note">Credited to your balance</span>;
   return <span className="src-note">
-    {source.member && <a className="mono" href={`${explorerUrl}/address/${source.member.address}`} target="_blank" rel="noreferrer" onClick={event => event.stopPropagation()}>#{source.member.memberId} · {shortAddress(source.member.address)}</a>}
+    {source.member && <a className="mono" href={`${explorerUrl}/address/${source.member.address}`} target="_blank" rel="noreferrer" onClick={event => event.stopPropagation()}>#{memberCode(source.member.memberId)} · {shortAddress(source.member.address)}</a>}
     <span>{source.note}</span>
   </span>;
 }
@@ -1195,7 +1195,7 @@ function StreamEntries({ address, reason, onViewAll }: { address: Address; reaso
       {sources.data && sources.data.length > 0 && <ul>{sources.data.map(item => <li key={`${item.txHash}-${item.member?.address ?? "own"}-${item.level}`}>
         <b className={item.own ? "own" : ""}>+{formatToken(BigInt(item.share))} <em>USDT</em></b>
         <span className="src-note">
-          {item.member && <a className="mono" href={`${explorerUrl}/address/${item.member.address}`} target="_blank" rel="noreferrer">{item.member.memberId ? `#${item.member.memberId} · ` : ""}{shortAddress(item.member.address)}</a>}
+          {item.member && <a className="mono" href={`${explorerUrl}/address/${item.member.address}`} target="_blank" rel="noreferrer">{item.member.memberId ? `#${memberCode(item.member.memberId)} · ` : ""}{shortAddress(item.member.address)}</a>}
           <span>{item.note}</span>
         </span>
         <a className="src-tx" href={`${explorerUrl}/tx/${item.txHash}`} target="_blank" rel="noreferrer"><ExternalLink size={11}/></a>
@@ -1539,7 +1539,7 @@ function ReentryView({ address, line, directs, singleLeg, entries, reentries }: 
       {address && !teamQuery.isLoading && reentered.length === 0 && <p className="db-empty-note">No one in your team has re-entered yet. Members re-enter when they reach Single-Leg Level 3.</p>}
       {reentered.length > 0 && <ul className="sl-team-list">{reentered.slice(0, 50).map(member => <li key={member.address}>
         <span className="act-icon"><Zap size={15}/></span>
-        <div><b className="mono">{shortAddress(member.address)}</b><small>Member #{member.memberId} · {member.depth === 1 ? "Direct" : `Level ${member.depth} in your team`} · Single-Leg Level {member.level}</small></div>
+        <div><b className="mono">{shortAddress(member.address)}</b><small>Member #{memberCode(member.memberId)} · {member.depth === 1 ? "Direct" : `Level ${member.depth} in your team`} · Single-Leg Level {member.level}</small></div>
         <strong>{member.reentries} re-entr{member.reentries === 1 ? "y" : "ies"}</strong>
       </li>)}</ul>}
       {reentered.length > 50 && <p className="db-foot-note">Showing the first 50 of {reentered.length.toLocaleString()} members.</p>}
@@ -1664,7 +1664,7 @@ function SingleLegTree({ address, directs, currentLevel, line, lineLoading, line
       {line && line.after.length === 0 && <p className="db-empty-note">Nobody has joined after you yet. Everyone who joins the platform after you counts, whoever referred them.</p>}
       {line && line.after.length > 0 && <ul className="sl-team-list">{line.after.map(entry => <li key={entry.position}>
         <span className="sl-team-depth">#{entry.position}</span>
-        <span><b>Member #{entry.memberId}</b><small>{entry.reentry ? "Re-entry position" : "Joined the platform"}</small></span>
+        <span><b>Member #{memberCode(entry.memberId)}</b><small>{entry.reentry ? "Re-entry position" : "Joined the platform"}</small></span>
         <a className="mono" href={`${explorerUrl}/address/${entry.address}`} target="_blank" rel="noreferrer">{shortAddress(entry.address)} <ExternalLink size={11}/></a>
       </li>)}</ul>}
       {line && teamValue > line.after.length && <p className="db-foot-note">Showing the first {line.after.length} of {teamValue.toLocaleString()} positions after you.</p>}

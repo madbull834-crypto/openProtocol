@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ArrowRight, Check, Copy, Download, Lock, MessageCircle, QrCode, Send, Share2, X } from "lucide-react";
 import QRCode from "qrcode";
 import type { Address } from "viem";
+import { memberCode } from "./utils/format";
 
 const message = "Join my team on Open Protocol";
 
@@ -43,7 +44,7 @@ export function ReferralShare({ address, memberId }: { address: Address; memberI
     <div className="wrap-wide">
       <div className="ref-share-card">
         <div className="ref-share-copy">
-          <small>YOUR REFERRAL LINK{memberId ? ` · MEMBER #${memberId.toString()}` : ""}</small>
+          <small>YOUR REFERRAL LINK{memberId ? ` · MEMBER #${memberCode(memberId)}` : ""}</small>
           <h2>Invite friends to your team.</h2>
           <p>Everyone who registers through your link becomes your direct referral, recorded on-chain permanently.</p>
           <div className="ref-share-link">

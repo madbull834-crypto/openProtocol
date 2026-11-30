@@ -55,7 +55,7 @@ export function Landing({ memberCount, total, ticket, onLaunch }: { memberCount?
   return <div className="lp">
     <header className="lp-nav">
       <div className="lp-nav-inner">
-        <button className="wordmark" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} aria-label="Open Protocol"><span className="brand-mark"><b>O</b><i>P</i></span><span className="brand-copy"><b>Open Protocol</b><small>On-chain membership network</small></span></button>
+        <button className="wordmark" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} aria-label="Open Protocol"><img className="brand-logo" src="/brand/logo-mark-192.png" alt="" width={44} height={44}/><span className="brand-copy"><b>Open Protocol</b><small>On-chain membership network</small></span></button>
         <nav>{[["earnings", "Earnings"], ["how", "How it works"], ["trust", "Trust"], ["faq", "FAQ"]].map(([id, label]) => <button key={id} onClick={() => jump(id)}>{label}</button>)}</nav>
         <button className="pill lp-launch" onClick={onLaunch}>Launch app <ArrowRight size={16}/></button>
       </div>
@@ -143,7 +143,7 @@ export function Landing({ memberCount, total, ticket, onLaunch }: { memberCount?
     <footer>
       <div className="wrap">
         <p>Testnet validation build. Test USDT has no monetary value. The protocol promises no returns and requires an independent audit before production use.</p>
-        <div className="footer-row"><span className="footer-brand"><i>OP</i> Open Protocol</span><span>Immutable core</span><span>BNB Smart Chain</span><span>USDT, BEP-20</span></div>
+        <div className="footer-row"><span className="footer-brand"><img src="/brand/logo-full.png" alt="Open Protocol" width={150} height={96}/></span><span>Immutable core</span><span>BNB Smart Chain</span><span>USDT, BEP-20</span></div>
       </div>
     </footer>
   </div>;
