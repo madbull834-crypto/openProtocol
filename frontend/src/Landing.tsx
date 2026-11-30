@@ -4,6 +4,7 @@ import type { LucideIcon } from "lucide-react";
 import { explorerUrl, protocolAddress } from "./config";
 import { incomeStreams } from "./income";
 import { formatToken } from "./utils/format";
+import { SiteFooter } from "./SiteFooter";
 
 const streamIcons: Record<string, LucideIcon> = {
   DIRECT_INCOME: UserPlus,
@@ -140,11 +141,6 @@ export function Landing({ memberCount, total, ticket, onLaunch }: { memberCount?
       </motion.div>
     </section>
 
-    <footer>
-      <div className="wrap">
-        <p>Testnet validation build. Test USDT has no monetary value. The protocol promises no returns and requires an independent audit before production use.</p>
-        <div className="footer-row"><span className="footer-brand"><img src="/brand/logo-full.png" alt="Open Protocol" width={150} height={96}/></span><span>Immutable core</span><span>BNB Smart Chain</span><span>USDT, BEP-20</span></div>
-      </div>
-    </footer>
+    <SiteFooter note={<>Testnet validation build. Test USDT has no monetary value. The protocol promises no returns and requires an independent audit before production use.</>}/>
   </div>;
 }

@@ -12,6 +12,7 @@ import { formatToken, memberCode, shortAddress } from "./utils/format";
 import { incomeName, incomeStreams, useClubFunds, useIncomeHistory, useLedger, usePoolSources, type CreditSource, type LedgerFilter } from "./income";
 import { useOnchainDirects, useOnchainIncome, useOnchainTeam, useProtocolRules, useSingleLegLine, type ProtocolRules, type RankRule } from "./onchain";
 import { Landing } from "./Landing";
+import { SiteFooter } from "./SiteFooter";
 
 const allocation = [
   { name: "Working Matrix", value: 15, tone: "blue", note: "Funds 80% direct income and the nine Working Matrix upline levels." },
@@ -90,12 +91,7 @@ export default function App() {
       </AnimatePresence>
     </main>
 
-    <footer>
-      <div className="wrap">
-        <p>This is a testnet validation build. It promises no returns and is not ready for mainnet. Read OPEN_QUESTIONS.md before any deployment.</p>
-        <div className="footer-row"><span className="footer-brand"><img src="/brand/logo-full.png" alt="Open Protocol" width={150} height={96}/></span><span>Immutable core</span><span>BNB Smart Chain</span><span>USDT, BEP-20</span></div>
-      </div>
-    </footer>
+    <SiteFooter note={<>This is a testnet validation build. It promises no returns and is not ready for mainnet. Read OPEN_QUESTIONS.md before any deployment.</>}/>
   </div>;
 }
 
