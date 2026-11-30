@@ -700,7 +700,6 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
     : { label: `Level ${nextRule.qualifiedLevel} members`, value: qualifiedAt(nextRule.qualifiedLevel), target: Math.max(1, nextRule.qualifiedCount), detail: `Members ${nextRule.qualifiedLevel} levels down your referral tree, from any of your directs. Club income is claimable with ${rules.clubClaimDirects[nextRank]} directs.` };
   const topRule = rules.ranks[5];
   const rankProgress = topRank ? 100 : Math.min(100, rankRequirement.value / rankRequirement.target * 100);
-  const activationProgress = Math.min(100, directCount / Math.max(1, rules.activationDirects) * 100);
   const networkName = requiredChainId === 97 ? "BSC Testnet" : "BNB Smart Chain";
   const weekEndMs = Number((currentWeek + 1n) * 7n * 24n * 60n * 60n) * 1000;
   const weekEnds = new Date(weekEndMs).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit", timeZoneName: "short" });
@@ -876,10 +875,6 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
         </section>
 
         <div className="db-kpis">
-          <article><span className="db-icon"><Users size={17}/></span><small>Direct referrals</small><b>{directCount}</b><em>{isActive ? "Working Matrix income active" : `${rules.activationDirects - directCount} more to activate income`}</em><div className="kpi-bar"><i style={{ width: `${activationProgress}%` }}/></div></article>
-          {nextRule.qualifiedLevel === 0 && !topRank
-            ? <article><span className="db-icon"><Network size={17}/></span><small>Total team</small><b>{teamCount.toLocaleString()}</b><em>{directCount.toLocaleString()} direct · {Math.max(0, teamCount - directCount).toLocaleString()} indirect</em><div className="kpi-bar"><i style={{ width: `${teamCount > 0 ? 100 : 0}%` }}/></div></article>
-            : <article><span className="db-icon"><Network size={17}/></span><small>{topRank ? `Level ${topRule.qualifiedLevel} team` : rankRequirement.label}</small><b>{topRank ? qualifiedAt(topRule.qualifiedLevel).toLocaleString() : rankRequirement.value.toLocaleString()}</b><em>{topRank ? "Five-Star qualification complete" : `${Math.max(0, rankRequirement.target - rankRequirement.value)} more for ${rankNames[nextRank]}`}</em><div className="kpi-bar"><i style={{ width: `${rankProgress}%` }}/></div></article>}
           <article><span className="db-icon"><Award size={17}/></span><small>Current rank</small><b>{rankNames[currentRank]}</b><em>{topRank ? "Highest rank" : `${Math.round(rankProgress)}% to ${rankNames[nextRank]}`}</em><div className="kpi-bar"><i style={{ width: `${rankProgress}%` }}/></div></article>
           <article className="clickable" onClick={() => setTab("earnings")}><span className="db-icon"><Layers size={17}/></span><small>Matrix income</small><b>{formatToken(teamIncome.earned)}<i> USDT</i></b><em>Single-Leg {singleLeg ?? 0}/10 · {singleLegEntries?.toString() ?? 1} entries</em><div className="kpi-bar"><i style={{ width: `${(singleLeg ?? 0) / 10 * 100}%` }}/></div></article>
         </div>
