@@ -728,7 +728,7 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
     </motion.div>;
   }
 
-  const tabs = [["overview", "Overview", LayoutGrid], ["earnings", "Earnings", TrendingUp], ["network", "Network", Network], ["royalty", "Royalty Income", Crown], ["ledger", "Income Ledger", WalletCards]] as const;
+  const tabs = [["overview", "Overview", "Overview", LayoutGrid], ["earnings", "Earnings", "Earnings", TrendingUp], ["network", "Network", "Network", Network], ["royalty", "Royalty Income", "Royalty", Crown], ["ledger", "Income Ledger", "Ledger", WalletCards]] as const;
   const poolInfo = {
     single: { name: "Single-Leg", note: "Team size + direct referral milestones", tone: "blue", Icon: TrendingUp, level: singleLeg ?? 0, max: 10 },
     working: { name: "Working", note: "Each level fills with entries from your team", tone: "green", Icon: Layers, level: working ?? 0, max: 15 },
@@ -811,7 +811,7 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
         <div className="db-head-row">
           <div>
             <div className={`db-status ${isActive ? "" : "inactive"}`}><i/> {isActive ? "Active member" : "Inactive · refer 2 members to activate"} · {networkName}</div>
-            <h1>Welcome back, <span className="grad">Member #{memberCode(participant!.id)}</span></h1>
+            <h1 className="db-greeting"><span className="db-greet">Welcome back,</span> <span className="db-member">Member <b>#{memberCode(participant!.id)}</b></span></h1>
             <div className="db-meta">
               <button className="db-chip mono" onClick={() => copyText(address, "address")} title="Copy wallet address">{shortAddress(address)} {copied === "address" ? <Check size={13}/> : <Copy size={13}/>}</button>
               <span className="db-chip"><Award size={13}/> {rankNames[currentRank]}</span>
@@ -820,7 +820,7 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
           </div>
           <a className="db-explorer" href={`${explorerUrl}/address/${address}`} target="_blank" rel="noreferrer">View on explorer <ExternalLink size={13}/></a>
         </div>
-        <div className="db-tabs" role="tablist">{tabs.map(([key, label, Icon]) => <button key={key} role="tab" aria-selected={tab === key} className={tab === key ? "active" : ""} onClick={() => setTab(key)}><Icon size={15}/> {label}</button>)}</div>
+        <div className="db-tabs" role="tablist" aria-label="Dashboard sections">{tabs.map(([key, label, short, Icon]) => <button key={key} role="tab" aria-selected={tab === key} aria-label={label} className={tab === key ? "active" : ""} onClick={() => setTab(key)}><Icon size={16} aria-hidden="true"/><span className="tab-label-long">{label}</span><span className="tab-label-short" aria-hidden="true">{short}</span></button>)}</div>
       </div>
     </section>
 

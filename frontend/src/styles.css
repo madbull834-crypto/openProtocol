@@ -2352,3 +2352,103 @@ body::after{
   .club-week{grid-column:1/-1;grid-row:3}
   .club-entry{grid-row:4}
 }
+
+/* ==========================================================================
+   Dashboard tabs. Web: compact segmented control with a gold active state.
+   Phones: one-row app-style tab bar, icon above a short label.
+   ========================================================================== */
+.db-tabs{
+  display:inline-flex!important;
+  align-items:center;
+  gap:4px!important;
+  width:max-content;
+  max-width:100%;
+  margin-top:28px;
+  padding:5px!important;
+  overflow-x:auto;
+  border:1px solid var(--border)!important;
+  border-radius:14px!important;
+  background:linear-gradient(180deg,rgba(255,255,255,.03),transparent),rgba(4,10,26,.78)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 10px 30px rgba(0,0,0,.25);
+  scrollbar-width:none;
+}
+.db-tabs button{
+  position:relative;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  min-height:42px!important;
+  padding:0 18px!important;
+  border:1px solid transparent!important;
+  border-radius:10px!important;
+  background:transparent!important;
+  color:var(--ink-3)!important;
+  font-size:14px!important;
+  font-weight:500!important;
+  white-space:nowrap!important;
+  box-shadow:none!important;
+  transition:color 160ms var(--ease),background-color 160ms var(--ease),border-color 160ms var(--ease);
+}
+.db-tabs button svg{flex:none;opacity:.85;transition:color 160ms var(--ease),opacity 160ms var(--ease)}
+.db-tabs button:hover:not(.active){background:rgba(95,205,242,.06)!important;color:var(--ink)!important}
+.db-tabs button:focus-visible{outline:2px solid rgba(239,184,65,.7);outline-offset:2px}
+.db-tabs button.active{
+  border-color:rgba(239,184,65,.42)!important;
+  background:linear-gradient(180deg,rgba(239,184,65,.2),rgba(239,184,65,.07))!important;
+  color:#ffe2a3!important;
+  box-shadow:inset 0 1px 0 rgba(255,236,190,.12),0 4px 14px rgba(239,184,65,.1)!important;
+}
+.db-tabs button.active svg{color:var(--accent);opacity:1}
+.tab-label-short{display:none}
+
+@media(max-width:768px){
+  .db-tabs{
+    display:grid!important;
+    grid-template-columns:repeat(5,minmax(0,1fr));
+    width:100%;
+    margin-top:20px;
+    padding:4px!important;
+    overflow:visible;
+  }
+  .db-tabs button{
+    flex-direction:column;
+    gap:5px;
+    min-width:0;
+    min-height:58px!important;
+    padding:8px 2px!important;
+    font-size:11.5px!important;
+    line-height:1.1;
+  }
+  .db-tabs button svg{width:18px;height:18px}
+  .tab-label-long{display:none}
+  .tab-label-short{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+}
+@media(max-width:340px){
+  .db-tabs{gap:2px!important;padding:3px!important}
+  .db-tabs button{font-size:10px!important;letter-spacing:-.01em;min-height:54px!important;padding:8px 0!important}
+}
+
+/* Dashboard greeting: status pill, quiet "Welcome back", prominent member line. */
+.db-status{padding:6px 12px 6px 10px;border:1px solid rgba(85,188,145,.28);border-radius:999px;background:rgba(85,188,145,.08);color:#8fdcb8;font-size:12.5px;line-height:1.2}
+.db-status i{flex:none;box-shadow:0 0 0 3px rgba(85,188,145,.18)}
+.db-status.inactive{border-color:rgba(245,158,11,.3);background:rgba(245,158,11,.08)}
+.db-head h1.db-greeting{margin-top:16px;font-family:var(--font);font-size:clamp(30px,3.6vw,44px);font-weight:500;line-height:1.15;letter-spacing:-.02em;text-wrap:initial}
+.db-greet{color:var(--ink-2);font-weight:400}
+.db-member{white-space:nowrap}
+.db-member b{color:var(--accent);font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+
+@media(max-width:768px){
+  .db-head{padding-top:24px!important}
+  .db-status{padding:5px 10px 5px 9px;font-size:12px}
+  .db-head h1.db-greeting,.db-head-row h1.db-greeting{margin-top:14px;font-size:30px!important;line-height:1.15}
+  .db-greet{display:block;margin-bottom:4px;font-size:15px;font-weight:400;letter-spacing:0;color:var(--ink-3)}
+  .db-member{display:block}
+}
+@media(max-width:340px){
+  .db-head h1.db-greeting,.db-head-row h1.db-greeting{font-size:26px!important}
+}
+@media(max-width:768px){
+  .db-meta{gap:6px;margin-top:14px}
+  .db-chip,button.db-chip{display:inline-flex;align-items:center;gap:6px;width:auto!important;min-height:32px!important;padding:0 12px!important;border-radius:999px;font-size:12.5px;line-height:1}
+}
