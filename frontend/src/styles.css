@@ -1456,3 +1456,834 @@ footer{border-top:1px solid var(--line);background:var(--dark);color:var(--ink-3
   .ledger-table tr{grid-template-columns:1fr}.ledger-table td,.ledger-table td[data-label]{grid-column:1}
   .my-team-table td[data-label="Member"],.my-team-table td[data-label="Joined"]{grid-column:1}
 }
+
+/* Color refinement: warm BNB amber over layered ink-blue surfaces. */
+:root{
+  --bg:#101a22;
+  --bg-2:#14232d;
+  --ink:#f3f1e9;
+  --ink-2:#bbc7c8;
+  --ink-3:#82979d;
+  --line:rgba(196,216,216,.12);
+  --tile:#192a35;
+  --tile-border:rgba(196,216,216,.12);
+  --dark:#0c151c;
+  --dark-tile:#14232d;
+  --raised:#213642;
+  --blue:#5aa7cb;
+  --blue-hover:#73b8d6;
+  --green:#55bc91;
+  --purple:#a28ab9;
+  --gold:#efb841;
+  --gold-soft:#f5cc70;
+  --cyan:#75bed3;
+  --red:#ef6969;
+  --g1:#efb841;
+  --g2:#efb841;
+  --g3:#efb841;
+  --g4:#efb841;
+}
+
+.globalnav,.lp-nav{background:rgba(16,26,34,.94)}
+.brand-mark{border-color:rgba(239,184,65,.48);background:#21323b}
+.globalnav nav button.active{background:#213642;box-shadow:inset 3px 0 var(--gold)}
+
+.pill,
+.wz-mini.primary,
+.db-link button,
+.ref-share-link button,
+.ref-share-actions .ref-join{
+  border-color:var(--gold);
+  background:var(--gold);
+  color:#221b0c;
+}
+.pill:hover:not(:disabled),
+.wz-mini.primary:hover:not(:disabled),
+.db-link button:hover:not(:disabled){
+  border-color:var(--gold-soft);
+  background:var(--gold-soft);
+}
+.home-ghost,.db-btn,.wz-mini,.test-usdt-btn{background:#1b2d38}
+.home-ghost:hover,.db-btn:hover:not(:disabled),.wz-mini:hover,.test-usdt-btn:hover:not(:disabled){background:#253e4b}
+
+.lp-ticket,.home-orbit-panel,.dashboard-preview{background:#172934;box-shadow:0 24px 60px rgba(2,11,16,.24)}
+.lp-stats,.lp-alt,.simple-flow,.after-join,.home-final,.wz-band,.db-body,.band.gray{background:#14232d}
+.lp-streams span,.lp-pillars span,.lp-steps span,.home-features article>span,.flow-top>span,.db-icon,.ti-icon{background:#203844;color:var(--cyan)}
+.lp-streams article:hover,.lp-pillars article:hover,.home-features article:hover,.ti-pool:hover{border-color:rgba(117,190,211,.3)}
+
+.wz-progress>div{background:#263b45}
+.wz-step.is-active,.level-card.current,.working-matrix-level.current,.pool-position-card,.club-tier.current{background:#292719}
+.wz-checklist>div,.ti-pool,.ti-action{background:#172731}
+.db-tabs button.active,.db-seg button.active{background:#213642}
+.db-balance{background:#202b2d;border-color:rgba(239,184,65,.34)}
+.db-link,.pool-table-wrap,.ledger-table-wrap{background:#101a22}
+.pool-table th,.ledger-table th,.pool-matrix-view.working .pool-table th{background:#1a2b35}
+.pool-table tbody tr.selected,.pool-matrix-view.working .pool-table tbody tr.selected{background:#292719}
+
+.ribbon-warn{background:#312719;color:#f3cb77}
+.superstar-club{background:#25251b}.ss-badge,.club-tier.current .club-tier-icon{background:var(--gold);color:#221b0c}
+.ti-action.locked,.sl-next{background:#28251a}.ti-action.ready{background:#172b25}
+
+footer{background:#0c151c}
+
+/* Responsive completion pass: phones, large phones, and portrait tablets. */
+html{scroll-padding-top:88px}
+img,svg,canvas{max-width:100%}
+
+@media(max-width:768px){
+  html,body,#root,.shell,.lp{width:100%;max-width:100%;overflow-x:clip}
+  body{min-width:0;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  main,section,article,aside,header,footer,nav,form,table{min-width:0}
+  .wrap,.wrap-wide{width:100%;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+  button,a,input,select,summary{touch-action:manipulation}
+  button,.pill,.db-btn,.home-ghost,.wz-mini,.test-usdt-btn{min-height:44px}
+  input,select,textarea{max-width:100%;font-size:16px!important}
+  svg{flex:none}
+
+  /* Safe, two-row app navigation. */
+  .globalnav,.lp-nav{height:auto;padding-top:env(safe-area-inset-top)}
+  .globalnav-inner,.lp-nav-inner{width:100%;min-height:64px;flex-wrap:wrap;gap:8px 12px;padding:10px max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left))}
+  .wordmark{min-width:0}.brand-copy>small{display:none}
+  .globalnav-right{min-width:0;max-width:58%;margin-left:auto}
+  .globalnav-right .test-usdt-btn{display:none}
+  .globalnav-right>div,.globalnav-right button{min-width:0;max-width:100%}
+  .globalnav-right button{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .globalnav nav{order:3;display:flex;width:100%;gap:4px;overflow:visible}
+  .globalnav nav button{flex:1 1 0;min-width:0;min-height:44px;padding:8px 4px;font-size:12px;text-align:center;white-space:normal}
+  .lp-nav nav{display:none}.lp-launch{min-width:0;padding-inline:14px;white-space:nowrap}
+  .ribbon{padding:10px max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));font-size:12px;overflow-wrap:anywhere}
+
+  /* Landing and overview. */
+  .lp-hero,.home-hero,.overview-hero{min-height:auto;padding:52px 0 48px}
+  .lp-hero-grid,.home-hero-grid,.overview-hero-grid{grid-template-columns:1fr;gap:32px}
+  .lp-hero-copy h1,.home-hero-copy h1,.overview-copy h1{font-size:clamp(36px,9vw,48px);line-height:1.08}
+  .lp-lede,.home-hero-copy>p,.overview-copy>p{font-size:16px;line-height:1.6}
+  .lp-actions,.home-actions,.overview-actions{display:grid;grid-template-columns:1fr;gap:10px;width:100%}
+  .lp-actions>*,.home-actions>*,.overview-actions>*{width:100%;justify-content:center}
+  .lp-ticket,.home-orbit-panel,.start-card,.split-card,.dashboard-preview{width:100%;max-width:none;padding:20px}
+  .lp-ticket-price b,.orbit-core b{font-size:52px}
+  .lp-stats-grid,.proof-grid{grid-template-columns:1fr 1fr}
+  .lp-stats-grid div,.proof-grid>div{min-width:0;padding:20px 12px}
+  .lp-head{margin-bottom:32px}.lp-head h2,.overview-section-head h2,.ticket-layout h2,.after-copy h2{font-size:clamp(28px,7vw,36px)}
+  .lp-section,.lp-cta,.home-section,.simple-flow,.ticket-explainer,.after-join{padding:64px 0}
+  .lp-streams,.lp-steps,.lp-pillars,.home-features,.join-flow{grid-template-columns:1fr}
+  .lp-trust,.ticket-layout,.after-join-grid{grid-template-columns:1fr;gap:36px}
+  .lp-cta-card,.home-final-inner{padding:36px 20px}
+
+  /* Registration flow. */
+  .wz-hero{padding:40px 0 28px}.wz-hero h1,.join-hero h1{font-size:clamp(32px,8vw,40px)}
+  .wz-layout,.registration-layout,.registration-review{grid-template-columns:1fr}
+  .wz-summary{position:static;padding:20px}.wz-step{grid-template-columns:34px minmax(0,1fr);gap:12px;padding:18px 14px}
+  .wz-head{align-items:flex-start;flex-direction:column;gap:8px}.wz-summary-line{width:100%;justify-content:space-between}
+  .wz-checklist>div{grid-template-columns:auto minmax(0,1fr);align-items:start}.wz-checklist .wz-mini{grid-column:1/-1;width:100%;justify-content:center}
+  .premium-form{padding:20px}.premium-input,.premium-form .hint,.premium-form .default-sponsor,.allocation-review{margin-left:0!important}
+  .allocation-items{grid-template-columns:1fr}.next-action{align-items:stretch;flex-direction:column}.next-action .pill{width:100%}
+
+  /* Dashboard structure and controls. */
+  .db-head{padding-top:32px}.db-head-row{align-items:flex-start;flex-wrap:wrap;gap:12px}.db-head-row h1{font-size:32px}
+  .db-meta{display:flex;flex-wrap:wrap;gap:6px}.db-chip,.db-tag,.club-badge{max-width:100%;white-space:normal}
+  .db-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;overflow:visible;padding:12px 0}
+  .db-tabs button{min-width:0;min-height:46px;justify-content:center;padding:9px 6px;font-size:12px;white-space:normal}
+  .db-body{padding-top:16px}.db-stack{gap:12px}
+  .db-card,.db-balance,.db-summary>div{min-width:0;padding:18px;border-radius:12px}
+  .db-hero-grid,.db-two,.db-summary,.ti-hero,.ti-pools{grid-template-columns:1fr;gap:12px}
+  .db-card-head,.db-section-head{align-items:flex-start;flex-wrap:wrap;gap:10px}
+  .db-card-head>div,.db-section-head>div{min-width:0}
+  .db-link{align-items:stretch;flex-direction:column}.db-link code{width:100%;font-size:11px}.db-link button{width:100%;justify-content:center}
+  .db-share{display:grid;grid-template-columns:1fr 1fr}.db-share>*{justify-content:center}
+  .db-kpis,.db-lifecycle,.team-level-grid{grid-template-columns:1fr 1fr;gap:8px}
+  .db-kpis article,.db-lifecycle article{min-height:0;padding:14px}
+  .all-income-grid,.single-leg-stats{grid-template-columns:1fr}
+  .db-seg{grid-template-columns:1fr 1fr;gap:5px}.db-seg button{min-width:0;min-height:48px;padding:8px 5px}
+  .system-switcher{display:grid;grid-template-columns:1fr 1fr;margin-inline:0;padding-inline:0;overflow:visible}
+
+  /* Dense network, reward, and royalty views. */
+  .db-network{padding:14px!important}.network-intro,.view-heading,.pool-economics-head{display:flex;align-items:flex-start;flex-direction:column;gap:10px}
+  .pool-matrix-focus,.pool-economics{padding:20px 14px}.pool-position-card{width:100%;grid-template-columns:auto minmax(0,1fr);gap:10px;padding:14px}
+  .pool-position-card strong{grid-column:2;white-space:normal}.pool-branch{width:min(100%,270px);grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pool-table-wrap{max-width:100%;margin-inline:0;-webkit-overflow-scrolling:touch;overscroll-behavior-inline:contain}
+  .pool-table{min-width:720px}
+  .sl-explain,.sl-req{grid-template-columns:1fr}.sl-team-list{grid-template-columns:1fr}
+  .sl-next-head{align-items:flex-start;flex-direction:column}.sl-reward{text-align:left}
+  .sl-table{overflow:visible}.sl-th{display:none}.sl-row{grid-template-columns:1fr auto;gap:8px 12px;padding:14px}
+  .sl-row>span[data-label]{grid-column:1/-1;display:flex;justify-content:space-between;gap:12px}.sl-row>span[data-label]:before{content:attr(data-label);color:var(--ink-3);font-weight:500}
+  .sl-status{grid-row:1;grid-column:2;justify-self:end}.sl-team-head{align-items:flex-start;flex-direction:column}
+  .royalty-week-timer{grid-template-columns:auto minmax(0,1fr)}.royalty-week-timer>i{grid-column:1/-1;white-space:normal}
+  .royalty-quick{grid-template-columns:1fr}.royalty-quick>div{border-right:0;border-bottom:1px solid var(--line)}
+  .club-grid{grid-template-columns:1fr 1fr}.superstar-compact{grid-template-columns:auto minmax(0,1fr)}
+
+  /* Data lists and tables. */
+  .ledger-filters,.my-team-tools{align-items:stretch}.ledger-filters select,.my-team-tools input{width:100%;margin-left:0}
+  .my-team-levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}.my-team-levels button{min-width:0;justify-content:center}
+  .src-entries li,.src-origin li{grid-template-columns:auto minmax(0,1fr);align-items:start}.src-entries li>b,.src-origin li>b{grid-column:2;justify-self:start;white-space:normal}
+  .act-list li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:8px 10px}.act-list li>a{grid-column:2;justify-self:start;white-space:normal}
+  .ledger-table-wrap{overflow:visible;border:0;background:none}.ledger-table,.my-team-table{display:block;min-width:0;width:100%}.ledger-table thead{display:none}.ledger-table tbody{display:grid;gap:10px}
+  .ledger-table tr{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+  .ledger-table td,.ledger-table .num{display:flex;align-items:flex-start;flex-direction:column;gap:3px;padding:0;border:0;text-align:left;white-space:normal}
+  .ledger-table td:before{content:attr(data-label);color:var(--ink-3);font-size:9px;font-weight:600;text-transform:uppercase}
+  .ledger-table td[data-label="Source"],.ledger-table td[data-label="Transaction"],.my-team-table td[data-label="Member"],.my-team-table td[data-label="Joined"]{grid-column:1/-1}
+  .ledger-table a{white-space:normal;overflow-wrap:anywhere}.ledger-pages{flex-wrap:wrap}.ledger-pages .db-btn{flex:1}
+  .ref-share-card{width:100%;padding:20px 16px}.ref-share-actions{display:grid;grid-template-columns:1fr 1fr}.ref-share-actions>*{min-width:0;justify-content:center;text-align:center}
+
+  footer{padding-bottom:max(40px,env(safe-area-inset-bottom))}.footer-row{display:grid;gap:10px}
+}
+
+@media(max-width:420px){
+  .wordmark .brand-copy{display:none}.globalnav-right{max-width:62%}
+  .lp-stats-grid,.proof-grid,.db-kpis,.db-lifecycle,.team-level-grid,.club-grid,.readiness-steps{grid-template-columns:1fr}
+  .lp-stats-grid div+div,.proof-grid>div+div{border-left:0;border-top:1px solid var(--line)}
+  .db-share,.ref-share-actions,.my-team-levels{grid-template-columns:1fr}
+  .ledger-table tr{grid-template-columns:1fr}.ledger-table td,.ledger-table td[data-label]{grid-column:1}
+  .pool-table{min-width:640px}.lp-ticket-price b,.orbit-core b{font-size:44px}
+}
+
+/* Professional component system: consistent controls, cards, and data surfaces. */
+:root{
+  color-scheme:dark;
+  --surface-1:#172832;
+  --surface-2:#1c303b;
+  --surface-3:#233b47;
+  --control:#203641;
+  --control-hover:#294550;
+  --border:rgba(204,220,219,.13);
+  --border-strong:rgba(204,220,219,.2);
+  --accent:#efb841;
+  --accent-hover:#f5ca69;
+  --accent-ink:#241b09;
+  --card-radius:14px;
+  --control-radius:10px;
+}
+
+body{background:#101a22;color:var(--ink)}
+::selection{background:rgba(239,184,65,.28);color:var(--ink)}
+
+/* Cards use surface steps and hairlines instead of gradients and glow. */
+.lp-ticket,.lp-streams article,.lp-pillars article,.lp-steps li,.lp-cta-card,
+.home-orbit-panel,.home-features article,.join-flow article,.dashboard-preview,
+.tile,.db-card,.db-balance,.db-kpis article,.db-summary>div,.db-lifecycle article,
+.wz-step,.wz-summary,.registration-progress,.premium-form,.allocation-review,
+.ref-share-card,.ref-share-card.locked,.royalty-week-timer,.superstar-compact,
+.sl-explain>div,.sl-req>div,.sl-team,.single-leg-stats>div,.team-level-grid>div{
+  border:1px solid var(--border);
+  border-radius:var(--card-radius);
+  background:var(--surface-1);
+  box-shadow:none;
+  backdrop-filter:none;
+}
+.lp-ticket,.home-orbit-panel,.dashboard-preview,.db-balance,.wz-summary{background:var(--surface-2)}
+.lp-streams article:hover,.lp-pillars article:hover,.home-features article:hover,.clickable:hover{
+  border-color:var(--border-strong);
+  background:var(--surface-2);
+  transform:none;
+}
+.clickable{transition:background-color 160ms var(--ease),border-color 160ms var(--ease)}
+
+/* Primary, secondary, and text actions share one control geometry. */
+.pill,.wz-mini.primary,.db-link button,.ref-share-link button,.ref-share-actions .ref-join{
+  min-height:44px;
+  padding:0 20px;
+  border:1px solid var(--accent);
+  border-radius:var(--control-radius);
+  background:var(--accent);
+  color:var(--accent-ink);
+  font-size:14px;
+  font-weight:600;
+  letter-spacing:0;
+  box-shadow:none;
+  transition:background-color 160ms var(--ease),border-color 160ms var(--ease),transform 120ms var(--ease);
+}
+.pill:hover:not(:disabled),.wz-mini.primary:hover:not(:disabled),.db-link button:hover:not(:disabled),.ref-share-link button:hover:not(:disabled),.ref-share-actions .ref-join:hover:not(:disabled){
+  border-color:var(--accent-hover);
+  background:var(--accent-hover);
+  color:var(--accent-ink);
+  filter:none;
+  transform:none;
+  box-shadow:none;
+}
+.pill:active:not(:disabled),.wz-mini.primary:active:not(:disabled),.db-link button:active:not(:disabled){transform:scale(.98)}
+.home-ghost,.db-btn,.wz-mini,.test-usdt-btn,.ref-share-actions a,.ref-share-actions button{
+  min-height:40px;
+  padding:0 16px;
+  border:1px solid var(--border);
+  border-radius:var(--control-radius);
+  background:var(--control);
+  color:var(--ink);
+  font-size:13px;
+  font-weight:500;
+  text-decoration:none;
+  box-shadow:none;
+  transition:background-color 160ms var(--ease),border-color 160ms var(--ease),color 160ms var(--ease);
+}
+.home-ghost:hover,.db-btn:hover:not(:disabled),.wz-mini:hover:not(:disabled),.test-usdt-btn:hover:not(:disabled),.ref-share-actions a:hover,.ref-share-actions button:hover:not(:disabled){
+  border-color:var(--border-strong);
+  background:var(--control-hover);
+  color:var(--ink);
+  transform:none;
+}
+.db-text-btn,.wz-link,.textlink{color:var(--cyan);font-weight:500;text-decoration:none}
+.db-text-btn:hover,.wz-link:hover,.textlink:hover{color:#9bd4e3;text-decoration:underline;text-underline-offset:3px}
+button:disabled{opacity:.45}
+
+/* Forms are calm, readable, and large enough for touch input. */
+input,select,textarea,.premium-input input,.my-team-tools input,.ledger-filters select{
+  min-height:44px;
+  border:1px solid var(--border);
+  border-radius:var(--control-radius);
+  background:#12212a;
+  color:var(--ink);
+  box-shadow:none;
+  outline:none;
+  transition:border-color 160ms var(--ease),background-color 160ms var(--ease);
+}
+input:hover,select:hover,textarea:hover{border-color:var(--border-strong)}
+input:focus,select:focus,textarea:focus{border-color:rgba(239,184,65,.72);background:#152630}
+input::placeholder,textarea::placeholder{color:var(--ink-3)}
+
+/* Tabs and filters read as navigation, not a row of unrelated buttons. */
+.db-tabs,.db-seg,.pool-kind-toggle{border:1px solid var(--border);border-radius:12px;background:#12212a}
+.db-tabs button,.db-seg button,.pool-kind-toggle button,.ledger-filters button,.my-team-levels button,.pool-level-picker button{
+  border:1px solid transparent;
+  border-radius:8px;
+  background:transparent;
+  color:var(--ink-2);
+  font-weight:500;
+  box-shadow:none;
+  transition:background-color 160ms var(--ease),border-color 160ms var(--ease),color 160ms var(--ease);
+}
+.db-tabs button:hover,.db-seg button:hover,.pool-kind-toggle button:hover,.ledger-filters button:hover,.my-team-levels button:hover,.pool-level-picker button:hover{background:var(--surface-1);color:var(--ink)}
+.db-tabs button.active,.db-seg button.active,.pool-kind-toggle button.active,.ledger-filters button.active,.my-team-levels button.active,.pool-level-picker button.active{
+  border-color:var(--border);
+  background:var(--surface-3);
+  color:var(--ink);
+  box-shadow:inset 0 1px rgba(255,255,255,.04);
+}
+
+/* Status treatments are compact rectangles; color always carries meaning. */
+.environment-badge,.status-chip,.db-tag,.db-pill,.income-live,.income-aggregate,
+.club-badge,.pool-status,.my-team-depth,.sl-status,.ss-badge,.ss-compact-badge,.ti-status,.ti-rank{
+  border-radius:6px;
+  font-weight:500;
+  letter-spacing:0;
+  text-transform:none;
+  box-shadow:none;
+}
+.environment-badge{padding:7px 9px;border:1px solid rgba(85,188,145,.25);background:rgba(85,188,145,.08);color:#86d2ae}
+.status-chip,.income-live,.db-pill.ready{border-color:rgba(85,188,145,.24);background:rgba(85,188,145,.09);color:#86d2ae}
+.income-aggregate{background:rgba(117,190,211,.09);color:#9bd4e3}
+.db-tag,.club-badge,.ti-rank{border:1px solid var(--border);background:var(--control);color:var(--ink-2)}
+
+/* Icon containers stay quiet and consistent. */
+.lp-streams span,.lp-pillars span,.lp-steps span,.home-features article>span,.flow-top>span,
+.db-icon,.db-sum-icon,.ti-icon,.ss-compact-icon,.test-token-copy>span,.form-section-heading>span{
+  border:1px solid var(--border);
+  border-radius:9px;
+  background:var(--surface-3);
+  color:var(--cyan);
+  box-shadow:none;
+}
+.lp-streams svg,.lp-pillars svg,.lp-steps svg,.home-features svg,.flow-top svg,.db-icon svg{stroke-width:1.5}
+
+/* Typography and table chrome use sentence case and fewer weights. */
+.lp-head small,.overview-section-head>small,.ticket-layout>div:first-child>small,.after-copy>small,
+.db-section-head small,.form-section-heading small,.pool-economics-head small,.pool-arch-head small,
+.ledger-table th,.single-leg-stats small,.team-level-grid small,.royalty-week-timer small,.club-fund small{
+  font-weight:500;
+  letter-spacing:0;
+  text-transform:none;
+}
+.ledger-table th,.pool-table th{background:#1a2b35;color:var(--ink-2);font-weight:500;letter-spacing:0;text-transform:none}
+.ledger-table td,.pool-table td{font-weight:400}
+
+/* No ornamental motion or luminous decoration. */
+.superstar-club:before,.superstar-club:after,.ss-glow,.ss-sparkles{display:none}
+.superstar-club,.superstar-club.leading{border:1px solid rgba(239,184,65,.28);background:#25251b;box-shadow:none}
+.ss-trophy{background:var(--accent);color:var(--accent-ink);box-shadow:none;animation:none}
+.ss-main h4{background:none;color:var(--ink);animation:none}
+.ss-badge{background:#332b18;color:#f2ce7f;animation:none}
+.rank-progress i,.progress-line i,.single-leg-progress i em,.ss-bar i{box-shadow:none}
+
+@media(max-width:768px){
+  .lp-ticket,.home-orbit-panel,.dashboard-preview,.db-card,.db-balance,.db-summary>div,.wz-step,.wz-summary,.premium-form,.registration-progress,.ref-share-card{border-radius:12px}
+  .db-card,.db-balance,.db-summary>div,.wz-step,.wz-summary,.premium-form,.registration-progress{padding:16px}
+  .pill,.home-ghost,.db-btn,.wz-mini,.test-usdt-btn{width:100%;min-height:46px;justify-content:center}
+  .globalnav nav button,.db-tabs button,.db-seg button,.pool-kind-toggle button,.ledger-filters button,.my-team-levels button,.pool-level-picker button{width:auto;min-height:44px}
+  .globalnav-right button,.lp-launch{width:auto}
+  .db-card-head .db-btn,.db-section-head .db-btn,.db-section-head .db-text-btn{width:auto;min-height:40px}
+  .lp-ticket-price{margin-block:24px 20px}.lp-ticket-price b{font-size:48px}
+  .db-balance-value{font-size:36px}.db-kpis b,.db-summary b{font-size:24px}
+  .ref-share-link{align-items:stretch;flex-direction:column;padding:10px}.ref-share-link button{width:100%}
+  .ledger-filters button{flex:1}.ledger-pages span{width:100%;text-align:center;order:-1}
+}
+
+@media(max-width:420px){
+  .db-tabs,.db-seg{gap:4px;padding:4px}
+  .db-tabs button,.db-seg button{font-size:11px}
+  .lp-ticket,.home-orbit-panel,.dashboard-preview,.db-card,.db-balance,.db-summary>div,.wz-step,.wz-summary,.premium-form,.registration-progress,.ref-share-card{padding:14px}
+}
+
+/* Mobile income overview: two compact cards per row. */
+@media(max-width:768px){
+  .all-income-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
+  .all-income-grid article{
+    grid-template-columns:1fr;
+    align-content:start;
+    align-items:start;
+    gap:8px;
+    min-height:142px;
+    padding:14px;
+    border-color:rgba(239,184,65,.2);
+    border-radius:12px;
+    background:#12212a;
+  }
+  .all-income-icon{grid-row:auto;width:36px;height:36px}
+  .all-income-grid small{
+    min-height:32px;
+    overflow:visible;
+    color:#e2bf68;
+    font:500 11px/1.4 var(--font);
+    letter-spacing:0;
+    text-overflow:clip;
+    text-transform:none;
+    white-space:normal;
+  }
+  .all-income-grid b{margin-top:auto;font-family:var(--font);font-size:21px;font-weight:500;line-height:1.1}
+  .all-income-grid b em{display:block;margin-top:4px;font-size:10px;font-weight:500}
+  .all-income-grid article.total{border-color:rgba(117,190,211,.3);background:#172a34}
+}
+
+@media(max-width:360px){
+  .all-income-grid{gap:8px}
+  .all-income-grid article{min-height:132px;padding:12px}
+  .all-income-icon{width:32px;height:32px}
+  .all-income-grid small{min-height:30px;font-size:10px}
+  .all-income-grid b{font-size:18px}
+}
+
+/* Mobile overflow audit: every page and data surface must stay inside the viewport. */
+@media(max-width:768px){
+  html,body,#root{width:100%;max-width:100%;overflow-x:hidden}
+  .shell,.lp,main,.wrap,.wrap-wide,.db-body,.db-stack,.db-network,.pool-matrix-view,
+  .progression-view,.registration-layout,.wz-layout,.dashboard-network,.income-panel{
+    width:100%;
+    max-width:100%;
+    min-width:0;
+  }
+  :where(.lp-hero-grid,.home-hero-grid,.overview-grid,.ticket-layout,.after-join-grid,
+  .db-head-row,.db-hero-grid,.db-two,.db-summary,.db-card,.db-balance,.db-section-head,
+  .db-card-head,.system-switcher,.pool-matrix-view,.pool-economics,.pool-economics-head,
+  .pool-position-card,.sl,.sl-row,.sl-team-list,.royalty-quick,.superstar-compact,.club-grid,
+  .registration-layout,.registration-review,.wz-layout,.wz-step,.wz-summary,.premium-form,
+  .ledger-filters,.my-team-tools,.ledger-table-wrap,.ref-share-card,.ref-share-link,
+  .all-income-grid,.all-income-grid article)>*{
+    min-width:0;
+    max-width:100%;
+  }
+
+  .member-status,.join-assurance,.test-token-action,.test-token-action .pill,
+  .system-switcher button,.my-team-tools input{
+    min-width:0;
+    max-width:100%;
+  }
+  .system-switcher button{width:100%}
+  .test-token-action{width:100%}
+  .member-status,.join-assurance{width:100%}
+
+  .mono,.db-link code,.db-foot-note,.db-tag,.wz-link,.ref-share-link code,
+  .source-note,.pool-position-card b,.sl-team-list b,.sl-team-list small,
+  .act-list a,.src-entries b,.src-origin b{
+    min-width:0;
+    max-width:100%;
+    overflow-wrap:anywhere;
+    word-break:break-word;
+  }
+
+  /* The economics table is a card list on every phone-sized viewport. */
+  .pool-table-wrap{
+    width:100%;
+    max-width:100%;
+    margin:16px 0 0!important;
+    border:0!important;
+    border-radius:0;
+    background:none!important;
+    overflow:visible!important;
+  }
+  .pool-table{
+    display:block;
+    width:100%;
+    min-width:0!important;
+    table-layout:fixed;
+  }
+  .pool-table thead{display:none}
+  .pool-table tbody{display:grid;width:100%;gap:10px}
+  .pool-table tr{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    width:100%;
+    max-width:100%;
+    gap:10px 14px;
+    padding:14px;
+    border:1px solid color-mix(in srgb,var(--pool-accent) 22%,var(--line));
+    border-radius:12px;
+    background:var(--surface-1);
+  }
+  .pool-table tbody tr.selected,.pool-matrix-view.working .pool-table tbody tr.selected{
+    border-color:var(--pool-accent);
+    background:#25251b;
+    box-shadow:inset 3px 0 var(--pool-accent);
+  }
+  .pool-table td,.pool-matrix-view.working .pool-table td,
+  .pool-matrix-view.working .pool-table td:nth-child(odd),
+  .pool-matrix-view.working .pool-table td:nth-child(even){
+    position:static;
+    display:flex;
+    flex-direction:column;
+    gap:3px;
+    min-width:0;
+    max-width:100%;
+    padding:0!important;
+    border:0!important;
+    background:none!important;
+    font-size:13px;
+    line-height:1.35;
+    text-align:left;
+    white-space:normal;
+    overflow-wrap:anywhere;
+  }
+  .pool-table td:before{
+    content:attr(data-label);
+    font-size:10px;
+    font-weight:600;
+    line-height:1.35;
+    letter-spacing:.04em;
+    text-transform:none;
+    color:var(--ink-3);
+  }
+  .pool-table td:first-child{
+    grid-column:1;
+    grid-row:1;
+    flex-direction:row;
+    align-items:center;
+    padding-left:3px!important;
+    font-family:var(--font);
+    font-size:16px;
+    font-weight:600;
+  }
+  .pool-table td:first-child:before,.pool-table td:last-child:before{display:none}
+  .pool-table td:last-child{grid-column:2;grid-row:1;align-items:flex-end}
+  .pool-table .num{text-align:left}
+  .pool-td-level{display:inline;margin-right:4px}
+  .pool-status{max-width:100%;white-space:normal;text-align:center}
+  .pool-selected-summary{width:100%;max-width:100%;overflow-wrap:anywhere}
+
+  .sl-row>span,.royalty-quick>div,.superstar-compact>*,.club-grid>*,
+  .all-income-grid article>*{min-width:0;max-width:100%}
+  .sl-row>span[data-label]{white-space:normal}
+}
+
+@media(max-width:380px){
+  .pool-table tr{gap:9px 10px;padding:12px}
+  .pool-table td{font-size:12px}
+  .pool-status{padding:5px 7px!important;font-size:10px!important}
+}
+
+/* Mobile density: repeatable cards stay in pairs to reduce page length. */
+@media(max-width:768px){
+  .sl-team-list,.sl-explain,.sl-req,
+  .lp-streams,.lp-steps,.lp-pillars,.home-features,.join-flow,
+  .db-kpis,.db-lifecycle,.team-level-grid,.single-leg-stats,
+  .club-grid,.readiness-steps,.dashboard-metrics,.income-grid,
+  .all-income-grid,.ti-pools,.rewards-grid,.db-empty-perks{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:8px;
+  }
+  .sl-team-list>*,.sl-explain>*,.sl-req>*,
+  .lp-streams>*,.lp-steps>*,.lp-pillars>*,.home-features>*,.join-flow>*,
+  .db-kpis>*,.db-lifecycle>*,.team-level-grid>*,.single-leg-stats>*,
+  .club-grid>*,.readiness-steps>*,.dashboard-metrics>*,.income-grid>*,
+  .all-income-grid>*,.ti-pools>*,.rewards-grid>*,.db-empty-perks>*{
+    min-width:0;
+    max-width:100%;
+  }
+
+  .sl-team{padding:12px}
+  .sl-team-list li{
+    grid-template-columns:28px minmax(0,1fr);
+    align-content:start;
+    align-items:center;
+    gap:6px 8px;
+    min-height:112px;
+    padding:10px;
+  }
+  .sl-team-depth{width:28px;height:28px;font-size:10px}
+  .sl-team-list b{font-size:12px;line-height:1.25}
+  .sl-team-list small{font-size:10px;line-height:1.3}
+  .sl-team-list a{
+    grid-column:1/-1;
+    justify-self:start;
+    margin-top:4px;
+    max-width:100%;
+    font-size:10px;
+    white-space:normal;
+    overflow-wrap:anywhere;
+  }
+
+  .lp-streams article,.lp-steps article,.lp-pillars article,.home-features article,
+  .join-flow article,.club-tier,.income-card,.rewards-grid>*{
+    min-height:0;
+    padding:12px;
+  }
+  .lp-streams h3,.lp-steps h3,.lp-pillars h3,.home-features h3,.join-flow h3{
+    font-size:14px;
+    line-height:1.3;
+  }
+  .lp-streams p,.lp-steps p,.lp-pillars p,.home-features p,.join-flow p{
+    font-size:11px;
+    line-height:1.45;
+  }
+}
+
+/* ==========================================================================
+   Final polish pass. Fixes found by rendering every view at 375px and 1440px:
+   wallet button consistency, nav active state, headline wrapping, empty-state
+   palette, stat density, and the Mechanics spacing gap.
+   ========================================================================== */
+
+/* Headlines wrap evenly instead of leaving one orphaned word. */
+h1,h2,h3{text-wrap:balance}
+p{text-wrap:pretty}
+
+/* Brand mark: the two letters sit together as one monogram. */
+.brand-mark{display:inline-flex;align-items:center;justify-content:center;gap:0;letter-spacing:-.02em}
+.brand-mark b,.brand-mark i{font-weight:700}
+
+/* RainbowKit wallet buttons match the site's primary button exactly. */
+[data-rk] button[data-testid="rk-connect-button"],
+[data-rk] button[data-testid="rk-account-button"]{
+  min-height:44px;
+  padding:0 20px;
+  border:1px solid var(--accent);
+  border-radius:var(--control-radius);
+  background:var(--accent);
+  color:var(--accent-ink);
+  font-family:var(--font);
+  font-size:14px;
+  font-weight:600;
+  letter-spacing:0;
+  box-shadow:none;
+  transform:none!important;
+  transition:background-color 160ms var(--ease),border-color 160ms var(--ease);
+}
+[data-rk] button[data-testid="rk-connect-button"]:hover,
+[data-rk] button[data-testid="rk-account-button"]:hover{border-color:var(--accent-hover);background:var(--accent-hover)}
+[data-rk] button[data-testid="rk-account-button"]{border-color:var(--border);background:var(--control);color:var(--ink);font-weight:500}
+[data-rk] button[data-testid="rk-account-button"]:hover{border-color:var(--border-strong);background:var(--control-hover)}
+[data-rk] button[data-testid="rk-account-button"] *{color:inherit;font:inherit}
+.globalnav-right [data-rk] button[data-testid="rk-connect-button"]{min-height:40px;padding:0 16px}
+
+/* App navigation: a quiet active pill, no stray accent bar. */
+.globalnav nav button.active{background:var(--surface-3);color:var(--ink);box-shadow:inset 0 0 0 1px var(--border)}
+.globalnav nav button{position:relative}
+
+/* Overview stats use the body face like the landing stats. */
+.proof-grid small{font:400 12px/1.4 var(--font);letter-spacing:0;text-transform:none;color:var(--ink-3)}
+.proof-grid b{font-size:24px;font-weight:500;font-variant-numeric:tabular-nums}
+
+/* Registration: the sponsor "Change" link never splits mid-word. */
+.wz-change{flex:none;white-space:nowrap;color:var(--cyan)}
+
+/* Network empty state: on-palette surfaces instead of blue/purple glow. */
+.db-empty-wrap{background:var(--bg)}
+.db-empty h1{font-size:clamp(30px,4.4vw,44px)}
+.db-empty>p{max-width:520px;color:var(--ink-2)}
+.db-empty-icon{border:1px solid rgba(239,184,65,.3);border-radius:16px;background:rgba(239,184,65,.08);color:var(--accent)}
+.db-empty-perks>div{border:1px solid var(--border);border-radius:var(--card-radius);background:var(--surface-1)}
+.db-empty-perks svg{color:var(--cyan)}
+
+/* Mechanics: cards follow the hero directly; no phantom 70px heading gap. */
+.band>.bento:first-child{margin-top:0}
+.page-hero+.band{padding-top:72px}
+.notice-tile{margin-top:16px;border-color:rgba(239,184,65,.24)!important;background:#1e2620!important}
+.page-hero .eyebrow{color:var(--accent)}
+.tile{border-radius:var(--card-radius)}
+
+@media(max-width:768px){
+  /* Nav becomes a segmented control that reads as one unit. */
+  .globalnav nav{padding:4px;border:1px solid var(--border);border-radius:12px;background:#12212a}
+  .globalnav nav button{min-height:40px;border-radius:8px;font-size:13px}
+
+  /* Empty-state perks become a tidy list on phones. */
+  .db-empty-wrap{padding:56px 0 64px}
+  .db-empty-perks{grid-template-columns:1fr!important;max-width:420px;margin-top:20px}
+  .db-empty-perks>div{grid-template-columns:36px 1fr;justify-items:start;align-items:center;gap:2px 12px;padding:14px 16px;text-align:left}
+  .db-empty-perks>div>svg{grid-row:span 2;justify-self:center}
+
+  /* Mechanics page density on phones. */
+  .page-hero{padding:48px 0 40px}
+  .page-hero h1{font-size:clamp(34px,9vw,44px)}
+  .page-hero .sub{font-size:16px}
+  .band,.page-hero+.band{padding:40px 0 56px}
+  .bento,.bento.three{gap:10px}
+  .tile{padding:20px!important}
+  .tile h3{font-size:19px}
+  .tile p{font-size:14px;line-height:1.55}
+
+  .proof-grid b{font-size:20px}
+}
+
+@media(max-width:420px){
+  /* Stats stay a 2x2 grid instead of one very tall column. */
+  .lp-stats-grid{grid-template-columns:1fr 1fr}
+  .lp-stats-grid div,.lp-stats-grid div+div{border:0}
+  .lp-stats-grid div:nth-child(even){border-left:1px solid var(--line)}
+  .lp-stats-grid div:nth-child(n+3){border-top:1px solid var(--line)}
+  .lp-stats-grid b{font-size:26px}
+  .proof-grid{grid-template-columns:1fr 1fr}
+  .proof-grid>div+div{border-top:1px solid var(--border)}
+}
+
+@media(prefers-reduced-motion:reduce){
+  *,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+
+/* ==========================================================================
+   Midnight theme: the Working Matrix panel's deep navy, top-down blue glow
+   and cyan hairlines, applied across every page.
+   ========================================================================== */
+:root{
+  --bg:#050b1c;
+  --bg-2:#071026;
+  --dark:#02050d;
+  --ink-2:#b6c2da;
+  --ink-3:#7f8fb2;
+  --line:rgba(120,165,235,.13);
+  --tile:#0a1530;
+  --tile-border:rgba(56,200,248,.16);
+  --dark-tile:#081128;
+  --raised:#122450;
+  --cyan:#5fcdf2;
+  --blue:#4f8dff;
+  --surface-1:#0a1530;
+  --surface-2:#0d1b3b;
+  --surface-3:#132752;
+  --control:#0e1c3e;
+  --control-hover:#162a5a;
+  --border:rgba(56,200,248,.16);
+  --border-strong:rgba(56,200,248,.32);
+  --glow:radial-gradient(760px 300px at 50% -8%,rgba(47,123,255,.24),transparent 70%);
+  --deep:linear-gradient(160deg,#050b1c,#02050d 60%);
+}
+
+/* Page canvas: navy with a fixed blue glow along the top edge. */
+html{background:#02050d}
+body{background:radial-gradient(1100px 520px at 50% -180px,rgba(47,123,255,.2),transparent 70%) fixed,linear-gradient(180deg,#050b1c 0%,#030814 100%) fixed;background-color:#050b1c}
+
+/* Headers float over the glow. */
+.globalnav,.lp-nav{border-bottom:1px solid var(--line);background:rgba(4,9,24,.82);-webkit-backdrop-filter:saturate(140%) blur(14px);backdrop-filter:saturate(140%) blur(14px)}
+.ribbon{border-color:var(--line);background:rgba(10,21,48,.7);color:var(--ink-2)}
+.ribbon-warn{background:#1f1a10;color:#f3cb77}
+.brand-mark{background:var(--surface-3);border-color:rgba(239,184,65,.45)}
+
+/* Heroes carry the matrix panel's glow; bands alternate deep navy. */
+.lp-hero,.home-hero,.overview-hero,.wz-hero,.join-hero,.db-head,.page-hero,.db-empty-wrap{background:var(--glow),var(--deep);border-color:var(--line)}
+.lp-stats,.lp-alt,.simple-flow,.after-join,.home-final,.wz-band,.db-body,.band.gray,.overview-proof,.ticket-explainer{background:linear-gradient(180deg,#071026 0%,#050b1c 100%);border-color:var(--line)}
+.lp-section,.lp-cta,.home-section{background:transparent}
+footer{background:#02050d;border-top-color:var(--line)}
+.overview-disclaimer{background:#030816;border-color:var(--line)}
+
+/* Cards: navy surfaces, cyan hairlines, a faint top highlight. */
+.lp-ticket,.lp-streams article,.lp-pillars article,.lp-steps li,.lp-cta-card,
+.home-orbit-panel,.home-features article,.join-flow article,.dashboard-preview,
+.tile,.db-card,.db-balance,.db-kpis article,.db-summary>div,.db-lifecycle article,
+.wz-step,.wz-summary,.registration-progress,.premium-form,.allocation-review,
+.ref-share-card,.royalty-week-timer,.superstar-compact,.proof-grid>div,
+.sl-explain>div,.sl-req>div,.sl-team,.single-leg-stats>div,.team-level-grid>div,
+.level-card,.working-matrix-level,.pool-economics,.team-total,.db-empty-perks>div{
+  border-color:var(--border);
+  background:linear-gradient(180deg,rgba(255,255,255,.025),transparent 40%),var(--surface-1);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.035);
+}
+.lp-ticket,.home-orbit-panel,.dashboard-preview,.db-balance,.wz-summary,.lp-cta-card{
+  background:radial-gradient(520px 220px at 50% -10%,rgba(47,123,255,.18),transparent 70%),var(--surface-2);
+}
+.lp-streams article:hover,.lp-pillars article:hover,.home-features article:hover,.clickable:hover{border-color:var(--border-strong);background:var(--surface-2)}
+
+/* Active / current states keep their warm gold tint, now on navy. */
+.wz-step.is-active,.level-card.current,.working-matrix-level.current,.pool-position-card,.club-tier.current{background:#1d1c18;border-color:rgba(239,184,65,.45)}
+.notice-tile{background:#16150f!important}
+
+/* Data surfaces and inputs. */
+.wz-progress>div{background:#13234a}
+.wz-checklist>div,.ti-pool,.ti-action{background:var(--surface-1);border-color:var(--border)}
+.db-link,.pool-table-wrap,.ledger-table-wrap{background:#040a1a;border-color:var(--border)}
+.pool-table th,.ledger-table th,.pool-matrix-view.working .pool-table th{background:#0b1734}
+.ledger-table td,.pool-table td{border-color:var(--line)}
+input,select,textarea,.premium-input input,.my-team-tools input,.ledger-filters select{background:#040a1a;border-color:var(--border)}
+input:focus,select:focus,textarea:focus{background:#06102a;border-color:rgba(239,184,65,.7)}
+.db-tabs,.db-seg,.pool-kind-toggle{background:#040a1a;border-color:var(--border)}
+.db-tabs button.active,.db-seg button.active,.pool-kind-toggle button.active,.ledger-filters button.active,.my-team-levels button.active,.pool-level-picker button.active,.globalnav nav button.active{background:var(--surface-3);border-color:var(--border-strong)}
+
+/* Icon tiles pick up the cyan accent. */
+.lp-streams span,.lp-pillars span,.lp-steps span,.home-features article>span,.flow-top>span,
+.db-icon,.db-sum-icon,.ti-icon,.ss-compact-icon,.test-token-copy>span,.form-section-heading>span{
+  border-color:rgba(56,200,248,.22);
+  background:rgba(47,123,255,.1);
+  color:var(--cyan);
+}
+
+@media(max-width:768px){
+  .globalnav nav{background:#040a1a;border-color:var(--border)}
+  .all-income-grid article{background:var(--surface-1);border-color:rgba(239,184,65,.2)}
+  .all-income-grid article.total{background:var(--surface-2);border-color:var(--border-strong)}
+  .pool-table tr,.ledger-table tr{background:var(--surface-1)}
+}
+
+/* Single-Leg next level card on phones: stack label, value and progress
+   inside each requirement so nothing is squeezed into a one-word column. */
+@media(max-width:768px){
+  .sl-next{padding:18px 16px}
+  .sl-next-head{display:grid;grid-template-columns:1fr auto;align-items:end;gap:12px}
+  .sl-reward{text-align:right}
+  .sl-next small,.sl-summary small{font-size:11px;font-weight:600;letter-spacing:.04em}
+  .sl-next h4,.sl-reward b{font-size:28px;line-height:1.1}
+  .sl-req{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px}
+  .sl-req>div{display:flex;flex-direction:column;padding:14px 12px;min-width:0}
+  .sl-req>div>div:first-child{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:8px}
+  .sl-req span{align-items:flex-start;gap:6px;font-size:12px;line-height:1.35;word-break:normal;overflow-wrap:normal;hyphens:none}
+  .sl-req span svg{flex:none;margin-top:1px}
+  .sl-req b{font-size:22px;font-weight:600;line-height:1;white-space:nowrap;letter-spacing:-.01em}
+  .sl-bar{height:6px;margin-top:12px}
+  .sl-req small{margin-top:10px;font-size:12px;line-height:1.3;letter-spacing:0;text-transform:none}
+  .sl-todo{display:flex;gap:10px;align-items:flex-start;margin-top:16px;font-size:14px;line-height:1.5}
+  .sl-todo svg{flex:none;margin-top:3px;color:var(--accent)}
+}
+@media(max-width:340px){
+  .sl-req{grid-template-columns:1fr}
+}
+
+/* Text-heavy card grids on phones: one readable column instead of narrow
+   pairs. Number-only grids (KPIs, team levels, clubs) keep two per row. */
+@media(max-width:768px){
+  .sl-explain,.single-leg-stats,.db-lifecycle,.ti-pools{grid-template-columns:1fr!important;gap:10px}
+
+  /* How Single-Leg works: numbered rows. */
+  .sl-explain>div{display:grid;grid-template-columns:28px minmax(0,1fr);grid-template-rows:auto auto;align-content:start;column-gap:12px;align-items:start;min-height:0!important;height:auto;padding:14px 16px}
+  .sl-explain span{grid-row:span 2;width:28px;height:28px;font-size:12px;font-weight:600}
+  .sl-explain b{margin-top:3px;font-size:15px;line-height:1.3}
+  .sl-explain p{margin-top:4px;font-size:13.5px;line-height:1.5}
+
+  /* Single-Leg stats: label left, value right, note underneath. */
+  .single-leg-stats>div{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 12px;padding:12px 16px}
+  .single-leg-stats small{grid-column:1;font-size:11px;letter-spacing:.04em}
+  .single-leg-stats b{grid-column:2;grid-row:1 / span 2;justify-self:end;font-size:20px;white-space:nowrap}
+  .single-leg-stats span{grid-column:1;font-size:12px;color:var(--ink-3)}
+
+  /* Lifecycle: icon on the left, details on the right. */
+  .db-lifecycle article{grid-template-columns:36px minmax(0,1fr) auto;align-items:center;column-gap:12px;row-gap:2px;padding:14px 16px}
+  .db-lifecycle .db-icon{grid-row:span 2;margin:0}
+  .db-lifecycle small{grid-column:2;font-size:12px}
+  .db-lifecycle b{grid-column:3;grid-row:1;justify-self:end;font-size:20px;white-space:nowrap}
+  .db-lifecycle em{grid-column:2 / -1;font-size:12px;line-height:1.45}
+
+  .ti-pools{padding:0 16px}
+}

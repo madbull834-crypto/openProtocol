@@ -14,7 +14,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <WagmiProvider config={wagmiConfig}>
       <QueryClientProvider client={queryClient}>
-        <RainbowKitProvider theme={darkTheme({ accentColor: "#dda84f", accentColorForeground: "#17130c", borderRadius: "small", fontStack: "system" })}>
+        <RainbowKitProvider theme={darkTheme({ accentColor: "#efb841", accentColorForeground: "#241b09", borderRadius: "small", fontStack: "system" })}>
           <App />
         </RainbowKitProvider>
       </QueryClientProvider>

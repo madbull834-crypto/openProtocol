@@ -65,7 +65,7 @@ export function Landing({ memberCount, total, ticket, onLaunch }: { memberCount?
       <div className="wrap-wide lp-hero-grid">
         <motion.div className="lp-hero-copy" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .6 }}>
           <div className="environment-badge"><i/> Live on BNB Smart Chain testnet</div>
-          <h1>Join once. Track every reward on-chain</h1>
+          <h1>Join once. Track every reward on&#8209;chain</h1>
           <p className="lp-lede">A {price} USDT membership opens the network. The contract routes every allocation, records every reward, and leaves control of the funds with members.</p>
           <div className="lp-actions">
             <button className="pill" onClick={onLaunch}>Explore Open Protocol <ArrowRight size={16}/></button>
