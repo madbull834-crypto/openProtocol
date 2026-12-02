@@ -74,7 +74,7 @@ The deployment script does not deploy placeholder pool vaults. Externally owned 
 | | Address |
 |---|---|
 | Protocol proxy (use this everywhere) | `0x51Ba3e1dad6Ebe3F36392191D57F31497939A60E` |
-| Implementation | `0x9CBE008C5D617df26C8E4881c3B5911bc07a1020` |
+| Implementation | `0x533d6B44a8C28A82Fc85aF931B69e927907B001b` |
 | Deployment block (`INDEXER_START_BLOCK`) | `145514058` |
 | Test USDT | `0x59ab714Eb2ff96869504302e38d5E8459009e84C` |
 | Genesis / owner | `0x9ee6572EcE42BeD72EA265d3AE46D7c60c0489D0` |
@@ -86,6 +86,10 @@ Fresh deployment on 2026-11-29 with the 30 USDT ticket (15 Working, 5 Non-Workin
 ```sql
 TRUNCATE "Participant", "Allocation", "RewardCredit", "Claim", "PoolQueue", "ClubRoyalty", "BlockCheckpoint" RESTART IDENTITY;
 ```
+
+On 2026-12-02, the proxy was upgraded in block `146091100` so a Single-Leg re-entry counts only personal directs added after the re-entry position is created. The original position continues to use the member's full direct count. Existing re-entries establish their baseline immediately before their first post-upgrade direct. [Upgrade transaction](https://testnet.bscscan.com/tx/0x239355bc84e2e2658bc968bdaec68f45f41ddd3f644bda5b65b4656d8d9eb06a).
+
+Later on 2026-12-02, the proxy was upgraded in block `146093270` to add sponsor-paid registration. A registered member can call `registerFor(account)`, pay the complete ticket, and permanently register an unregistered wallet as their direct member. [Upgrade transaction](https://testnet.bscscan.com/tx/0xee3492e23f7a89ad5a1f38ee6e18d5ade4380e08602e7a3770317c227a6b5db2).
 
 ### Previous proxy history (`0xaDcA8CcdC6B8C945F0bB3aE86f347ef23C569205`)
 

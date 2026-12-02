@@ -537,6 +537,106 @@ function txErrorMessage(error: Error | null, action: string) {
   return error.message.split("\n")[0];
 }
 
+function SponsorRegistration({ address, onSuccess }: { address: Address; onSuccess: () => void }) {
+  const { chainId: connectedChainId } = useAccount();
+  const { switchChain } = useSwitchChain();
+  const [target, setTarget] = useState("");
+  const handled = useRef<string | undefined>(undefined);
+  const normalizedTarget = isAddress(target) ? target as Address : undefined;
+  const validTarget = Boolean(normalizedTarget && normalizedTarget !== zeroAddress && normalizedTarget.toLowerCase() !== address.toLowerCase());
+  const configRead = useReadContracts({
+    allowFailure: false,
+    contracts: protocolAddress ? [
+      { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "paymentToken" },
+      { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "ticketPrice" },
+    ] : [],
+    query: { enabled: configured, refetchInterval: 30_000 },
+  });
+  const paymentToken = configRead.data?.[0] as Address | undefined;
+  const ticket = configRead.data?.[1] as bigint | undefined;
+  const targetRead = useReadContract({
+    address: protocolAddress ?? zeroAddress,
+    abi: protocolAbi,
+    chainId: requiredChainId,
+    functionName: "getParticipant",
+    args: [normalizedTarget ?? zeroAddress],
+    query: { enabled: configured && validTarget, refetchInterval: 12_000 },
+  });
+  const allowanceRead = useReadContract({
+    address: paymentToken ?? zeroAddress,
+    abi: erc20Abi,
+    chainId: requiredChainId,
+    functionName: "allowance",
+    args: [address, protocolAddress ?? zeroAddress],
+    query: { enabled: Boolean(paymentToken && protocolAddress), refetchInterval: 12_000 },
+  });
+  const balanceRead = useReadContract({
+    address: paymentToken ?? zeroAddress,
+    abi: erc20Abi,
+    chainId: requiredChainId,
+    functionName: "balanceOf",
+    args: [address],
+    query: { enabled: Boolean(paymentToken), refetchInterval: 12_000 },
+  });
+  const approve = useWriteContract();
+  const registerFor = useWriteContract();
+  const approveReceipt = useWaitForTransactionReceipt({ hash: approve.data, chainId: requiredChainId });
+  const registerReceipt = useWaitForTransactionReceipt({ hash: registerFor.data, chainId: requiredChainId });
+  const approved = ticket !== undefined && allowanceRead.data !== undefined && allowanceRead.data >= ticket;
+  const funded = ticket !== undefined && balanceRead.data !== undefined && balanceRead.data >= ticket;
+  const alreadyRegistered = Boolean(targetRead.data && targetRead.data.id > 0n);
+  const available = validTarget && targetRead.data !== undefined && !alreadyRegistered;
+  const busy = approve.isPending || approveReceipt.isLoading || registerFor.isPending || registerReceipt.isLoading;
+  const onRequiredChain = connectedChainId === requiredChainId;
+  const price = ticket === undefined ? "—" : formatToken(ticket);
+  useEffect(() => {
+    if (approveReceipt.isSuccess) void allowanceRead.refetch();
+  }, [approveReceipt.isSuccess]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const hash = registerReceipt.data?.transactionHash;
+    if (!registerReceipt.isSuccess || !hash || handled.current === hash) return;
+    handled.current = hash;
+    void targetRead.refetch();
+    void balanceRead.refetch();
+    void allowanceRead.refetch();
+    onSuccess();
+  }, [registerReceipt.isSuccess, registerReceipt.data?.transactionHash]); // eslint-disable-line react-hooks/exhaustive-deps
+  const error = txErrorMessage(approve.error, "Approval") ?? (registerFor.error && (/AlreadyRegistered/i.test(registerFor.error.message)
+    ? "That wallet is already registered."
+    : /IncorrectTokenReceipt|allowance|approval/i.test(registerFor.error.message)
+      ? `Approve exactly ${price} USDT and try again.`
+      : txErrorMessage(registerFor.error, "Sponsor-paid registration")));
+  const targetHint = !target ? "Enter the wallet you want to register." : !validTarget ? "Enter a valid wallet different from your own." : targetRead.isLoading ? "Checking this wallet on-chain…" : alreadyRegistered ? "This wallet is already registered." : available ? "Wallet is available for registration." : "Unable to verify this wallet right now.";
+  const submit = () => {
+    if (!protocolAddress || !normalizedTarget || !available) return;
+    registerFor.reset();
+    registerFor.writeContract({ address: protocolAddress, abi: protocolAbi, functionName: "registerFor", args: [normalizedTarget], chainId: requiredChainId });
+  };
+
+  return <div className="db-card sponsor-register">
+    <div className="db-section-head"><div><small>Sponsor-paid entry</small><h3>Register a member</h3></div><span className="db-tag">{price} USDT</span></div>
+    <p className="db-foot-note">You pay the complete entry from your wallet. The entered wallet becomes your permanent direct member and does not need to approve or transfer USDT.</p>
+    <div className="sponsor-register-grid">
+      <label className="premium-input"><span>New member wallet</span><input value={target} onChange={event => { setTarget(event.target.value.trim()); registerFor.reset(); }} placeholder="0x…" spellCheck={false} autoComplete="off"/></label>
+      <div className={`sponsor-target-status ${available ? "ok" : alreadyRegistered ? "bad" : ""}`}>{available && <Check size={14}/>}<span>{targetHint}</span></div>
+    </div>
+    <div className="sponsor-pay-summary">
+      <span><small>Your USDT balance</small><b>{formatToken(balanceRead.data)} USDT</b></span>
+      <span><small>Contract approval</small><b>{approved ? `${price} USDT ready` : "Approval required"}</b></span>
+      <span><small>Permanent sponsor</small><b>{shortAddress(address)}</b></span>
+    </div>
+    {!funded && ticket !== undefined && <p className="db-warn">Your wallet needs at least {price} USDT to register this member.</p>}
+    {error && <p className="db-error">{error}</p>}
+    {registerReceipt.isSuccess && <p className="sponsor-register-success"><Check size={14}/> Member registered successfully. <a href={`${explorerUrl}/tx/${registerReceipt.data.transactionHash}`} target="_blank" rel="noreferrer">View transaction <ExternalLink size={11}/></a></p>}
+    <div className="sponsor-register-actions">
+      {!onRequiredChain ? <button className="pill" onClick={() => switchChain({ chainId: requiredChainId })}>Switch network</button>
+        : !approved ? <button className="pill" disabled={!paymentToken || !ticket || !funded || busy} onClick={() => approve.writeContract({ address: paymentToken!, abi: erc20Abi, functionName: "approve", args: [protocolAddress!, ticket!], chainId: requiredChainId })}>{approve.isPending ? "Confirm in wallet…" : approveReceipt.isLoading ? "Approving…" : `Approve ${price} USDT`}</button>
+        : <button className="pill" disabled={!available || !funded || busy} onClick={submit}>{registerFor.isPending ? "Confirm in wallet…" : registerReceipt.isLoading ? "Registering member…" : "Pay and register member"}</button>}
+      <small>This action permanently assigns you as sponsor and cannot be reversed.</small>
+    </div>
+  </div>;
+}
+
 function Referrals({ address, participant, onParticipate }: { address?: Address; participant?: { id: bigint; directCount: bigint; sponsor: Address; joinedAt: bigint }; onParticipate: () => void }) {
   const account = address ?? zeroAddress;
   const currentWeek = BigInt(Math.floor(Date.now() / 1000 / (7 * 24 * 60 * 60)));
@@ -629,7 +729,7 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
   const history = useOnchainIncome(isMember(participant) ? address : undefined, rules, indexedHistory.data?.recent);
   const directReferrals = useOnchainDirects(isMember(participant) ? address : undefined);
   // Single-Leg is one global line: your team is everyone who joined after your position.
-  const singleLegLine = useSingleLegLine(isMember(participant) ? address : undefined);
+  const singleLegLine = useSingleLegLine(isMember(participant) ? address : undefined, 10);
   const slTeam = singleLegLine.data?.team;
   const nonWorkingReentries = rewards.data?.[18]?.result as bigint | undefined;
   const weeklyDirects = rewards.data?.[20]?.result as bigint | undefined;
@@ -914,6 +1014,8 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
             <div className="single-leg-progress"><div><span>{done ? "Single-Leg Level 10 complete" : `Level ${level + 1} · Unlocked`}</span><b>{progress === undefined ? "—" : `${Math.round(progress)}%`}</b></div><i><em style={{ width: `${progress ?? 0}%` }}/></i></div>
           </div>;
         })()}
+
+        <SponsorRegistration address={address} onSuccess={() => { void rewards.refetch(); void directReferrals.refetch(); }}/>
 
         <MyTeam address={address}/>
 
@@ -1485,6 +1587,7 @@ function ReentryView({ address, line, directs, singleLeg, entries, reentries }: 
   address?: Address; line?: SingleLegLineData; directs: number; singleLeg?: number; entries?: bigint; reentries?: bigint;
 }) {
   const levels = useSingleLegLevels();
+  const freshDirects = line?.freshDirects ?? 0;
   const { members: needTeam, directs: needDirects, extra: amount } = levels[2];
   const teamQuery = useOnchainTeam(address);
   const members = teamQuery.data ?? [];
@@ -1504,14 +1607,14 @@ function ReentryView({ address, line, directs, singleLeg, entries, reentries }: 
   const teamProgress = Math.min(100, (teamValue ?? 0) / needTeam * 100);
 
   return <div className="progression-view reentry-view">
-    <div className="view-heading"><div><small>Single-Leg re-entry</small><h4>One-time {usdt(amount)} USDT re-entry</h4></div><p>When your original position completes Level 3, {usdt(amount)} USDT of your {usdt(levels[2].income)} USDT reward funds a new position at the end of the global line. You earn the remaining {usdt(singleLegNetReward(levels[2]))} USDT.</p></div>
+    <div className="view-heading"><div><small>Single-Leg re-entry</small><h4>One-time {usdt(amount)} USDT re-entry</h4></div><p>When your original position completes Level 3, {usdt(amount)} USDT of your {usdt(levels[2].income)} USDT reward funds a new position at the end of the global line. You earn the remaining {usdt(singleLegNetReward(levels[2]))} USDT. Re-entry levels count only personal directs added after that new position is created.</p></div>
     <div className="db-summary">
       <div className="primary"><span className="db-sum-icon"><Zap size={16}/></span><small>Your re-entries</small><b>{reentries === undefined && !mine ? "—" : mine}</b><span>{mine > 0 ? "Re-entry created at Single-Leg Level 3" : `Unlocks at Single-Leg Level 3 · you are at Level ${singleLeg ?? 0}`}</span></div>
-      <div><span className="db-sum-icon"><Layers size={16}/></span><small>Your re-entry position</small><b>{line?.reentry ? `#${line.reentry}` : "—"}</b><span>{line?.reentry ? `Level ${line.reentryLevel} / 10 · ${line.reentryTeam.toLocaleString()} joined after it` : `${entries?.toString() ?? "1"} entry so far`}</span></div>
+      <div><span className="db-sum-icon"><Layers size={16}/></span><small>Your re-entry position</small><b>{line?.reentry ? `#${line.reentry}` : "—"}</b><span>{line?.reentry ? `Level ${line.reentryLevel} / 10 · ${line.reentryTeam.toLocaleString()} joined after it · ${freshDirects} new directs` : `${entries?.toString() ?? "1"} entry so far`}</span></div>
       <div><span className="db-sum-icon"><Users size={16}/></span><small>Team members re-entered</small><b>{teamQuery.isLoading ? "—" : reentered.length.toLocaleString()}</b><span>Across your 10-level team</span></div>
     </div>
 
-    {line?.reentry ? <SingleLegNextLevel address={address} directValue={directs} line={line} next={levels[line.reentryLevel]} reentry/>
+    {line?.reentry ? <SingleLegNextLevel address={address} directValue={freshDirects} line={line} next={levels[line.reentryLevel]} reentry/>
       : mine > 0 && <p className="db-foot-note">Re-entry progress is currently unavailable.</p>}
 
     {mine === 0 && <div className="db-card reentry-progress">
@@ -1615,7 +1718,7 @@ function SingleLegNextLevel({ address, directValue, line, next, reentry = false 
       </div>
       <div className="sl-req">
         <div className={teamLeft === 0 ? "ok" : ""}><div><span><Users size={15}/> {teamLabel}</span><b>{countedTeam === undefined ? "—" : Math.min(countedTeam, next.members).toLocaleString()} / {next.members.toLocaleString()}</b></div>{bar(countedTeam ?? 0, next.members)}<small>{teamLeft === 0 ? <><Check size={12}/> Target met</> : teamLeft === undefined ? "Progress unavailable" : `${teamLeft.toLocaleString()} more needed`}</small></div>
-        <div className={directsLeft === 0 ? "ok" : ""}><div><span><UserRoundCheck size={15}/> Direct referrals</span><b>{Math.min(directValue, next.directs)} / {next.directs}</b></div>{bar(directValue, next.directs)}<small>{directsLeft === 0 ? <><Check size={12}/> Target met</> : `${directsLeft} more needed`}</small></div>
+        <div className={directsLeft === 0 ? "ok" : ""}><div><span><UserRoundCheck size={15}/> {reentry ? "New directs since re-entry" : "Direct referrals"}</span><b>{Math.min(directValue, next.directs)} / {next.directs}</b></div>{bar(directValue, next.directs)}<small>{directsLeft === 0 ? <><Check size={12}/> Target met</> : `${directsLeft} more needed`}</small></div>
       </div>
       <p className="sl-todo"><Zap size={15}/><span>{!address ? "Connect your wallet to see your progress." : teamLeft === undefined ? "Both requirements must be met to earn the reward." : todo.length ? <>To earn <b>{usdt(reward)} USDT</b>, {todo.join(" and ")}.{allocation ? ` ${allocation}.` : ""}</> : "Requirements met. The reward is recorded when the contract processes your position."}</span></p>
     </div>;
@@ -1647,7 +1750,7 @@ function SingleLegTree({ address, directs, currentLevel, line, lineLoading, line
 
     <div className="sl-team">
       <div className="sl-team-head">
-        <div><small>GLOBAL LINE · FIRST COME, FIRST SERVED</small><h4>Joined after you</h4></div>
+        <div><small>Global line · First come, first served</small><h4>Joined after you</h4></div>
         <span>Your position #{line?.primary ?? "—"} · {teamValue.toLocaleString()} after you</span>
       </div>
       {lineLoading && <p className="db-foot-note">Loading the Single-Leg line…</p>}

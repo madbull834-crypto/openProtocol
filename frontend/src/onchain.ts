@@ -70,7 +70,7 @@ export function useSingleLegLine(address?: Address, limit = 50) {
       if (!address || !client || !protocolAddress) return undefined;
       const contract = { address: protocolAddress, abi: protocolAbi };
       const blockNumber = await client.getBlockNumber();
-      const [primary, primaryLevel, reentry, reentryLevel, line] = await client.readContract({ ...contract, blockNumber, functionName: "singleLegInfo", args: [address] });
+      const [primary, primaryLevel, reentry, reentryLevel, line, freshDirects] = await client.readContract({ ...contract, blockNumber, functionName: "singleLegInfo", args: [address] });
       // Level L's member condition is met once the level's cursor has passed the position (contract _sweepLine).
       const levelReads = await client.multicall({ blockNumber, allowFailure: false, contracts: [
         ...Array.from({ length: 10 }, (_, index) => ({ ...contract, functionName: "lineCursor" as const, args: [index + 1] as const })),
@@ -113,16 +113,16 @@ export function useSingleLegLine(address?: Address, limit = 50) {
         reentryLevel >= 2 ? countQualifiedAfter(Number(reentry), reentryLevel, reentryLevel) : undefined,
         positions.length ? client.multicall({ blockNumber, allowFailure: false, contracts: positions.map(position => ({ ...contract, functionName: "lineOwnerAt" as const, args: [BigInt(position)] as const })) }) : [],
       ]);
-      const [details, reentries] = await Promise.all([
+      const [details, entryDetails] = await Promise.all([
         owners.length ? client.multicall({ blockNumber, allowFailure: false, contracts: owners.map(owner => ({ ...contract, functionName: "getParticipant" as const, args: [owner] as const })) }) : [],
-        owners.length ? client.multicall({ blockNumber, allowFailure: false, contracts: owners.map(owner => ({ ...contract, functionName: "reentryPosition" as const, args: [owner] as const })) }) : [],
+        owners.length ? client.multicall({ blockNumber, allowFailure: false, contracts: owners.map(owner => ({ ...contract, functionName: "singleLegInfo" as const, args: [owner] as const })) }) : [],
       ]);
       const after: LinePosition[] = positions.map((position, index) => ({
-        position, address: owners[index], memberId: details[index].id.toString(), reentry: reentries[index] === BigInt(position),
+        position, address: owners[index], memberId: details[index].id.toString(), reentry: entryDetails[index][2] === BigInt(position),
       }));
       return {
         primary: Number(primary), primaryLevel: Number(primaryLevel), reentry: Number(reentry), reentryLevel: Number(reentryLevel),
-        line: Number(line), team: Number(line) - Number(primary), reentryTeam: reentry ? Number(line) - Number(reentry) : 0, after,
+        line: Number(line), team: Number(line) - Number(primary), reentryTeam: reentry ? Number(line) - Number(reentry) : 0, freshDirects: Number(freshDirects), after,
         /** metAt[L]: your first position has enough members after it for Level L (index 1–10). */
         metAt: [false, ...Array.from({ length: 10 }, (_, index) => membersMet(Number(primary), index + 1))],
         qualifiedLevel, qualifiedAfter,

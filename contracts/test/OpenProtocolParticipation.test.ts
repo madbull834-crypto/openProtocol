@@ -1,5 +1,6 @@
 import { expect } from "chai";
 import { ethers, upgrades } from "hardhat";
+import { anyValue } from "@nomicfoundation/hardhat-chai-matchers/withArgs";
 
 describe("OpenProtocolParticipation", function () {
   async function fixture() {
@@ -50,6 +51,28 @@ describe("OpenProtocolParticipation", function () {
     expect(await protocol.superstarReserve()).to.equal(1_000_000n);
     expect(await token.balanceOf(await protocol.getAddress())).to.equal(ticket);
     expect((await protocol.getParticipant(alice.address)).id).to.equal(2);
+    expect(await protocol.totalParticipated()).to.equal(ticket);
+  });
+
+  it("lets a registered sponsor pay to register another wallet", async function () {
+    const { genesis, alice, protocol, token, ticket } = await fixture();
+    const aliceBalance = await token.balanceOf(alice.address);
+    await token.mint(genesis.address, ticket);
+    await token.connect(genesis).approve(await protocol.getAddress(), ticket);
+
+    await expect(protocol.connect(genesis).registerFor(alice.address))
+      .to.emit(protocol, "ParticipantRegistered")
+      .withArgs(alice.address, genesis.address, 2, anyValue);
+
+    const participant = await protocol.getParticipant(alice.address);
+    expect(participant.id).to.equal(2);
+    expect(participant.sponsor).to.equal(genesis.address);
+    expect((await protocol.getParticipant(genesis.address)).directCount).to.equal(1);
+    expect(await protocol.memberById(2)).to.equal(alice.address);
+    expect(await protocol.singleLegEntries(alice.address)).to.equal(1);
+    expect((await protocol.singleLegInfo(alice.address)).primary).to.equal(2);
+    expect(await token.balanceOf(alice.address)).to.equal(aliceBalance);
+    expect(await token.balanceOf(await protocol.getAddress())).to.equal(ticket);
     expect(await protocol.totalParticipated()).to.equal(ticket);
   });
 
@@ -408,7 +431,7 @@ describe("OpenProtocolParticipation", function () {
     await addMembers(protocol, token, genesis.address, 1); // genesis now has 3 directs
     expect(await protocol.singleLegReached(2)).to.equal(35); // genesis plus 34 after it
     expect(await protocol.singleLegLevel(genesis.address)).to.equal(2);
-    expect(await protocol.reentryPosition(genesis.address)).to.equal(0);
+    expect((await protocol.singleLegInfo(genesis.address)).reentry).to.equal(0);
     expect(await protocol.singleLegReentryConsumed()).to.equal(0);
 
     const pendingAtLevel2 = await protocol.pendingSingleLegIncome(genesis.address);
@@ -421,15 +444,24 @@ describe("OpenProtocolParticipation", function () {
     expect(await protocol.singleLegReserve()).to.equal(reserveBeforeReentry + 9_000_000n);
     expect(await protocol.singleLegEntries(genesis.address)).to.equal(2);
     expect(await protocol.singleLegReentries(genesis.address)).to.equal(1);
-    const reentry = await protocol.reentryPosition(genesis.address);
-    expect(reentry).to.equal(await protocol.lineLength());
+    const reentry = (await protocol.singleLegInfo(genesis.address)).reentry;
+    expect(reentry).to.equal((await protocol.singleLegInfo(genesis.address)).line);
     expect(await protocol.lineOwnerAt(reentry)).to.equal(genesis.address);
+    const baseline = (await protocol.getParticipant(genesis.address)).directCount;
+    expect((await protocol.singleLegInfo(genesis.address)).freshDirects).to.equal(0);
     await protocol.syncSingleLeg(genesis.address);
     expect(await protocol.singleLegReentryConsumed()).to.equal(9_000_000n);
     const before = await protocol.pendingSingleLegIncome(genesis.address);
-    await addMembers(protocol, token, genesis.address, 10);
-    // 10 after the re-entry position: it reaches Level 1 and pays $6 again.
-    expect(await protocol.reentryLevel(genesis.address)).to.equal(1);
+    const outsideSponsor = await protocol.memberById(2);
+    await addMembers(protocol, token, outsideSponsor, 10);
+    // Global growth alone is insufficient: directs from before re-entry do not qualify it.
+    expect((await protocol.singleLegInfo(genesis.address)).reentryLvl).to.equal(0);
+    expect((await protocol.getParticipant(genesis.address)).directCount - baseline).to.equal(0);
+
+    await addMembers(protocol, token, genesis.address, 1);
+    // The first new direct after re-entry combines with the 10+ global positions to earn Level 1.
+    expect((await protocol.singleLegInfo(genesis.address)).reentryLvl).to.equal(1);
+    expect((await protocol.getParticipant(genesis.address)).directCount - baseline).to.equal(1);
     expect((await protocol.pendingSingleLegIncome(genesis.address)) - before).to.be.greaterThanOrEqual(6_000_000n);
   });
 
@@ -521,9 +553,12 @@ describe("OpenProtocolParticipation", function () {
   });
 
   it("rejects invalid registrations and insufficient allowance", async function () {
-    const { genesis, alice, bob, protocol, token } = await fixture();
+    const { genesis, alice, bob, carol, protocol, token } = await fixture();
     await protocol.connect(alice).register(genesis.address);
     await expect(protocol.connect(alice).register(genesis.address)).to.be.revertedWithCustomError(protocol, "AlreadyRegistered");
+    await expect(protocol.connect(genesis).registerFor(alice.address)).to.be.revertedWithCustomError(protocol, "AlreadyRegistered");
+    await expect(protocol.connect(alice).registerFor(ethers.ZeroAddress)).to.be.revertedWithCustomError(protocol, "ZeroAddress");
+    await expect(protocol.connect(bob).registerFor(carol.address)).to.be.revertedWithCustomError(protocol, "SponsorNotRegistered");
     await expect(protocol.connect(bob).register(bob.address)).to.be.revertedWithCustomError(protocol, "SelfSponsorship");
     await expect(protocol.connect(bob).register(ethers.Wallet.createRandom().address))
       .to.be.revertedWithCustomError(protocol, "SponsorNotRegistered");

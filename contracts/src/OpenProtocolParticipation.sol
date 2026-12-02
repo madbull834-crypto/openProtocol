@@ -76,7 +76,7 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
     uint256 public workingReserve;
     uint256 public singleLegReserve;
     uint256 public nonWorkingReserve;
-    uint256 public pendingNonWorkingRedirect;
+    uint256 internal pendingNonWorkingRedirect; // retired
     uint256 public superstarReserve;
     uint256 public fiveStarLiability;
     uint256 public accFiveStarRewardPerMember;
@@ -150,11 +150,11 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
     // ---- Appended in the global Single-Leg line upgrade (uses 6 gap slots). ----
     /// @notice Single-Leg is one global line, first come first served. Each registration and each
     /// Level 3 re-entry adds a position; a position's team is every position after it.
-    uint64 public lineLength;
+    uint64 internal lineLength;
     mapping(uint64 => address) internal lineOwner;
     mapping(address => uint64) internal primaryPosition;
-    mapping(address => uint64) public reentryPosition;
-    mapping(address => uint8) public reentryLevel;
+    mapping(address => uint64) internal reentryPosition;
+    mapping(address => uint8) internal reentryLevel;
     /// @notice Per Single-Leg level: every position before this one has enough (qualified) members after it.
     mapping(uint8 => uint64) public lineCursor;
 
@@ -200,9 +200,14 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
     /// Level 3 requires 1 direct, increasing by one per level through Level 15 requiring 13.
     mapping(address => mapping(uint8 => uint256)) private pendingNonWorkingByDirects;
 
+    // ---- Appended in the fresh-direct re-entry upgrade (uses 1 gap slot). ----
+    /// @notice Personal-direct count when the account's Single-Leg re-entry was created.
+    /// Existing directs continue to qualify the primary position, while only later directs qualify re-entry.
+    mapping(address => uint64) private reentryDirectBaseline;
+
     // Storage reserved for future implementations. New state must be appended here
     // and the gap reduced by the same number of slots.
-    uint256[15] private __gap;
+    uint256[14] private __gap;
 
     event ParticipantRegistered(address indexed account, address indexed sponsor, uint64 indexed memberId, uint64 joinedAt);
     event MatrixPlaced(address indexed account, address indexed parent, uint64 position);
@@ -269,25 +274,40 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
     function _authorizeUpgrade(address) internal override onlyOwner {}
 
     function register(address sponsor) external nonReentrant {
-        if (participants[msg.sender].id != 0) revert AlreadyRegistered(msg.sender);
-        if (sponsor == msg.sender) revert SelfSponsorship();
+        _register(msg.sender, sponsor);
+    }
+
+    /// @notice Registers `account` under the caller, with the caller paying and approving the ticket.
+    function registerFor(address account) external nonReentrant {
+        if (account == address(0)) revert ZeroAddress();
+        _register(account, msg.sender);
+    }
+
+    function _register(address account, address sponsor) private {
+        if (participants[account].id != 0) revert AlreadyRegistered(account);
+        if (sponsor == account) revert SelfSponsorship();
         if (participants[sponsor].id == 0) revert SponsorNotRegistered(sponsor);
         _receiveExact(msg.sender, ticketPrice);
 
         _initLine();
         uint64 newId = ++memberCount;
-        participants[msg.sender] = Participant(newId, 0, sponsor, uint64(block.timestamp));
-        starRank[msg.sender] = 1;
-        _syncClub(msg.sender);
-        singleLegEntries[msg.sender] = 1;
+        participants[account] = Participant(newId, 0, sponsor, uint64(block.timestamp));
+        starRank[account] = 1;
+        _syncClub(account);
+        singleLegEntries[account] = 1;
+        // A legacy re-entry has no baseline. Snapshot immediately before its first post-upgrade direct,
+        // so that direct is the first one counted by the re-entry position.
+        if (reentryDirectBaseline[sponsor] == 0) {
+            reentryDirectBaseline[sponsor] = participants[sponsor].directCount;
+        }
         participants[sponsor].directCount++;
-        memberById[newId] = msg.sender;
+        memberById[newId] = account;
         // Per-level counts first, so rank checks during team growth see this registration.
-        _recordLevelTeam(msg.sender);
+        _recordLevelTeam(account);
         _recordTeamGrowth(sponsor);
-        _recordDirect(msg.sender);
+        _recordDirect(account);
         _recordWeeklyDirect(sponsor);
-        primaryPosition[msg.sender] = _addToLine(msg.sender);
+        primaryPosition[account] = _addToLine(account);
         _processSingleLeg(sponsor);
 
         totalParticipated += ticketPrice;
@@ -297,11 +317,11 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
         _allocateWorking(sponsor);
         singleLegReserve += nonWorkingAllocation;
         nonWorkingReserve += nonWorkingTicketAllocation;
-        _enterNonWorking(msg.sender, 1);
+        _enterNonWorking(account, 1);
         superstarReserve += clubAllocation;
-        emit ParticipantRegistered(msg.sender, sponsor, newId, uint64(block.timestamp));
-        emit RankAdvanced(msg.sender, 0, 1);
-        emit ParticipationAllocated(msg.sender, workingAllocation, nonWorkingAllocation + nonWorkingTicketAllocation, clubAllocation);
+        emit ParticipantRegistered(account, sponsor, newId, uint64(block.timestamp));
+        emit RankAdvanced(account, 0, 1);
+        emit ParticipationAllocated(account, workingAllocation, nonWorkingAllocation + nonWorkingTicketAllocation, clubAllocation);
     }
 
     function claim() external nonReentrant {
@@ -369,8 +389,10 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
     }
 
     /// @notice An account's Single-Leg positions and levels, and the current line length.
-    function singleLegInfo(address account) external view returns (uint64 primary, uint8 primaryLevel, uint64 reentry, uint8 reentryLvl, uint64 line) {
-        return (_primaryOf(account), singleLegLevel[account], reentryPosition[account], reentryLevel[account], _lineLen());
+    function singleLegInfo(address account) external view returns (uint64 primary, uint8 primaryLevel, uint64 reentry, uint8 reentryLvl, uint64 line, uint64 freshDirects) {
+        uint64 baseline = reentryDirectBaseline[account];
+        if (baseline != 0) { unchecked { freshDirects = participants[account].directCount - baseline; } }
+        return (_primaryOf(account), singleLegLevel[account], reentryPosition[account], reentryLevel[account], _lineLen(), freshDirects);
     }
     function lineOwnerAt(uint64 position) public view returns (address) {
         address owner = lineOwner[position];
@@ -748,10 +770,17 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
         address account = lineOwnerAt(position);
         if (account == address(0)) return;
         bool primary = position == _primaryOf(account);
+        uint64 qualifyingDirects = participants[account].directCount;
+        if (!primary) {
+            // A zero baseline identifies a legacy re-entry waiting for its first post-upgrade direct.
+            uint64 baseline = reentryDirectBaseline[account];
+            if (baseline == 0) return;
+            unchecked { qualifyingDirects -= baseline; }
+        }
         uint8 level = (primary ? singleLegLevel[account] : reentryLevel[account]) + 1;
         while (
             level <= 10 && position < _cursor(level)
-                && participants[account].directCount >= _singleLegDirects(level)
+                && qualifyingDirects >= _singleLegDirects(level)
         ) {
             uint256 ownAmount = _singleLegIncome(level) * tokenUnit;
             if (level == 3) {
@@ -762,6 +791,7 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
                     singleLegReentryConsumed += reentryAmount;
                     singleLegReentries[account]++;
                     singleLegEntries[account]++;
+                    reentryDirectBaseline[account] = participants[account].directCount;
                     reentryPosition[account] = _addToLine(account);
                     emit SingleLegReentered(account, singleLegEntries[account], reentryAmount);
                 }

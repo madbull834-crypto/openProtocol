@@ -1105,6 +1105,8 @@ i.dev{background:linear-gradient(90deg,#1477d6,var(--blue))}
 .reentry-view .db-summary .primary .db-sum-icon{color:#43e83a}
 .reentry-view .sl-team-list li strong{color:#77dfc5;font-size:12px;white-space:nowrap}
 .reentry-progress{margin-top:4px}
+.sponsor-register{display:grid;gap:16px}.sponsor-register-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,.55fr);gap:14px;align-items:end}.sponsor-target-status{min-height:48px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--ink-3);display:flex;align-items:center;gap:7px;font-size:12px}.sponsor-target-status.ok{border-color:rgba(67,232,58,.3);color:#77dfc5;background:rgba(67,232,58,.04)}.sponsor-target-status.bad{border-color:rgba(255,99,99,.28);color:#ff9b9b}.sponsor-pay-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.sponsor-pay-summary span{padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.02)}.sponsor-pay-summary small{display:block;color:var(--ink-3);font-size:10px;margin-bottom:5px}.sponsor-pay-summary b{font-size:12px}.sponsor-register-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.sponsor-register-actions small{color:var(--ink-3);font-size:11px}.sponsor-register-success{margin:0;color:#77dfc5;font-size:12px;display:flex;align-items:center;gap:6px}.sponsor-register-success a{color:inherit;text-decoration:underline}
+@media(max-width:720px){.sponsor-register-grid,.sponsor-pay-summary{grid-template-columns:1fr}}
 /* Income Ledger tab */
 .ledger-filters{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:16px 0 14px}
 .ledger-filters button{padding:8px 14px;border:1px solid rgba(52,95,142,.45);border-radius:8px;background:#040b15;color:#9fb3c8;font-size:12px;font-weight:700;cursor:pointer}
@@ -2499,4 +2501,156 @@ footer.site-footer p{max-width:none;margin:0;padding:0;border:0}
   .sf-notice{padding:12px 14px}
   .sf-notice p{font-size:13px}
   .sf-bottom{flex-direction:column-reverse;gap:12px;text-align:center}
+}
+
+/* My Team on phones: keep filters compact and present each member as a
+   scannable two-column card instead of one tall field-per-row column. */
+@media(max-width:768px){
+  .my-team .my-team-tools{
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    gap:10px;
+    margin:12px 0 14px;
+  }
+  .my-team .my-team-levels{
+    display:flex;
+    flex-wrap:nowrap;
+    gap:6px;
+    width:100%;
+    padding-bottom:3px;
+    overflow-x:auto;
+    overscroll-behavior-inline:contain;
+    scrollbar-width:none;
+  }
+  .my-team .my-team-levels::-webkit-scrollbar{display:none}
+  .my-team .my-team-levels button{
+    flex:0 0 auto;
+    width:auto;
+    min-width:54px;
+    min-height:38px;
+    padding:7px 11px;
+  }
+  .my-team .my-team-tools input{
+    width:100%;
+    min-width:0;
+    min-height:44px;
+    margin:0;
+    padding:10px 12px;
+    font-size:16px;
+  }
+  .my-team .my-team-table tbody{gap:10px}
+  .my-team .my-team-table tr{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:12px 16px;
+    padding:14px;
+    align-items:start;
+  }
+  .my-team .my-team-table td,
+  .my-team .my-team-table td[data-label]{
+    grid-column:auto;
+    min-width:0;
+  }
+  .my-team .my-team-table td[data-label="Member"]{grid-column:1/-1}
+  .my-team .my-team-member{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    width:100%;
+  }
+  .my-team .my-team-member a{flex:none;white-space:nowrap}
+}
+
+@media(max-width:340px){
+  .my-team .my-team-table tr{gap:10px 12px;padding:12px}
+  .my-team .my-team-member{align-items:flex-start;flex-direction:column;gap:4px}
+}
+
+/* Single-Leg member queue on phones: one compact ledger row per position.
+   Identity and wallet stay on one readable line instead of narrow cards. */
+@media(max-width:768px){
+  .sl-team{padding:16px}
+  .sl-team-head{gap:8px;margin-bottom:16px}
+  .sl-team-head small{
+    font-size:12px;
+    font-weight:500;
+    letter-spacing:0;
+  }
+  .sl-team-head h4{margin-top:4px;font-size:22px;font-weight:500}
+  .sl-team-head>span{
+    width:100%;
+    padding:8px 12px;
+    border:1px solid rgba(56,200,248,.16);
+    border-radius:8px;
+    font-size:13px;
+    font-weight:500;
+  }
+  .sl-team .sl-team-list{
+    display:grid;
+    grid-template-columns:1fr!important;
+    gap:8px;
+  }
+  .sl-team .sl-team-list li{
+    display:grid;
+    grid-template-columns:36px minmax(0,1fr) auto;
+    grid-template-rows:auto auto;
+    align-items:center;
+    gap:2px 12px;
+    min-height:0;
+    padding:12px 14px;
+    border-radius:10px;
+  }
+  .sl-team .sl-team-depth{
+    grid-column:1;
+    grid-row:1/-1;
+    width:36px;
+    height:36px;
+    font-size:12px;
+    font-variant-numeric:tabular-nums;
+  }
+  .sl-team .sl-team-list li>span:nth-child(2){
+    grid-column:2;
+    grid-row:1/-1;
+  }
+  .sl-team .sl-team-list b{
+    overflow:hidden;
+    font-size:14px;
+    font-weight:500;
+    line-height:1.3;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+  }
+  .sl-team .sl-team-list small{
+    margin-top:2px;
+    font-size:12px;
+    line-height:1.3;
+  }
+  .sl-team .sl-team-list a{
+    grid-column:3;
+    grid-row:1/-1;
+    align-self:center;
+    justify-self:end;
+    margin:0;
+    font-size:12px;
+    white-space:nowrap;
+    overflow-wrap:normal;
+  }
+  .sl-team>.db-foot-note{margin-top:12px}
+}
+
+@media(max-width:380px){
+  .sl-team{padding:12px}
+  .sl-team .sl-team-list li{
+    grid-template-columns:32px minmax(0,1fr);
+    gap:4px 10px;
+    padding:12px;
+  }
+  .sl-team .sl-team-depth{width:32px;height:32px}
+  .sl-team .sl-team-list li>span:nth-child(2){grid-row:1}
+  .sl-team .sl-team-list a{
+    grid-column:2;
+    grid-row:2;
+    justify-self:start;
+    font-size:11px;
+  }
 }
