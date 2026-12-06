@@ -5,6 +5,10 @@ artifacts/
 cache/
 typechain-types/
 .env
+.env.*
+!.env.example
+!.env.mainnet.example
+!.env.production.example
 *.log
 *.tsbuildinfo
 frontend/vite.config.js

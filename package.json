@@ -6,7 +6,11 @@
   "scripts": {
     "build": "npm run build -w contracts && npm run build -w backend && npm run build -w frontend",
     "test": "npm run test -w contracts && npm run test -w backend && npm run test -w frontend",
-    "typecheck": "npm run typecheck -w backend && npm run typecheck -w frontend"
+    "typecheck": "npm run typecheck -w backend && npm run typecheck -w frontend",
+    "start:api": "npm run start -w backend",
+    "start:indexer": "npm run indexer:start -w backend",
+    "production:check": "node deploy/check-production-env.mjs",
+    "production:up": "docker compose --env-file .env.production -f deploy/docker-compose.production.yml up -d --build"
   },
   "engines": { "node": ">=20" }
 }

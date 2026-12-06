@@ -1,8 +1,9 @@
 import { Coins, Link2, ShieldAlert, ShieldCheck } from "lucide-react";
 import type { ReactNode } from "react";
+import { chainId } from "./config";
 
 const facts = [
-  { Icon: ShieldCheck, title: "Immutable core", detail: "Rules enforced by the contract" },
+  { Icon: ShieldCheck, title: "Verifiable core", detail: "Public rules · disclosed upgrades" },
   { Icon: Link2, title: "BNB Smart Chain", detail: "Every action settled on-chain" },
   { Icon: Coins, title: "USDT · BEP-20", detail: "One stablecoin for entry and rewards" },
 ];
@@ -28,7 +29,7 @@ export function SiteFooter({ note }: { note: ReactNode }) {
       </div>
       <div className="sf-bottom">
         <span>© {new Date().getFullYear()} Open Protocol</span>
-        <span className="sf-badge"><i aria-hidden="true"/> Testnet build</span>
+        <span className="sf-badge"><i aria-hidden="true"/> {chainId === 97 ? "Testnet build" : "BSC mainnet"}</span>
       </div>
     </div>
   </footer>;

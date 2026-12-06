@@ -8,6 +8,10 @@ import { subtask } from "hardhat/config";
 import { TASK_COMPILE_SOLIDITY_GET_SOLC_BUILD } from "hardhat/builtin-tasks/task-names";
 
 loadEnv({ path: path.resolve(__dirname, "../.env"), quiet: true });
+const networkFlag = process.argv.indexOf("--network");
+if (networkFlag !== -1 && process.argv[networkFlag + 1] === "bscMainnet") {
+  loadEnv({ path: path.resolve(__dirname, "../.env.mainnet"), override: true, quiet: true });
+}
 
 subtask(TASK_COMPILE_SOLIDITY_GET_SOLC_BUILD, async ({ solcVersion }, _hre, runSuper) => {
   if (solcVersion === "0.8.28") {
@@ -21,7 +25,9 @@ subtask(TASK_COMPILE_SOLIDITY_GET_SOLC_BUILD, async ({ solcVersion }, _hre, runS
   return runSuper();
 });
 
-const key = process.env.DEPLOYER_PRIVATE_KEY;
+const testnetKey = process.env.DEPLOYER_PRIVATE_KEY;
+// Explicitly permitted fallback for teams that intentionally reuse the testnet signer.
+const mainnetKey = process.env.MAINNET_DEPLOYER_PRIVATE_KEY || process.env.DEPLOYER_PRIVATE_KEY;
 
 const config: HardhatUserConfig = {
   solidity: {
@@ -33,13 +39,21 @@ const config: HardhatUserConfig = {
     bscTestnet: {
       url: process.env.BSC_TESTNET_RPC_URL ?? "https://data-seed-prebsc-1-s1.bnbchain.org:8545",
       chainId: 97,
-      accounts: key ? [key] : [],
+      accounts: testnetKey ? [testnetKey] : [],
       // BSC Testnet rejects priority fees under 0.1 gwei; ethers' estimate can fall below that.
       gasPrice: 1_000_000_000,
     },
+    bscMainnet: {
+      url: process.env.BSC_MAINNET_RPC_URL ?? "https://bsc-dataseed.bnbchain.org",
+      chainId: 56,
+      accounts: mainnetKey ? [mainnetKey] : [],
+    },
   },
   etherscan: {
-    apiKey: { bscTestnet: process.env.BSCSCAN_API_KEY ?? "" },
+    apiKey: {
+      bsc: process.env.BSCSCAN_API_KEY ?? "",
+      bscTestnet: process.env.BSCSCAN_API_KEY ?? "",
+    },
   },
   paths: { sources: "src", tests: "test" },
 };

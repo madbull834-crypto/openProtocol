@@ -1,7 +1,7 @@
 import { motion } from "framer-motion";
 import { Activity, ArrowRight, Award, Check, ChevronRight, Crown, ExternalLink, Eye, GitBranch, Layers, Lock, Network, RefreshCw, ShieldCheck, Trophy, UserPlus, Users, Wallet, WalletCards, Zap } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { explorerUrl, protocolAddress } from "./config";
+import { chainId, explorerUrl, protocolAddress } from "./config";
 import { incomeStreams } from "./income";
 import { formatToken } from "./utils/format";
 import { SiteFooter } from "./SiteFooter";
@@ -27,7 +27,7 @@ const split = [
 ];
 
 const pillars = [
-  { icon: Lock, title: "Rules that stay put", copy: "Allocations and reward logic live in public contract code, not in an admin dashboard." },
+  { icon: Lock, title: "Rules in public code", copy: "Allocations and reward logic are verifiable on-chain. Upgrades are controlled by the disclosed proxy owner." },
   { icon: Zap, title: "One transaction, fully settled", copy: "Your entry reaches every pool together. The whole transaction succeeds, or none of it does." },
   { icon: Eye, title: "Every number has a trail", copy: "Member activity, volume, and balances come directly from the chain and remain open to inspection." },
   { icon: WalletCards, title: "Your wallet stays yours", copy: "You approve every movement, and claimed rewards return directly to the wallet you control." },
@@ -41,10 +41,10 @@ const steps = [
 ];
 
 const faqs = [
-  ["What does it cost to join?", "One fixed registration of 30 USDT, paid once. On this testnet build you use free test USDT that has no monetary value."],
-  ["Who holds the funds?", "No one. The contract splits each registration into its pools in the same transaction. There is no admin wallet and no manual custody."],
+  ["What does it cost to join?", chainId === 97 ? "One fixed registration of 30 test USDT with no monetary value." : "One fixed registration of 30 USDT on BNB Smart Chain."],
+  ["Who holds the funds?", "The smart contract holds and accounts for pool reserves. Claims follow the published contract logic, while implementation upgrades are controlled by the disclosed proxy owner."],
   ["How are earnings paid?", `Rewards are credited on-chain under ${incomeStreams.length} income reason codes. Reserve-backed matrix income is settled up to your cap, and everything is claimed to your own wallet.`],
-  ["Is this ready for real money?", "No. This is a testnet validation build. The contracts need an independent audit before production use, and the protocol promises no returns."],
+  ["Does this guarantee returns?", "No. Smart-contract participation carries financial, token, implementation, governance and network risk. Verify the deployment and independent reviews before participating."],
 ] as const;
 
 const reveal = { initial: { opacity: 0, y: 18 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, margin: "-60px" }, transition: { duration: .5, ease: [.25, .1, .25, 1] } } as const;
@@ -65,14 +65,14 @@ export function Landing({ memberCount, total, ticket, onLaunch }: { memberCount?
     <section className="lp-hero">
       <div className="wrap-wide lp-hero-grid">
         <motion.div className="lp-hero-copy" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .6 }}>
-          <div className="environment-badge"><i/> Live on BNB Smart Chain testnet</div>
+          <div className="environment-badge"><i/> {chainId === 97 ? "BSC testnet · test tokens only" : "BNB Smart Chain mainnet"}</div>
           <h1>Join once. Track every reward on&#8209;chain</h1>
           <p className="lp-lede">A {price} USDT membership opens the network. The contract routes every allocation, records every reward, and leaves control of the funds with members.</p>
           <div className="lp-actions">
             <button className="pill" onClick={onLaunch}>Explore Open Protocol <ArrowRight size={16}/></button>
             <button className="home-ghost" onClick={() => jump("earnings")}>See how rewards work <ChevronRight size={15}/></button>
           </div>
-          <div className="hero-trust"><span><Check size={13}/> {price} USDT one-time entry</span><span><Check size={13}/> Non-custodial</span><span><Check size={13}/> Open-source contract</span></div>
+          <div className="hero-trust"><span><Check size={13}/> {price} USDT one-time entry</span><span><Check size={13}/> On-chain accounting</span><span><Check size={13}/> Open-source contract</span></div>
         </motion.div>
 
         <motion.div className="lp-ticket" initial={{ opacity: 0, scale: .96 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: .7, delay: .1 }}>

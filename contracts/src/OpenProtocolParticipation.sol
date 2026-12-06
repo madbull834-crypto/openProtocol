@@ -54,9 +54,9 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
     error InvalidLevel(uint8 level);
 
     IERC20 public paymentToken;
-    address public workingPool;
-    address public nonWorkingPool;
-    address public fiveStarClub;
+    address internal workingPool; // retired external destination; slot retained for upgrade-safe storage layout
+    address internal nonWorkingPool; // retired external destination; slot retained for upgrade-safe storage layout
+    address internal fiveStarClub; // retired external destination; slot retained for upgrade-safe storage layout
     address public developmentFund;
     uint256 public ticketPrice;
     uint256 public tokenUnit;
@@ -226,6 +226,7 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
     /// @notice `member` entered `level` of a matrix; `host` is the upline whose position it filled (0: none, stays in reserve).
     event LevelEntered(address indexed member, address indexed host, bool indexed working, uint8 level);
     event ClubRoyaltyDistributed(uint8 indexed rank, uint256 amount, uint64 members);
+    event ClubRoyaltyCarriedForward(uint8 indexed rank, uint256 indexed fromWeek, uint256 indexed toWeek, uint256 amount);
     event ClubMembershipChanged(address indexed account, uint8 previousClub, uint8 newClub);
 
     /// @custom:oz-upgrades-unsafe-allow constructor
@@ -235,14 +236,10 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
 
     function initialize(
         IERC20Metadata token_,
-        address workingPool_,
-        address nonWorkingPool_,
-        address fiveStarClub_,
         address developmentFund_,
         address genesisParticipant_
     ) public initializer {
-        if (address(token_) == address(0) || workingPool_ == address(0) || nonWorkingPool_ == address(0)
-            || fiveStarClub_ == address(0) || developmentFund_ == address(0) || genesisParticipant_ == address(0)) {
+        if (address(token_) == address(0) || developmentFund_ == address(0) || genesisParticipant_ == address(0)) {
             revert ZeroAddress();
         }
         __Ownable_init(msg.sender);
@@ -252,9 +249,6 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
         uint256 unit = 10 ** decimals;
         paymentToken = IERC20(address(token_));
         tokenUnit = unit;
-        workingPool = workingPool_;
-        nonWorkingPool = nonWorkingPool_;
-        fiveStarClub = fiveStarClub_;
         developmentFund = developmentFund_;
         workingAllocation = 15 * unit;
         nonWorkingAllocation = 9 * unit;
@@ -880,10 +874,11 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
             | (600 << 80) | (1_000 << 96) | (1_500 << 112) | (2_500 << 128) | (3_700 << 144));
     }
 
-    /// @dev Total directs for a Single-Leg level: the table's per-level directs (1,1,1,2,3,3,3,3,4,4) added up.
+    /// @dev Cumulative personal-direct requirements for each Single-Leg level.
+    /// A re-entry uses this same table against only the directs added after its baseline snapshot.
     function _singleLegDirects(uint8 level) private pure returns (uint64) {
-        uint80 table = 1 | (2 << 8) | (3 << 16) | (5 << 24) | (8 << 32)
-            | (11 << 40) | (14 << 48) | (17 << 56) | (21 << 64) | (25 << 72);
+        uint80 table = 1 | (2 << 8) | (3 << 16) | (6 << 24) | (10 << 32)
+            | (14 << 40) | (19 << 48) | (25 << 56) | (30 << 64) | (35 << 72);
         unchecked { return uint8(table >> (8 * (uint256(level) - 1))); }
     }
 
@@ -924,23 +919,29 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
     }
     /// @dev Shares a completed week's funds using club membership at close time.
     function _closeClubWeek(uint256 week) private {
-        uint256 toVault;
+        uint256 carryWeek = _currentWeek();
         for (uint8 club = 1; club <= STAR_CLUBS; ++club) {
             uint256 amount = weeklyClubRoyalty[week][club];
             delete weeklyClubRoyalty[week][club];
-            weeklyClubLiability -= amount;
             uint64 members = club == STAR_CLUBS ? fiveStarCount : clubMemberCount[club];
+            if (members == 0) {
+                if (amount != 0) {
+                    // A week may be closed late, after one or more later weeks were already finalized.
+                    // Carry into the currently open week so the funds cannot be stranded in a closed week.
+                    weeklyClubRoyalty[carryWeek][club] += amount;
+                    emit ClubRoyaltyCarriedForward(club, week, carryWeek, amount);
+                }
+                continue;
+            }
+            weeklyClubLiability -= amount;
             emit ClubRoyaltyDistributed(club, amount, members);
             if (club == STAR_CLUBS) {
-                _distributeFiveStarOrVault(amount);
-            } else if (members == 0) {
-                toVault += amount;
+                _distributeFiveStar(amount);
             } else {
                 clubLiability += amount;
                 accClubRewardPerMember[club] += amount * ACC / members;
             }
         }
-        if (toVault > 0) paymentToken.safeTransfer(fiveStarClub, toVault);
     }
     /// @dev Moves an account into the 1–4 Star club matching its rank, settling any royalty earned in its previous club.
     function _syncClub(address account) private {
@@ -983,13 +984,10 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
         heldRoyaltyLiability -= amount;
         _credit(account, amount, keccak256("STAR_CLUB_ROYALTY"));
     }
-    function _distributeFiveStarOrVault(uint256 amount) private {
+    function _distributeFiveStar(uint256 amount) private {
         if (amount == 0) return;
-        if (fiveStarCount == 0) paymentToken.safeTransfer(fiveStarClub, amount);
-        else {
-            fiveStarLiability += amount;
-            accFiveStarRewardPerMember += amount * ACC / totalFiveStarWeight;
-        }
+        fiveStarLiability += amount;
+        accFiveStarRewardPerMember += amount * ACC / totalFiveStarWeight;
     }
     function _credit(address account, uint256 amount, bytes32 reason) private {
         if (amount == 0) return;

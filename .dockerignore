@@ -1,0 +1,13 @@
+.git
+.env
+.env.*
+!.env.example
+!.env.mainnet.example
+!.env.production.example
+node_modules
+**/node_modules
+**/dist
+contracts/artifacts
+contracts/cache
+coverage
+*.log

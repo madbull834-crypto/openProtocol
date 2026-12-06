@@ -4,18 +4,18 @@ import { anyValue } from "@nomicfoundation/hardhat-chai-matchers/withArgs";
 
 describe("OpenProtocolParticipation", function () {
   async function fixture() {
-    const [genesis, alice, bob, carol, dave, working, nonWorking, club, development] = await ethers.getSigners();
+    const [genesis, alice, bob, carol, dave, development] = await ethers.getSigners();
     const token = await ethers.deployContract("MockUSDT");
     const factory = await ethers.getContractFactory("OpenProtocolParticipation");
     const protocol = await upgrades.deployProxy(factory, [
-      await token.getAddress(), working.address, nonWorking.address, club.address, development.address, genesis.address,
+      await token.getAddress(), development.address, genesis.address,
     ], { initializer: "initialize", kind: "uups" });
     const ticket = 30_000_000n;
     for (const member of [alice, bob, carol, dave]) {
       await token.mint(member.address, ticket);
       await token.connect(member).approve(await protocol.getAddress(), ticket);
     }
-    return { genesis, alice, bob, carol, dave, working, nonWorking, club, development, token, protocol, ticket };
+    return { genesis, alice, bob, carol, dave, development, token, protocol, ticket };
   }
 
   async function addMembers(protocol: any, token: any, sponsor: string, count: number) {
@@ -183,12 +183,12 @@ describe("OpenProtocolParticipation", function () {
     expect(await protocol.singleLegQuote(3)).to.deep.equal([
       35n, 3n, 35_000_000n, 9_000_000n, 3_000_000n, 3_000_000n,
     ]);
-    // Directs add up level by level: 1, 2, 3, 5, 8, 11, 14, 17, 21, 25.
+    // Main positions use lifetime directs; re-entry positions use the same cumulative table with fresh directs only.
     const totals = [];
     for (let level = 1; level <= 10; level++) totals.push((await protocol.singleLegQuote(level)).directs);
-    expect(totals).to.deep.equal([1n, 2n, 3n, 5n, 8n, 11n, 14n, 17n, 21n, 25n]);
+    expect(totals).to.deep.equal([1n, 2n, 3n, 6n, 10n, 14n, 19n, 25n, 30n, 35n]);
     expect(await protocol.singleLegQuote(10)).to.deep.equal([
-      3_700n, 25n, 15_000_000_000n, 0n, 2_500_000_000n, 2_500_000_000n,
+      3_700n, 35n, 15_000_000_000n, 0n, 2_500_000_000n, 2_500_000_000n,
     ]);
   });
 
@@ -200,7 +200,7 @@ describe("OpenProtocolParticipation", function () {
     expect(quote1.directs).to.equal(1);
     expect(quote2.directs).to.equal(2);
     expect(quote3.directs).to.equal(3);
-    expect((await protocol.singleLegQuote(4)).directs).to.equal(5);
+    expect((await protocol.singleLegQuote(4)).directs).to.equal(6);
   });
 
   it("unlocks Working Level 3 at the second Level 2 entry and pays later entries", async function () {
@@ -292,7 +292,7 @@ describe("OpenProtocolParticipation", function () {
   });
 
   it("withdraws rewards using the 80/15/5 split", async function () {
-    const { genesis, alice, bob, carol, club, development, protocol, token } = await fixture();
+    const { genesis, alice, bob, carol, development, protocol, token } = await fixture();
     await protocol.connect(alice).register(genesis.address);
     await protocol.connect(bob).register(genesis.address);
     await protocol.connect(carol).register(genesis.address);
@@ -309,11 +309,12 @@ describe("OpenProtocolParticipation", function () {
     const week = BigInt(Math.floor((await ethers.provider.getBlock("latest"))!.timestamp / (7 * 24 * 60 * 60)));
     expect(await protocol.weeklyClubLiability()).to.equal(4_200_000n);
     for (let rank = 1; rank <= 5; rank++) expect(await protocol.weeklyClubRoyalty(week, rank)).to.equal(840_000n);
-    expect(await token.balanceOf(club.address)).to.equal(0n);
     await closeCurrentWeek(protocol);
-    expect(await protocol.weeklyClubLiability()).to.equal(0n);
+    // Only the populated 1 Star club distributes. Empty clubs carry into the open week.
+    expect(await protocol.weeklyClubLiability()).to.equal(3_360_000n);
     expect(await protocol.clubLiability()).to.equal(840_000n);
-    expect(await token.balanceOf(club.address)).to.equal(3_360_000n);
+    expect(await protocol.weeklyClubRoyalty(week + 1n, 1)).to.equal(0n);
+    for (let rank = 2; rank <= 5; rank++) expect(await protocol.weeklyClubRoyalty(week + 1n, rank)).to.equal(840_000n);
     const liabilities = (await protocol.totalGrossRewards()) - (await protocol.totalClaimedGross())
       + await protocol.workingReserve() + await protocol.singleLegReserve() + await protocol.nonWorkingReserve()
       + await protocol.superstarReserve() + await protocol.fiveStarLiability() + await protocol.clubLiability()
@@ -568,11 +569,11 @@ describe("OpenProtocolParticipation", function () {
   });
 
   it("rejects fee-on-transfer tokens without partial state", async function () {
-    const [genesis, alice, working, nonWorking, club, development] = await ethers.getSigners();
+    const [genesis, alice, development] = await ethers.getSigners();
     const token = await ethers.deployContract("MockFeeToken");
     const factory = await ethers.getContractFactory("OpenProtocolParticipation");
     const protocol = await upgrades.deployProxy(factory, [
-      await token.getAddress(), working.address, nonWorking.address, club.address, development.address, genesis.address,
+      await token.getAddress(), development.address, genesis.address,
     ], { initializer: "initialize", kind: "uups" });
     await token.mint(alice.address, 30_000_000n);
     await token.connect(alice).approve(await protocol.getAddress(), 30_000_000n);

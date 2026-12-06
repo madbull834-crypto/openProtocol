@@ -11,11 +11,21 @@ function required(name: string): string {
   return value;
 }
 
+function positiveInteger(name: string, fallback?: string): bigint {
+  const raw = process.env[name] ?? fallback;
+  if (!raw || !/^\d+$/.test(raw) || BigInt(raw) < 0n) throw new Error(`${name} must be a non-negative integer`);
+  return BigInt(raw);
+}
+
+const chainId = Number(required("INDEXER_CHAIN_ID"));
+if (chainId !== 56 && chainId !== 97) throw new Error("INDEXER_CHAIN_ID must be 56 (BSC mainnet) or 97 (BSC testnet)");
+
 export const config = {
+  chainId,
   rpcUrl: required("INDEXER_RPC_URL"),
   protocol: getAddress(required("INDEXER_PROTOCOL_ADDRESS")) as Address,
-  startBlock: BigInt(process.env.INDEXER_START_BLOCK ?? "0"),
-  confirmations: BigInt(process.env.INDEXER_CONFIRMATIONS ?? "12"),
-  batchSize: BigInt(process.env.INDEXER_BATCH_SIZE ?? "1500"),
+  startBlock: positiveInteger("INDEXER_START_BLOCK"),
+  confirmations: positiveInteger("INDEXER_CONFIRMATIONS", "12"),
+  batchSize: positiveInteger("INDEXER_BATCH_SIZE", "1500"),
   port: Number(process.env.PORT ?? 4000),
 };

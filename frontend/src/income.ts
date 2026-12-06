@@ -108,7 +108,7 @@ export function usePoolSources(address: Address | undefined, pool: number | unde
 }
 
 export type ClubFund = { rank: number; funded: string; received: string; distributions: number; toVault: string };
-/** Weekly royalty each star club has received (from its ClubRoyaltyDistributed events) and what went to the vault. */
+/** Weekly royalty each star club received, plus historical pre-carry-forward vault totals. */
 export function useClubFunds() {
   return useQuery({
     queryKey: ["club-funds"],

@@ -8,7 +8,16 @@ const prisma = new PrismaClient();
 await app.register(cors, { origin: true, methods: ["GET"] });
 
 app.get("/health", async () => ({ ok: true }));
-/** Weekly royalty received by each star club, and what went to the vault when empty at close. */
+app.get("/ready", async (_request, reply) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    const checkpoint = await prisma.blockCheckpoint.findFirst({ orderBy: { blockNumber: "desc" } });
+    return { ok: true, chainId: process.env.INDEXER_CHAIN_ID, indexedThrough: checkpoint?.blockNumber.toString() ?? null };
+  } catch {
+    return reply.code(503).send({ ok: false });
+  }
+});
+/** Weekly royalty received by each star club, including historical pre-carry-forward vault totals. */
 app.get("/api/clubs", async () => {
   const [received, toVault, funding, checkpoint] = await Promise.all([
     prisma.clubRoyalty.groupBy({ by: ["rank"], where: { members: { gt: 0 } }, _sum: { amount: true }, _count: true }),

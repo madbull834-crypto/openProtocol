@@ -8,7 +8,7 @@ import { useAccount, useBalance, usePublicClient, useReadContract, useReadContra
 import { chainId as requiredChainId, deploymentError, explorerUrl, genesisSponsor, protocolAddress, testTokenAddress, walletConnectEnabled } from "./config";
 import { erc20Abi, mockUsdtAbi, protocolAbi } from "./contracts/abi";
 import { useUi } from "./store/ui";
-import { formatToken, memberCode, shortAddress } from "./utils/format";
+import { formatToken, memberCode, shortAddress, tokenUnit } from "./utils/format";
 import { incomeName, incomeStreams, useClubFunds, useIncomeHistory, useLedger, usePoolSources, type CreditSource, type LedgerFilter } from "./income";
 import { useOnchainDirects, useOnchainIncome, useOnchainTeam, useProtocolRules, useSingleLegLine, type ProtocolRules, type RankRule } from "./onchain";
 import { Landing } from "./Landing";
@@ -127,15 +127,15 @@ function GetTestUsdtButton() {
 }
 
 const faqs = [
-  ["What does it cost to join?", "One fixed registration of 30 USDT, paid once. On this testnet build you use free test USDT that has no monetary value."],
-  ["Who holds the funds?", "No one. The smart contract splits each registration into its pools in the same transaction. There is no admin wallet and no manual custody."],
+  ["What does it cost to join?", requiredChainId === 97 ? "One fixed registration of 30 test USDT with no monetary value." : "One fixed registration of 30 USDT on BNB Smart Chain."],
+  ["Who holds the funds?", "The smart contract holds and accounts for pool reserves. The disclosed UUPS proxy owner can authorize implementation upgrades."],
   ["Why do I need a sponsor?", "Every member joins under an existing member, and the link is recorded on-chain permanently. If you were not invited, the verified testnet sponsor is filled in for you."],
   ["What do I need to get started?", "A BSC-compatible wallet such as MetaMask, Trust Wallet or SafePal, and a little test BNB for gas. Test USDT can be minted in one click during registration."],
-  ["Is this ready for real money?", "No. This is a testnet validation build. The contracts need an independent audit before production use, and the protocol promises no returns."],
+  ["Does this guarantee returns?", "No. Participation carries financial, token, contract, governance and network risk. Verify the deployment and independent reviews first."],
 ] as const;
 
 const features = [
-  { icon: Lock, title: "Rules that stay put", copy: "Allocations and reward logic live in public contract code, not in an admin dashboard." },
+  { icon: Lock, title: "Rules in public code", copy: "Allocations and reward logic are verifiable on-chain. Upgrades are controlled by the disclosed proxy owner." },
   { icon: Zap, title: "One transaction, fully settled", copy: "Your entry reaches every pool together. The whole transaction succeeds, or none of it does." },
   { icon: Eye, title: "Every number has a trail", copy: "Member activity, volume, and balances come from the chain and remain open to inspection." },
   { icon: WalletCards, title: "Your wallet stays yours", copy: "You approve every movement, and claimed rewards return directly to the wallet you control." },
@@ -321,9 +321,9 @@ function Participate({ address, currentChain, token, ticket, registered, refresh
       : /SponsorNotRegistered/i.test(register.error.message)
         ? "The selected sponsor is not registered. Use the verified testnet sponsor shown above."
         : /insufficient.*balance|exceeds balance/i.test(register.error.message)
-          ? `Your wallet needs at least ${formatToken(ticket ?? 30_000_000n)} USDT before it can register.`
+          ? `Your wallet needs at least ${formatToken(ticket ?? 30n * tokenUnit)} USDT before it can register.`
           : /allowance|approval/i.test(register.error.message)
-            ? `The USDT approval is missing or expired. Approve ${formatToken(ticket ?? 30_000_000n)} USDT again.`
+            ? `The USDT approval is missing or expired. Approve ${formatToken(ticket ?? 30n * tokenUnit)} USDT again.`
             : /user rejected|user denied/i.test(register.error.message)
               ? "Registration was cancelled in your wallet."
               : /current chain.*does not match|chain mismatch/i.test(register.error.message)
@@ -1410,8 +1410,8 @@ function useLevelQuotes(kind: "working" | "nonworking") {
   return Array.from({ length: 15 }, (_, index): WorkingQuote => {
     const level = index + 1;
     const team = BigInt(level * 2);
-    const idAmount = base * (level <= 2 ? 1n : 2n ** BigInt(level - 2)) * 1_000_000n;
-    const nextId = level === 15 ? 0n : base * (level + 1 <= 2 ? 1n : 2n ** BigInt(level - 1)) * 1_000_000n;
+    const idAmount = base * (level <= 2 ? 1n : 2n ** BigInt(level - 2)) * tokenUnit;
+    const nextId = level === 15 ? 0n : base * (level + 1 <= 2 ? 1n : 2n ** BigInt(level - 1)) * tokenUnit;
     const turnover = team * idAmount;
     return [team, idAmount, turnover, nextId, turnover - nextId];
   });
@@ -1788,13 +1788,13 @@ function Mechanics() { return <motion.div {...fade}>
     <section className="band gray">
       <div className="wrap-wide bento three">{[
         ["A single $30 ticket.", "The source document defines one USDT ticket, settled on BNB Smart Chain."],
-        ["Allocation to the dollar.", "$15 to the Working Matrix, $9 to Single-Leg, and $1 to the Weekly Superstar fund. Enforced on every ticket."],
+        ["Allocation to the dollar.", "$15 Working, $9 Single-Leg, $5 Non-Working, and $1 Weekly Superstar. Enforced on every ticket."],
         ["Sponsorship, written once.", "A wallet registers once, against an existing sponsor. The record never changes."],
-        ["No one holds the keys.", "The implemented core has no owner, no upgrade path, no pause switch and no rescue authority."],
-        ["A reward engine for testnet.", "Matrix income, uplines, levels, ranks, re-entry, weekly rewards and claims run on documented prototype assumptions."],
+        ["Disclosed upgrade authority.", "The UUPS proxy owner can install compatible implementations. Production governance must use a reviewed multisig and timelock."],
+        ["A documented reward engine.", "Matrix income, uplines, levels, ranks, re-entry, weekly rewards and claims run under the published requirements."],
         ["Verification for anyone.", "Events, balances, recipients and accounting totals stay queryable by anyone, at any time."],
       ].map(([t, b], i) => <div className="tile" key={t}><small className="label">{String(i + 1).padStart(2, "0")}</small><h3>{t}</h3><p>{b}</p></div>)}</div>
-      <div className="wrap-wide"><div className="tile tile-dark notice-tile"><h3>For testnet validation only.</h3><p>This build guarantees no returns and is not ready for mainnet. Unresolved financial rules need written clarification, followed by independent security and legal review.</p></div></div>
+      <div className="wrap-wide"><div className="tile tile-dark notice-tile"><h3>{requiredChainId === 97 ? "For testnet validation only." : "Mainnet does not remove risk."}</h3><p>{requiredChainId === 97 ? "This build guarantees no returns and is not ready for mainnet without written rules approval, independent security audit and legal review." : "Participation guarantees no returns. Verify the proxy, implementation, owner, treasury addresses, audit evidence and legal disclosures before using real funds."}</p></div></div>
     </section>
   </motion.div>;
 }

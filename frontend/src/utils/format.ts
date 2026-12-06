@@ -2,7 +2,13 @@ export function shortAddress(value?: string) {
   return value ? `${value.slice(0, 6)}…${value.slice(-4)}` : "—";
 }
 
-export function formatToken(value?: bigint, decimals = 6) {
+export const tokenDecimals = Number(import.meta.env.VITE_TOKEN_DECIMALS ?? 6);
+if (!Number.isInteger(tokenDecimals) || tokenDecimals < 0 || tokenDecimals > 36) {
+  throw new Error("VITE_TOKEN_DECIMALS must be an integer from 0 to 36");
+}
+export const tokenUnit = 10n ** BigInt(tokenDecimals);
+
+export function formatToken(value?: bigint, decimals = tokenDecimals) {
   if (value === undefined) return "—";
   const base = 10n ** BigInt(decimals);
   const whole = value / base;

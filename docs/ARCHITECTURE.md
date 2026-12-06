@@ -3,11 +3,12 @@
 ```text
 Wallet (BSC) ── approve/register ──> OpenProtocolParticipation
                                       ├── 15 USDT → working ledger/reserve
-                                      ├──  9 USDT → matrix ledger/reserve
+                                      ├──  9 USDT → single-leg ledger/reserve
+                                      ├──  5 USDT → non-working ledger/reserve
                                       └──  1 USDT → five-star accumulator
                                              │
 Participant ── claim ────────────────────────┼── 80% → participant
-                                             ├── 15% → star clubs, 3% each for 1–5 Star (empty club → vault)
+                                             ├── 15% → star clubs, 3% each for 1–5 Star (empty club → next open week)
                                              └──  5% → development fund
                                                 │
 Contract events ── read-only indexer ──> PostgreSQL ──> analytics API ──> Web app
@@ -17,12 +18,12 @@ The contract is the authority for registration and token movement. The backend i
 
 ## Trust model
 
-- No proxy and no upgrade authority.
-- No owner/admin role.
-- Token and recipient vaults are constructor immutables.
-- A deployment is correct only if the constructor arguments are independently verified before use.
-- A mistaken recipient cannot be repaired; a new deployment and user migration would be required. This is the cost of the PDF's no-admin requirement.
+- The protocol uses an ERC-1967 UUPS proxy; the proxy owner can install new implementation code.
+- Production ownership must be transferred immediately to a reviewed multisig/timelock. A personal deployer key is not acceptable.
+- The token and development-fund addresses are fixed during proxy initialization and have no ordinary setter. Working, Non-Working and club funds remain in internal contract reserves; there are no external pool addresses.
+- A deployment is correct only if the implementation, proxy, initializer arguments and final owner are independently verified before use.
+- PostgreSQL and the API are disposable read models. They cannot authorize or alter on-chain transfers.
 
-## Production modularization after clarification
+## Future modularization
 
-The testnet prototype keeps the reward engine together for end-to-end validation. A production design should split independently audited immutable modules such as `WorkingPool`, `NonWorkingPool`, `MatrixPlacement`, `RoyaltyPool`, and `WithdrawalRouter`, each with a complete conservation invariant and bounded execution.
+The current implementation keeps the reward engine together. A future major version should consider independently audited modules such as `WorkingPool`, `NonWorkingPool`, `MatrixPlacement`, `RoyaltyPool`, and `WithdrawalRouter`, each with a complete conservation invariant and bounded execution.

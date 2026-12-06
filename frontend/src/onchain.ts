@@ -4,6 +4,7 @@ import { usePublicClient, useReadContracts } from "wagmi";
 import { chainId, protocolAddress } from "./config";
 import { protocolAbi } from "./contracts/abi";
 import { incomeStreams, type IncomeHistory, type SingleLegTeamMember } from "./income";
+import { tokenUnit } from "./utils/format";
 
 /** Default depth for team lists (Single-Leg counts 10 levels); the Working matrix reads 15. */
 const MAX_TEAM_DEPTH = 10;
@@ -219,14 +220,14 @@ const FALLBACK: ProtocolRules = {
   upgradeDirect: 2,
   superstarMinDirects: 5,
   clubClaimDirects: [0, 0, 4, 8, 12, 16],
-  ticketPrice: 30_000_000n,
-  workingAllocation: 15_000_000n,
+  ticketPrice: 30n * tokenUnit,
+  workingAllocation: 15n * tokenUnit,
   uplineBps: [1_000n, 400n, 200n, 50n, 50n, 50n, 50n, 50n, 50n],
   ranks: {
-    1: { directs: 0, qualifiedLevel: 0, qualifiedCount: 0, cap: 60_000_000n, capMultiple: 2 },
-    2: { directs: 4, qualifiedLevel: 0, qualifiedCount: 0, cap: 150_000_000n, capMultiple: 5 },
-    3: { directs: 0, qualifiedLevel: 2, qualifiedCount: 16, cap: 300_000_000n, capMultiple: 10 },
-    4: { directs: 0, qualifiedLevel: 3, qualifiedCount: 64, cap: 1_500_000_000n, capMultiple: 50 },
+    1: { directs: 0, qualifiedLevel: 0, qualifiedCount: 0, cap: 60n * tokenUnit, capMultiple: 2 },
+    2: { directs: 4, qualifiedLevel: 0, qualifiedCount: 0, cap: 150n * tokenUnit, capMultiple: 5 },
+    3: { directs: 0, qualifiedLevel: 2, qualifiedCount: 16, cap: 300n * tokenUnit, capMultiple: 10 },
+    4: { directs: 0, qualifiedLevel: 3, qualifiedCount: 64, cap: 1_500n * tokenUnit, capMultiple: 50 },
     5: { directs: 0, qualifiedLevel: 4, qualifiedCount: 300, cap: 2n ** 256n - 1n, capMultiple: null },
   },
 };

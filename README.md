@@ -1,18 +1,18 @@
 # Open Protocol
 
-Testnet-validation implementation derived from the supplied 27-page Community Funding Protocol PDF. The repository implements only rules that reconcile unambiguously. Read [REQUIREMENTS.md](./REQUIREMENTS.md) and [OPEN_QUESTIONS.md](./OPEN_QUESTIONS.md) before deployment.
+Upgradeable BNB Smart Chain implementation derived from the supplied Community Funding Protocol specification. Read [REQUIREMENTS.md](./REQUIREMENTS.md), [OPEN_QUESTIONS.md](./OPEN_QUESTIONS.md), and [docs/PRODUCTION.md](./docs/PRODUCTION.md) before any public deployment.
 
 ## What is implemented
 
 - UUPS-upgradeable Solidity participation contract for BSC/BEP-20 USDT, with owner-restricted implementation upgrades.
-- Exact $25 accounting: $15 Working Matrix, $9 Single-Leg reserve, $1 Weekly Superstar fund.
+- Exact $30 accounting: $15 Working Matrix, $9 Single-Leg reserve, $5 Non-Working reserve, $1 Weekly Superstar fund.
 - Sponsor graph, breadth-first binary matrix, direct/upline rewards, automatic levels and re-entry, ranks, weekly competition, and claims.
 - Withdrawal settlement at 80% user / 15% weekly star-club royalty (3% accumulated for each of the 1–5 Star clubs) / 5% development.
 - Premium React wallet UI with BSC validation, exact approval, registration, on-chain dashboard reads, referral links, and explorer receipts.
 - Read-only Fastify/Prisma event indexer with finality lag, idempotent logs, checkpoints, replay, and reorg rewind.
 - Contract, frontend utility, and indexer-boundary tests.
 
-Ambiguous features use the explicit testnet assumptions in REQUIREMENTS.md and are not approved production economics.
+Mainnet tooling is deliberately gated by written rules approval, an independent audit-report hash, legal approval reference, reviewed custody contracts, and an explicit deployment confirmation. Adding values to those gates is an operational attestation, not a substitute for the underlying reviews.
 
 ## Requirements
 
@@ -67,6 +67,8 @@ The command mints 1,000,000 test USDT to the deployer and prints the `USDT_ADDRE
 
 Future implementations are deployed with `PROTOCOL_PROXY_ADDRESS=<proxy> npm run upgrade:testnet -w contracts`. The command preserves the proxy address and state, validates storage compatibility, and requires the current proxy owner to sign the upgrade.
 
+For BSC mainnet preparation and production hosting, follow [docs/PRODUCTION.md](./docs/PRODUCTION.md). Do not reuse the testnet `.env`, deployer key, mock token, proxy address, database, or indexer checkpoint.
+
 The deployment script does not deploy placeholder pool vaults. Externally owned accounts should not be used as production pool destinations.
 
 ## Current BSC Testnet deployment
@@ -115,12 +117,11 @@ The contract uses an ERC-1967 UUPS proxy. Only the owner can authorize a compati
 
 ## Production operations
 
-- Build all packages with `npm run build`.
-- Serve `frontend/dist` with the sample `deploy/nginx.conf` and proxy `/api` to Fastify.
-- Use Certbot or your managed load balancer for TLS; replace the sample domain first.
-- Run the indexer and API as separate supervised services with restricted database credentials.
-- Back up PostgreSQL and retain RPC/provider monitoring. The on-chain contract remains authoritative.
-- Rollback frontend/backend by redeploying the previous build and database-compatible service version. Immutable contracts cannot be rolled back; a new audited deployment and explicit migration are required.
+- Validate runtime configuration with `npm run production:check`.
+- `deploy/docker-compose.production.yml` runs PostgreSQL, migrations, one indexer, the API, and the static frontend.
+- Terminate TLS at a managed load balancer or host Nginx and proxy it to `127.0.0.1:8080`.
+- Back up PostgreSQL and monitor `/ready`, the indexed checkpoint, RPC health and disk usage.
+- Roll back frontend/backend with a previous image. Contract upgrades require a separately audited implementation and multisig transaction.
 
 ## Source document caveat
 

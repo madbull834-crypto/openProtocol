@@ -8,12 +8,16 @@
     "coverage": "hardhat coverage",
     "deploy:mock-usdt:testnet": "hardhat run scripts/deploy-mock-usdt.ts --network bscTestnet",
     "deploy:testnet": "hardhat run scripts/deploy.ts --network bscTestnet",
+    "deploy:mainnet": "hardhat run scripts/deploy.ts --network bscMainnet",
     "validate-upgrade:testnet": "hardhat run scripts/validate-upgrade.ts --network bscTestnet",
+    "validate-upgrade:mainnet": "hardhat run scripts/validate-upgrade.ts --network bscMainnet",
     "audit-ranks:testnet": "hardhat run scripts/audit-ranks.ts --network bscTestnet",
     "migrate-ranks:testnet": "hardhat run scripts/migrate-ranks.ts --network bscTestnet",
     "migrate-nonworking-locks:testnet": "hardhat run scripts/migrate-nonworking-locks.ts --network bscTestnet",
     "upgrade:testnet": "hardhat run scripts/upgrade.ts --network bscTestnet",
-    "verify-upgrade:testnet": "hardhat run scripts/verify-upgrade.ts --network bscTestnet"
+    "prepare-upgrade:mainnet": "hardhat run scripts/prepare-upgrade.ts --network bscMainnet",
+    "verify-upgrade:testnet": "hardhat run scripts/verify-upgrade.ts --network bscTestnet",
+    "verify-upgrade:mainnet": "hardhat run scripts/verify-upgrade.ts --network bscMainnet"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-toolbox": "^6.1.0",
