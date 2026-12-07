@@ -217,7 +217,7 @@ function Overview({ memberCount, total, ticket, registered, onParticipate, onDas
       </div>
     </section>
 
-    <section className="overview-disclaimer"><div className="wrap-wide"><ShieldCheck size={18}/><p><b>Testnet validation build.</b> Test USDT has no monetary value. The protocol promises no returns and requires an independent audit before production use.</p>{protocolAddress && <a href={`${explorerUrl}/address/${protocolAddress}`} target="_blank" rel="noreferrer">View contract <ExternalLink size={12}/></a>}</div></section>
+    <section className="overview-disclaimer"><div className="wrap-wide"><ShieldCheck size={18}/><p>{requiredChainId === 97 ? <><b>Testnet validation build.</b> Test USDT has no monetary value.</> : <><b>BNB Smart Chain mainnet.</b> Registration uses real USDT and requires wallet confirmation.</>} The protocol promises no returns and requires an independent audit before production use.</p>{protocolAddress && <a href={`${explorerUrl}/address/${protocolAddress}`} target="_blank" rel="noreferrer">View contract <ExternalLink size={12}/></a>}</div></section>
   </motion.div>;
 }
 
@@ -233,8 +233,8 @@ function Participate({ address, currentChain, token, ticket, registered, refresh
   const effectiveTicket = ticket ?? (requiredChainId === 97 ? 25_000_000n : undefined);
   const { data: allowance, refetch: refetchAllowance } = useReadContract({ address: paymentToken ?? zeroAddress, abi: erc20Abi, functionName: "allowance", args: [address ?? zeroAddress, protocolAddress ?? zeroAddress], chainId: requiredChainId, query: { enabled: Boolean(paymentToken && address && protocolAddress) } });
   const balanceToken = paymentToken;
-  const { data: balance, refetch: refetchBalance } = useReadContract({ address: balanceToken ?? zeroAddress, abi: erc20Abi, functionName: "balanceOf", args: [address ?? zeroAddress], chainId: 97, query: { enabled: Boolean(balanceToken && address), refetchInterval: 2_000, staleTime: 0 } });
-  const { data: gasBalance } = useBalance({ address, query: { enabled: Boolean(address) && currentChain === 97 } });
+  const { data: balance, refetch: refetchBalance } = useReadContract({ address: balanceToken ?? zeroAddress, abi: erc20Abi, functionName: "balanceOf", args: [address ?? zeroAddress], chainId: requiredChainId, query: { enabled: Boolean(balanceToken && address), refetchInterval: 2_000, staleTime: 0 } });
+  const { data: gasBalance } = useBalance({ address, chainId: requiredChainId, query: { enabled: Boolean(address) && currentChain === requiredChainId } });
   const sponsorAddressValid = isAddress(sponsor) && sponsor.toLowerCase() !== address?.toLowerCase();
   const sponsorRead = useReadContract({
     ...(protocolAddress ? { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId } : { address: zeroAddress, abi: protocolAbi, chainId: requiredChainId }),
@@ -243,10 +243,12 @@ function Participate({ address, currentChain, token, ticket, registered, refresh
     query: { enabled: configured && sponsorAddressValid, retry: 2 },
   });
   const mint = useWriteContract(); const approve = useWriteContract(); const register = useWriteContract();
-  const mintReceipt = useWaitForTransactionReceipt({ hash: mint.data });
-  const approveReceipt = useWaitForTransactionReceipt({ hash: approve.data });
-  const registerReceipt = useWaitForTransactionReceipt({ hash: register.data });
+  const mintReceipt = useWaitForTransactionReceipt({ hash: mint.data, chainId: requiredChainId });
+  const approveReceipt = useWaitForTransactionReceipt({ hash: approve.data, chainId: requiredChainId });
+  const registerReceipt = useWaitForTransactionReceipt({ hash: register.data, chainId: requiredChainId });
   const registrationHandled = useRef(false);
+  const joinRequested = useRef(false);
+  const registrationStarted = useRef(false);
   const approved = effectiveTicket !== undefined && allowance !== undefined && allowance >= effectiveTicket;
   useEffect(() => { setWalletProviderBalance(undefined); }, [address]);
   useEffect(() => {
@@ -272,14 +274,21 @@ function Participate({ address, currentChain, token, ticket, registered, refresh
     const retry = window.setTimeout(() => { void refetchBalance(); void verifyWalletBalance(); }, 3_000);
     return () => { active = false; window.clearTimeout(retry); };
   }, [mintReceipt.isSuccess, mintReceipt.data?.transactionHash, connector, address, balanceToken, refetchBalance]);
-  useEffect(() => { if (approveReceipt.isSuccess) refetchAllowance(); }, [approveReceipt.isSuccess, refetchAllowance]);
+  useEffect(() => {
+    if (!approveReceipt.isSuccess) return;
+    void refetchAllowance();
+    if (!joinRequested.current || registrationStarted.current || !protocolAddress || !isAddress(sponsor)) return;
+    registrationStarted.current = true;
+    register.writeContract({ address: protocolAddress, abi: protocolAbi, functionName: "register", args: [sponsor as Address], chainId: requiredChainId });
+  }, [approveReceipt.isSuccess, refetchAllowance, register, sponsor]);
   useEffect(() => {
     if (!registerReceipt.isSuccess || registrationHandled.current) return;
     registrationHandled.current = true;
+    joinRequested.current = false;
     refresh();
     onOpenDashboard();
   }, [registerReceipt.isSuccess, refresh, onOpenDashboard]);
-  const isConfiguredGenesis = requiredChainId === 97 && Boolean(genesisSponsor) && sponsor.toLowerCase() === genesisSponsor?.toLowerCase();
+  const isConfiguredGenesis = Boolean(genesisSponsor) && sponsor.toLowerCase() === genesisSponsor?.toLowerCase();
   const validSponsor = sponsorAddressValid && (isConfiguredGenesis || Boolean(sponsorRead.data && sponsorRead.data.id > 0n));
   const displayedBalance = walletProviderBalance ?? balance;
   const hasBalance = effectiveTicket !== undefined && displayedBalance !== undefined && displayedBalance >= effectiveTicket;
@@ -303,6 +312,20 @@ function Participate({ address, currentChain, token, ticket, registered, refresh
     mint.reset();
     mint.writeContract({ address: testTokenAddress!, abi: mockUsdtAbi, functionName: "mint", args: [address, 1_000_000_000n], chainId: 97 });
   };
+  const handleJoin = () => {
+    if (!protocolAddress || !paymentToken || !effectiveTicket || !validSponsor || !hasBalance || busy) return;
+    registrationHandled.current = false;
+    joinRequested.current = true;
+    registrationStarted.current = false;
+    approve.reset();
+    register.reset();
+    if (approved) {
+      registrationStarted.current = true;
+      register.writeContract({ address: protocolAddress, abi: protocolAbi, functionName: "register", args: [sponsor as Address], chainId: requiredChainId });
+      return;
+    }
+    approve.writeContract({ address: paymentToken, abi: erc20Abi, functionName: "approve", args: [protocolAddress, effectiveTicket], chainId: requiredChainId });
+  };
   const mintErrorMessage = mint.error && (/insufficient funds|gas required exceeds allowance/i.test(mint.error.message)
     ? "Your wallet needs BSC Testnet BNB to pay the mint transaction fee. Get free test BNB from the faucet below, then try again."
     : /current chain.*does not match|chain mismatch/i.test(mint.error.message)
@@ -313,13 +336,13 @@ function Participate({ address, currentChain, token, ticket, registered, refresh
   const transactionError = mintErrorMessage ?? (approve.error && (/user rejected|user denied/i.test(approve.error.message)
     ? "The approval was cancelled in your wallet."
     : /current chain.*does not match|chain mismatch/i.test(approve.error.message)
-      ? "Your wallet is on the wrong network. Switch it to BNB Smart Chain Testnet (chain ID 97), then approve again."
+      ? `Your wallet is on the wrong network. Switch it to ${requiredChainId === 97 ? "BSC Testnet" : "BNB Smart Chain"} (chain ID ${requiredChainId}), then approve again.`
     : /undefined.*invalid|address.*undefined/i.test(approve.error.message)
       ? "The protocol or USDT contract address is unavailable. Refresh the page before approving."
     : approve.error.message.split("\n")[0])) ?? (register.error && (/AlreadyRegistered/i.test(register.error.message)
       ? "This wallet is already registered."
       : /SponsorNotRegistered/i.test(register.error.message)
-        ? "The selected sponsor is not registered. Use the verified testnet sponsor shown above."
+        ? "The selected sponsor is not registered. Use a verified sponsor shown above."
         : /insufficient.*balance|exceeds balance/i.test(register.error.message)
           ? `Your wallet needs at least ${formatToken(ticket ?? 30n * tokenUnit)} USDT before it can register.`
           : /allowance|approval/i.test(register.error.message)
@@ -327,7 +350,7 @@ function Participate({ address, currentChain, token, ticket, registered, refresh
             : /user rejected|user denied/i.test(register.error.message)
               ? "Registration was cancelled in your wallet."
               : /current chain.*does not match|chain mismatch/i.test(register.error.message)
-                ? "Your wallet is on the wrong network. Switch it to BNB Smart Chain Testnet (chain ID 97), then register again."
+                ? `Your wallet is on the wrong network. Switch it to ${requiredChainId === 97 ? "BSC Testnet" : "BNB Smart Chain"} (chain ID ${requiredChainId}), then register again.`
               : register.error.message.split("\n")[0]));
   const addTokenToWallet = async () => {
     if (!connector || !testTokenAddress) return;
@@ -347,7 +370,7 @@ function Participate({ address, currentChain, token, ticket, registered, refresh
   const sponsorMessage = !sponsor ? "Paste the wallet address of the member who invited you." : !sponsorAddressValid ? "Enter a valid wallet address that is not your own." : sponsorRead.isLoading ? "Checking this sponsor on-chain…" : validSponsor ? "Sponsor verified on-chain." : "This address is not a registered member.";
   const onRequiredChain = currentChain === requiredChainId;
   const networkName = requiredChainId === 97 ? "BSC Testnet" : "BNB Smart Chain";
-  const price = effectiveTicket === undefined ? "25" : formatToken(effectiveTicket);
+  const price = effectiveTicket === undefined ? (requiredChainId === 97 ? "25" : "30") : formatToken(effectiveTicket);
   const stepDone = [Boolean(address && onRequiredChain), validSponsor && !editingSponsor, hasBalance, false];
   const active = registered ? -1 : stepDone.findIndex(done => !done);
   const progress = registered ? 100 : Math.round((stepDone.filter(Boolean).length / 4) * 100);
@@ -415,16 +438,15 @@ function Participate({ address, currentChain, token, ticket, registered, refresh
               <button className="wz-link" disabled={assetStatus === "adding"} onClick={addTokenToWallet}>{assetStatus === "added" ? "Test USDT added to your wallet" : assetStatus === "unsupported" ? `Import ${shortAddress(testTokenAddress)} manually (6 decimals)` : "Show test USDT in my wallet"}</button>
             </> : <p>Your wallet needs at least {price} USDT plus a little BNB for fees. Current balance: {formatToken(displayedBalance)} USDT.</p>)}
 
-          {renderStep(3, "Approve and register",
+          {renderStep(3, "Join Open Protocol",
             null,
             <>
               <div className="wz-substeps">
                 <div className={approved ? "ok" : "current"}><span>{approved ? <Check size={13}/> : "A"}</span><div><b>Approve {price} USDT</b><em>Lets the contract take exactly the registration amount, nothing more.</em></div></div>
                 <div className={approved ? "current" : ""}><span>B</span><div><b>Confirm registration</b><em>Pays {price} USDT, records your sponsor and opens your dashboard.</em></div></div>
               </div>
-              {!approved
-                ? <button className="pill wide" disabled={!protocolAddress || !paymentToken || !effectiveTicket || busy} onClick={() => approve.writeContract({ address: paymentToken!, abi: erc20Abi, functionName: "approve", args: [protocolAddress!, effectiveTicket!], chainId: requiredChainId })}>{approve.isPending ? "Confirm in your wallet…" : approveReceipt.isLoading ? "Approving…" : `Approve ${price} USDT`}</button>
-                : <button className="pill wide register-button" disabled={!protocolAddress || busy} onClick={() => register.writeContract({ address: protocolAddress!, abi: protocolAbi, functionName: "register", args: [sponsor as Address], chainId: requiredChainId })}>{register.isPending ? "Confirm in your wallet…" : registerReceipt.isLoading ? "Registering…" : "Complete registration"}</button>}
+              <p>Click once to start. Your wallet will request approval and registration confirmations in sequence.</p>
+              <button className="pill wide register-button" disabled={!protocolAddress || !paymentToken || !effectiveTicket || !validSponsor || !hasBalance || busy} onClick={handleJoin}>{approve.isPending ? "Confirm USDT approval…" : approveReceipt.isLoading ? "Approving USDT…" : register.isPending ? "Confirm registration…" : registerReceipt.isLoading ? "Joining…" : "Join Open Protocol"}</button>
             </>)}
         </ol>}
 
