@@ -31,6 +31,30 @@ describe("OpenProtocolParticipation", function () {
     return members;
   }
 
+  const reason = (name: string) => ethers.keccak256(ethers.toUtf8Bytes(name));
+  const DIRECT = reason("DIRECT_INCOME");
+  const UPLINE = reason("TEN_LEVEL_UPLINE");
+  const SINGLE = reason("SINGLE_LEG_INCOME");
+  const WORKING = reason("WORKING_LEVEL_INCOME");
+  const NON_WORKING = reason("NON_WORKING_MATRIX_INCOME");
+  const pendingOf = { [SINGLE]: "pendingSingleLegIncome", [WORKING]: "pendingWorkingPoolIncome", [NON_WORKING]: "pendingNonWorkingPoolIncome" };
+
+  /** Pool income earned by `account`: already paid to the wallet plus still queued (over the cap, unbacked or locked). */
+  async function pool(protocol: any, account: string, kind: string): Promise<bigint> {
+    return (await protocol.incomeByReason(account, kind)) + (await protocol[pendingOf[kind]](account));
+  }
+
+  /** Income of one kind paid or credited to every member. */
+  async function totalIncome(protocol: any, kind: string): Promise<bigint> {
+    let total = 0n;
+    for (let id = 1n; id <= await protocol.memberCount(); id++) total += await protocol.incomeByReason(await protocol.memberById(id), kind);
+    return total;
+  }
+
+  function currentWeek(timestamp: number) {
+    return BigInt(Math.floor(timestamp / (7 * 24 * 60 * 60)));
+  }
+
   async function closeCurrentWeek(protocol: any) {
     const week = BigInt(Math.floor((await ethers.provider.getBlock("latest"))!.timestamp / (7 * 24 * 60 * 60)));
     await ethers.provider.send("evm_increaseTime", [7 * 24 * 60 * 60]);
@@ -49,7 +73,8 @@ describe("OpenProtocolParticipation", function () {
     expect(await protocol.nonWorkingReserve()).to.equal(5_000_000n);
     expect(await protocol.singleLegReserve()).to.equal(9_000_000n);
     expect(await protocol.superstarReserve()).to.equal(1_000_000n);
-    expect(await token.balanceOf(await protocol.getAddress())).to.equal(ticket);
+    // The sponsor's 12 USDT direct income is paid out in the same transaction: 9.6 net + 0.6 development.
+    expect(await token.balanceOf(await protocol.getAddress())).to.equal(ticket - 10_200_000n);
     expect((await protocol.getParticipant(alice.address)).id).to.equal(2);
     expect(await protocol.totalParticipated()).to.equal(ticket);
   });
@@ -72,7 +97,8 @@ describe("OpenProtocolParticipation", function () {
     expect(await protocol.singleLegEntries(alice.address)).to.equal(1);
     expect((await protocol.singleLegInfo(alice.address)).primary).to.equal(2);
     expect(await token.balanceOf(alice.address)).to.equal(aliceBalance);
-    expect(await token.balanceOf(await protocol.getAddress())).to.equal(ticket);
+    expect(await token.balanceOf(genesis.address)).to.equal(9_600_000n); // direct income, paid straight back
+    expect(await token.balanceOf(await protocol.getAddress())).to.equal(ticket - 10_200_000n);
     expect(await protocol.totalParticipated()).to.equal(ticket);
   });
 
@@ -80,15 +106,16 @@ describe("OpenProtocolParticipation", function () {
     const { genesis, alice, bob, carol, protocol } = await fixture();
     await protocol.connect(alice).register(genesis.address);
     // 1st direct: 12 USDT to the sponsor (Working Level 1 income) and 3 USDT to the uplines.
-    expect(await protocol.claimable(genesis.address)).to.equal(12_000_000n);
+    expect(await protocol.incomeByReason(genesis.address, DIRECT)).to.equal(12_000_000n);
     await protocol.connect(bob).register(genesis.address);
     // 2nd direct: the whole 15 USDT is the sponsor's auto-upgrade into Level 2.
-    expect(await protocol.claimable(genesis.address)).to.equal(12_000_000n);
+    expect(await protocol.incomeByReason(genesis.address, DIRECT)).to.equal(12_000_000n);
     expect(await protocol.autoUpgradeCredit(genesis.address)).to.equal(15_000_000n);
     expect(await protocol.workingLevel(genesis.address)).to.equal(1);
-    expect(await protocol.pendingWorkingPoolIncome(genesis.address)).to.equal(0n); // Level 1 is not paid twice
+    expect(await pool(protocol, genesis.address, WORKING)).to.equal(0n); // Level 1 is not paid twice
     await protocol.connect(carol).register(genesis.address);
-    expect(await protocol.claimable(genesis.address)).to.equal(24_000_000n);
+    expect(await protocol.incomeByReason(genesis.address, DIRECT)).to.equal(24_000_000n);
+    expect(await protocol.claimable(genesis.address)).to.equal(0n); // paid out, nothing held
     expect(await protocol.workingPositionsFilled(genesis.address, 1)).to.equal(3n);
     // Reserve: the 2nd direct's 15 + 3 from each paid direct (genesis has no uplines to pay).
     expect(await protocol.workingReserve()).to.equal(21_000_000n);
@@ -100,11 +127,11 @@ describe("OpenProtocolParticipation", function () {
     await protocol.connect(bob).register(genesis.address);
     await protocol.connect(carol).register(alice.address);
     await protocol.connect(dave).register(alice.address);
-    const genesisBefore = await protocol.claimable(genesis.address);
+    const genesisBefore = await protocol.incomeByReason(genesis.address, UPLINE);
     const [third] = await addMembers(protocol, token, alice.address, 1);
     expect(third).to.not.equal(undefined);
-    expect(await protocol.claimable(alice.address)).to.equal(24_000_000n); // dave and the third, not carol
-    expect((await protocol.claimable(genesis.address)) - genesisBefore).to.equal(1_500_000n);
+    expect(await protocol.incomeByReason(alice.address, DIRECT)).to.equal(24_000_000n); // dave and the third, not carol
+    expect((await protocol.incomeByReason(genesis.address, UPLINE)) - genesisBefore).to.equal(1_500_000n);
   });
 
   it("starts at one star, becomes unranked with 1–3 directs, and reaches two star with four", async function () {
@@ -208,21 +235,21 @@ describe("OpenProtocolParticipation", function () {
     for (const member of [alice, bob, carol, dave]) await protocol.connect(member).register(genesis.address);
     // Level 1 completed by the 2nd direct (its 15 USDT is the upgrade); genesis has no upline to host Level 2.
     expect(await protocol.workingLevel(genesis.address)).to.equal(1);
-    expect(await protocol.pendingWorkingPoolIncome(genesis.address)).to.equal(0n);
+    expect(await pool(protocol, genesis.address, WORKING)).to.equal(0n);
     // Positions 1–2 fully fund the next 30 USDT entry. Positions 3 and 4 pay 12 USDT each.
     for (const [index, direct] of [alice, bob, carol, dave].entries()) {
       await addMembers(protocol, token, direct.address, 2);
       expect(await protocol.workingPositionsFilled(genesis.address, 2)).to.equal(index + 1);
       expect(await protocol.workingLevel(genesis.address)).to.equal(index === 0 ? 1 : 2);
       expect(await protocol.workingAutoUpgradeConsumed()).to.equal(index === 0 ? 0n : 30_000_000n);
-      expect(await protocol.pendingWorkingPoolIncome(genesis.address)).to.equal(
+      expect(await pool(protocol, genesis.address, WORKING)).to.equal(
         index < 2 ? 0n : index === 2 ? 12_000_000n : 24_000_000n,
       );
     }
     expect(await protocol.workingLevel(genesis.address)).to.equal(2);
     await protocol.syncWorkingUpgrade(genesis.address);
     expect(await protocol.workingAutoUpgradeConsumed()).to.equal(30_000_000n);
-    expect(await protocol.pendingWorkingPoolIncome(genesis.address)).to.equal(24_000_000n);
+    expect(await pool(protocol, genesis.address, WORKING)).to.equal(24_000_000n);
   });
 
   it("pays each Working Level 3 distribution position immediately", async function () {
@@ -233,7 +260,7 @@ describe("OpenProtocolParticipation", function () {
     // Four directs complete Level 1. The first two fund genesis's Level 3 entry.
     for (const direct of directs) children.set(direct.address, await addMembers(protocol, token, direct.address, 2));
     expect(await protocol.workingLevel(genesis.address)).to.equal(2);
-    expect(await protocol.pendingWorkingPoolIncome(genesis.address)).to.equal(24_000_000n);
+    expect(await pool(protocol, genesis.address, WORKING)).to.equal(24_000_000n);
 
     // Three directs complete Level 2. Their first two Level-3 entries fund genesis's upgrade;
     // the third immediately pays genesis 24 USDT (80% of the 30 USDT Level-3 ID).
@@ -243,7 +270,7 @@ describe("OpenProtocolParticipation", function () {
       expect(await protocol.workingPositionsFilled(genesis.address, 3)).to.equal(index + 1);
       expect(await protocol.workingLevel(genesis.address)).to.equal(index === 0 ? 2 : 3);
       // Working Level 2 positions 3 and 4 give genesis its 3 USDT U1 total.
-      expect(await protocol.pendingWorkingPoolIncome(genesis.address)).to.equal(
+      expect(await pool(protocol, genesis.address, WORKING)).to.equal(
         index < 2 ? 27_000_000n + BigInt(index) * 3_000_000n : 57_000_000n,
       );
     }
@@ -257,16 +284,16 @@ describe("OpenProtocolParticipation", function () {
     for (const direct of directs.slice(0, 4)) await addMembers(protocol, token, direct.address, 2);
     expect(await protocol.workingLevel(alice.address)).to.equal(2);
     expect(await protocol.workingPositionsFilled(alice.address, 2)).to.equal(4n);
-    expect(await protocol.pendingWorkingPoolIncome(alice.address)).to.equal(24_000_000n);
+    expect(await pool(protocol, alice.address, WORKING)).to.equal(24_000_000n);
     expect(await protocol.matrixFilled(genesis.address, 2)).to.equal(1);
     const upgradeConsumed = await protocol.workingAutoUpgradeConsumed();
 
     for (const [index, direct] of directs.slice(4).entries()) {
       await addMembers(protocol, token, direct.address, 2);
       expect(await protocol.workingPositionsFilled(alice.address, 2)).to.equal(BigInt(5 + index));
-      expect(await protocol.pendingWorkingPoolIncome(alice.address)).to.equal(36_000_000n + BigInt(index) * 12_000_000n);
+      expect(await pool(protocol, alice.address, WORKING)).to.equal(36_000_000n + BigInt(index) * 12_000_000n);
     }
-    expect(await protocol.pendingWorkingPoolIncome(genesis.address)).to.equal(6_000_000n);
+    expect(await pool(protocol, genesis.address, WORKING)).to.equal(6_000_000n);
     expect(await protocol.matrixFilled(genesis.address, 2)).to.equal(1);
     expect(await protocol.matrixFilled(alice.address, 2)).to.equal(2);
     expect(await protocol.workingLevel(alice.address)).to.equal(2);
@@ -278,34 +305,36 @@ describe("OpenProtocolParticipation", function () {
     await addMembers(protocol, token, genesis.address, 10);
     // Level 1 (10 after you, 1 direct): 6 USDT. Single-Leg and Non-Working are independent.
     expect(await protocol.singleLegLevel(genesis.address)).to.equal(1);
-    expect(await protocol.pendingSingleLegIncome(genesis.address)).to.equal(6_000_000n);
-    expect(await protocol.nonWorkingReserve()).to.equal(50_000_000n); // 10 tickets × 5
+    expect(await pool(protocol, genesis.address, SINGLE)).to.equal(6_000_000n);
+    // 10 tickets × 5 USDT, less the Non-Working income already paid to members.
+    expect((await protocol.nonWorkingReserve()) + await totalIncome(protocol, NON_WORKING)).to.equal(50_000_000n);
     // Level 2 waits for 30 more positions after the 10 for Level 1.
     await addMembers(protocol, token, genesis.address, 29);
     expect(await protocol.singleLegLevel(genesis.address)).to.equal(1);
     await addMembers(protocol, token, genesis.address, 1); // 40th position after genesis
     expect(await protocol.singleLegLevel(genesis.address)).to.equal(2);
-    expect(await protocol.pendingSingleLegIncome(genesis.address)).to.equal(21_000_000n); // 6 + 15
-    expect(await protocol.singleLegReserve()).to.equal(360_000_000n); // 40 × 9
-    await protocol.connect(genesis).claim();
+    expect(await pool(protocol, genesis.address, SINGLE)).to.equal(21_000_000n); // 6 + 15
+    // Backed Single-Leg income is paid as it is earned, so it leaves the 40 × 9 USDT reserve at once.
     expect(await protocol.pendingSingleLegIncome(genesis.address)).to.equal(0);
+    expect((await protocol.singleLegReserve()) + await totalIncome(protocol, SINGLE)).to.equal(360_000_000n);
   });
 
-  it("withdraws rewards using the 80/15/5 split", async function () {
+  it("pays income straight to the wallet using the 80/15/5 split", async function () {
     const { genesis, alice, bob, carol, development, protocol, token } = await fixture();
     await protocol.connect(alice).register(genesis.address);
     await protocol.connect(bob).register(genesis.address);
-    await protocol.connect(carol).register(genesis.address);
-    const credited = await protocol.claimable(genesis.address);
-    expect(credited).to.equal(24_000_000n); // bob and carol; alice was reserved
-    // Claim automatically includes the backed 4 USDT Non-Working reward.
-    const gross = credited + await protocol.pendingNonWorkingPoolIncome(genesis.address);
-    expect(gross).to.equal(28_000_000n);
-    await expect(protocol.connect(genesis).claim())
-      .to.emit(protocol, "Claimed")
-      .withArgs(genesis.address, gross, 22_400_000n, 4_200_000n, 1_400_000n);
+    await expect(protocol.connect(carol).register(genesis.address))
+      .to.emit(protocol, "RewardPaid").withArgs(genesis.address, 12_000_000n, 9_600_000n);
+    // 24 USDT direct income (alice and carol; bob funded the upgrade) plus the backed 4 USDT Non-Working reward.
+    expect(await protocol.incomeByReason(genesis.address, DIRECT)).to.equal(24_000_000n);
+    expect(await protocol.incomeByReason(genesis.address, NON_WORKING)).to.equal(4_000_000n);
+    expect(await protocol.claimable(genesis.address)).to.equal(0n);
+    expect(await protocol.withdrawable(genesis.address)).to.equal(0n);
+    expect(await protocol.totalWithdrawnGross(genesis.address)).to.equal(28_000_000n);
     expect(await token.balanceOf(genesis.address)).to.equal(22_400_000n);
     expect(await token.balanceOf(development.address)).to.equal(1_400_000n);
+    // Nothing is left to claim; claim() returns without reverting or paying.
+    await expect(protocol.connect(genesis).claim()).to.not.emit(protocol, "Claimed");
     const week = BigInt(Math.floor((await ethers.provider.getBlock("latest"))!.timestamp / (7 * 24 * 60 * 60)));
     expect(await protocol.weeklyClubLiability()).to.equal(4_200_000n);
     for (let rank = 1; rank <= 5; rank++) expect(await protocol.weeklyClubRoyalty(week, rank)).to.equal(840_000n);
@@ -331,12 +360,12 @@ describe("OpenProtocolParticipation", function () {
     expect(await protocol.clubMemberCount(1)).to.equal(4);
     expect(await protocol.clubMemberCount(2)).to.equal(1);
 
-    const gross = await protocol.claimable(genesis.address)
-      + await protocol.pendingSingleLegIncome(genesis.address)
-      + await protocol.pendingWorkingPoolIncome(genesis.address)
-      + await protocol.pendingNonWorkingPoolIncome(genesis.address);
-    await protocol.connect(genesis).claim();
-    const clubShare = gross * 300n / 10_000n;
+    // Every direct payment this week put 3% of its gross into each club.
+    const week = currentWeek((await ethers.provider.getBlock("latest"))!.timestamp);
+    const paid = await protocol.totalClaimedGross();
+    expect(paid).to.be.greaterThan(0n);
+    const clubShare = await protocol.weeklyClubRoyalty(week, 1);
+    expect(clubShare).to.equal(paid * 1_500n / 10_000n / 5n);
     expect(await protocol.pendingClubReward(alice.address)).to.equal(0n);
     expect(await protocol.pendingClubReward(genesis.address)).to.equal(0n);
     await closeCurrentWeek(protocol);
@@ -344,9 +373,14 @@ describe("OpenProtocolParticipation", function () {
     expect(await protocol.pendingClubReward(genesis.address)).to.equal(clubShare);
     expect(await protocol.withdrawable(alice.address)).to.equal(clubShare / 4n);
 
+    // Royalty is the only income that waits: it is held until the member claims it.
+    const royalty = clubShare / 4n;
     await expect(protocol.connect(alice).claim())
       .to.emit(protocol, "RewardCredited")
-      .withArgs(alice.address, clubShare / 4n, ethers.keccak256(ethers.toUtf8Bytes("STAR_CLUB_ROYALTY")));
+      .withArgs(alice.address, royalty, ethers.keccak256(ethers.toUtf8Bytes("STAR_CLUB_ROYALTY")))
+      .and.to.emit(protocol, "Claimed")
+      .withArgs(alice.address, royalty, anyValue, anyValue, anyValue);
+    expect(await protocol.claimable(alice.address)).to.equal(0n);
   });
 
   it("gives no royalty allocation while Unranked and enters 2 Star on the fourth direct", async function () {
@@ -354,11 +388,7 @@ describe("OpenProtocolParticipation", function () {
     await protocol.connect(alice).register(genesis.address);
     await protocol.connect(bob).register(genesis.address);
     await protocol.connect(carol).register(genesis.address);
-    const firstGross = await protocol.claimable(genesis.address)
-      + await protocol.pendingSingleLegIncome(genesis.address)
-      + await protocol.pendingWorkingPoolIncome(genesis.address)
-      + await protocol.pendingNonWorkingPoolIncome(genesis.address);
-    await protocol.connect(genesis).claim();
+    const firstGross = await protocol.lifetimeEarned(genesis.address);
     await closeCurrentWeek(protocol);
     expect(firstGross).to.be.greaterThan(0n);
     expect(await protocol.starRank(genesis.address)).to.equal(0);
@@ -370,7 +400,8 @@ describe("OpenProtocolParticipation", function () {
     expect(await protocol.clubRank(genesis.address)).to.equal(2);
     expect(await protocol.clubMemberCount(1)).to.equal(4); // alice, bob, carol, dave
     expect(await protocol.pendingClubReward(genesis.address)).to.equal(0n);
-    expect(await protocol.claimable(genesis.address)).to.equal(12_000_000n);
+    expect(await protocol.incomeByReason(genesis.address, DIRECT)).to.equal(36_000_000n); // alice, carol, dave
+    expect(await protocol.claimable(genesis.address)).to.equal(0n);
     expect(await token.balanceOf(await protocol.getAddress())).to.be.greaterThan(0n);
   });
 
@@ -392,15 +423,10 @@ describe("OpenProtocolParticipation", function () {
     const direct = ethers.keccak256(ethers.toUtf8Bytes("DIRECT_INCOME"));
     expect(await protocol.incomeByReason(genesis.address, direct)).to.equal(24_000_000n);
     expect(await protocol.incomeCountByReason(genesis.address, direct)).to.equal(2);
-    expect(await protocol.lifetimeEarned(genesis.address)).to.equal(await protocol.claimable(genesis.address));
-    const before = await protocol.claimable(genesis.address)
-      + await protocol.pendingSingleLegIncome(genesis.address)
-      + await protocol.pendingWorkingPoolIncome(genesis.address)
-      + await protocol.pendingNonWorkingPoolIncome(genesis.address);
-    await protocol.connect(genesis).claim();
-    expect(await protocol.totalWithdrawnGross(genesis.address)).to.equal(before);
-    expect(await protocol.withdrawCount(genesis.address)).to.equal(1);
-    expect(await protocol.lifetimeEarned(genesis.address)).to.equal(before + (await protocol.claimable(genesis.address)));
+    // Paid income counts as withdrawn; withdrawCount still counts only claim() calls.
+    expect(await protocol.totalWithdrawnGross(genesis.address)).to.equal(28_000_000n);
+    expect(await protocol.lifetimeEarned(genesis.address)).to.equal(28_000_000n);
+    expect(await protocol.withdrawCount(genesis.address)).to.equal(0);
     expect(await protocol.getDirectReferrals(genesis.address, 0, 10)).to.deep.equal([alice.address, bob.address, carol.address]);
     expect(await protocol.getDirectReferrals(genesis.address, 1, 1)).to.deep.equal([bob.address]);
   });
@@ -435,14 +461,18 @@ describe("OpenProtocolParticipation", function () {
     expect((await protocol.singleLegInfo(genesis.address)).reentry).to.equal(0);
     expect(await protocol.singleLegReentryConsumed()).to.equal(0);
 
-    const pendingAtLevel2 = await protocol.pendingSingleLegIncome(genesis.address);
+    const pendingAtLevel2 = await pool(protocol, genesis.address, SINGLE);
     const reserveBeforeReentry = await protocol.singleLegReserve();
     await addMembers(protocol, token, genesis.address, 1);
+    const block = await ethers.provider.getBlockNumber();
+    const settled = await protocol.queryFilter(protocol.filters.PoolIncomeSettled(), block, block);
+    const singleLegPaid = settled.reduce((sum: bigint, event: any) => sum + event.args.singleLeg, 0n);
     expect(await protocol.singleLegReached(2)).to.equal(36);
     expect(await protocol.singleLegLevel(genesis.address)).to.equal(3);
-    expect(await protocol.pendingSingleLegIncome(genesis.address)).to.equal(pendingAtLevel2 + 26_000_000n);
+    expect(await pool(protocol, genesis.address, SINGLE)).to.equal(pendingAtLevel2 + 26_000_000n);
     expect(await protocol.singleLegReentryConsumed()).to.equal(9_000_000n);
-    expect(await protocol.singleLegReserve()).to.equal(reserveBeforeReentry + 9_000_000n);
+    // The new ticket adds 9 USDT; payouts leave; the reinvested 9 USDT of the reward stays in the pool.
+    expect(await protocol.singleLegReserve()).to.equal(reserveBeforeReentry + 9_000_000n - singleLegPaid);
     expect(await protocol.singleLegEntries(genesis.address)).to.equal(2);
     expect(await protocol.singleLegReentries(genesis.address)).to.equal(1);
     const reentry = (await protocol.singleLegInfo(genesis.address)).reentry;
@@ -452,7 +482,7 @@ describe("OpenProtocolParticipation", function () {
     expect((await protocol.singleLegInfo(genesis.address)).freshDirects).to.equal(0);
     await protocol.syncSingleLeg(genesis.address);
     expect(await protocol.singleLegReentryConsumed()).to.equal(9_000_000n);
-    const before = await protocol.pendingSingleLegIncome(genesis.address);
+    const before = await pool(protocol, genesis.address, SINGLE);
     const outsideSponsor = await protocol.memberById(2);
     await addMembers(protocol, token, outsideSponsor, 10);
     // Global growth alone is insufficient: directs from before re-entry do not qualify it.
@@ -463,7 +493,7 @@ describe("OpenProtocolParticipation", function () {
     // The first new direct after re-entry combines with the 10+ global positions to earn Level 1.
     expect((await protocol.singleLegInfo(genesis.address)).reentryLvl).to.equal(1);
     expect((await protocol.getParticipant(genesis.address)).directCount - baseline).to.equal(1);
-    expect((await protocol.pendingSingleLegIncome(genesis.address)) - before).to.be.greaterThanOrEqual(6_000_000n);
+    expect((await pool(protocol, genesis.address, SINGLE)) - before).to.be.greaterThanOrEqual(6_000_000n);
   });
 
   it("fills Non-Working first come, first served across the whole platform", async function () {
@@ -474,7 +504,7 @@ describe("OpenProtocolParticipation", function () {
     const [a1] = await addMembers(protocol, token, alice.address, 1);
     // a1 was referred by alice, but genesis is first in line: genesis completes Level 1 (80% of 5 = 4 USDT).
     expect(await protocol.nonWorkingLevel(genesis.address)).to.equal(1);
-    expect(await protocol.pendingNonWorkingPoolIncome(genesis.address)).to.equal(4_000_000n);
+    expect(await pool(protocol, genesis.address, NON_WORKING)).to.equal(4_000_000n);
     expect(await protocol.matrixFilled(alice.address, 17)).to.equal(0);
     expect(await protocol.singleLegLevel(genesis.address)).to.equal(0); // Single-Leg is unrelated
     // bob (referred by genesis) now fills alice, who is next in line.
@@ -484,9 +514,8 @@ describe("OpenProtocolParticipation", function () {
     // alice completes Level 1; her 5 USDT upgrade fills genesis, first in the Level 2 queue.
     expect(await protocol.nonWorkingLevel(alice.address)).to.equal(1);
     expect(await protocol.matrixFilled(genesis.address, 18)).to.equal(1);
-    expect(await protocol.nonWorkingReserve()).to.equal(20_000_000n); // 4 tickets × 5, nothing paid out yet
-    // The one-time withdrawal-lock migration is owner-only.
-    await expect(protocol.connect(alice).migrateNonWorkingDirectLocks([alice.address])).to.be.reverted;
+    // 4 tickets × 5 USDT, less the Non-Working income already paid out.
+    expect((await protocol.nonWorkingReserve()) + await totalIncome(protocol, NON_WORKING)).to.equal(20_000_000n);
   });
 
   it("holds Non-Working Level 3+ income until its personal-direct requirement is met", async function () {
@@ -499,16 +528,17 @@ describe("OpenProtocolParticipation", function () {
     }
     expect(await protocol.nonWorkingLevel(alice.address)).to.equal(3);
     expect((await protocol.getParticipant(alice.address)).directCount).to.equal(0);
-    const unrestricted = await protocol.pendingNonWorkingWithdrawable(alice.address);
-    expect(unrestricted).to.equal((await protocol.pendingNonWorkingPoolIncome(alice.address)) - 32_000_000n);
-    if (unrestricted > 0n) await protocol.connect(alice).claim();
-    expect((await protocol.pendingNonWorkingPoolIncome(alice.address)) - (await protocol.pendingNonWorkingWithdrawable(alice.address))).to.equal(32_000_000n);
+    // Unlocked income was paid as it arrived; the 32 USDT of Level 3 income waits for one direct.
+    expect(await protocol.pendingNonWorkingWithdrawable(alice.address)).to.equal(0n);
+    expect(await protocol.pendingNonWorkingPoolIncome(alice.address)).to.equal(32_000_000n);
+    const paidBefore = await protocol.incomeByReason(alice.address, NON_WORKING);
+    const walletBefore = await token.balanceOf(alice.address);
 
+    // Her first direct unlocks it, and it is paid to her wallet in that same registration.
     await addMembers(protocol, token, alice.address, 1);
-    expect((await protocol.pendingNonWorkingPoolIncome(alice.address)) - (await protocol.pendingNonWorkingWithdrawable(alice.address))).to.equal(0);
-    expect(await protocol.pendingNonWorkingWithdrawable(alice.address)).to.be.greaterThanOrEqual(32_000_000n);
-    await protocol.connect(alice).claim();
     expect(await protocol.pendingNonWorkingPoolIncome(alice.address)).to.equal(0);
+    expect((await protocol.incomeByReason(alice.address, NON_WORKING)) - paidBefore).to.be.greaterThanOrEqual(32_000_000n);
+    expect((await token.balanceOf(alice.address)) - walletBefore).to.be.greaterThanOrEqual(32_000_000n * 80n / 100n);
   });
 
   it("keeps every queued Working and Non-Working payout backed by its reserve", async function () {
@@ -527,11 +557,17 @@ describe("OpenProtocolParticipation", function () {
       working += await protocol.pendingWorkingPoolIncome(member);
       nonWorking += await protocol.pendingNonWorkingPoolIncome(member);
     }
-    // Self-funding: everything queued is covered by entries already paid into each pool.
+    // Self-funding: everything still queued is covered by its reserve, and paid income has already left.
     // Random growth completes many Non-Working levels. Structured Working placements are covered above.
-    expect(nonWorking).to.be.greaterThan(0n);
+    expect(await totalIncome(protocol, NON_WORKING)).to.be.greaterThan(0n);
     expect(await protocol.workingReserve()).to.be.greaterThanOrEqual(working);
     expect(await protocol.nonWorkingReserve()).to.be.greaterThanOrEqual(nonWorking);
+    // The contract still holds every reserve and every unpaid liability.
+    const liabilities = (await protocol.totalGrossRewards()) - (await protocol.totalClaimedGross())
+      + await protocol.workingReserve() + await protocol.singleLegReserve() + await protocol.nonWorkingReserve()
+      + await protocol.superstarReserve() + await protocol.fiveStarLiability() + await protocol.clubLiability()
+      + await protocol.heldRoyaltyLiability() + await protocol.weeklyClubLiability();
+    expect(await token.balanceOf(await protocol.getAddress())).to.be.greaterThanOrEqual(liabilities);
   });
 
   /** Registers `count` members as a breadth-first binary tree under `root` (each member gets 2 directs). */
@@ -548,7 +584,9 @@ describe("OpenProtocolParticipation", function () {
     expect(await protocol.superstarReserve()).to.equal(5_000_000n);
     await ethers.provider.send("evm_increaseTime", [7 * 24 * 60 * 60]);
     await ethers.provider.send("evm_mine", []);
-    await expect(protocol.closeWeek(week)).to.emit(protocol, "WeekClosed").withArgs(week, genesis.address, 5_000_000n);
+    await expect(protocol.closeWeek(week)).to.emit(protocol, "WeekClosed").withArgs(week, genesis.address, 5_000_000n)
+      .and.to.emit(protocol, "RewardPaid").withArgs(genesis.address, anyValue, anyValue);
+    expect(await protocol.incomeByReason(genesis.address, reason("WEEKLY_SUPERSTAR"))).to.equal(5_000_000n);
     expect(await protocol.superstarReserve()).to.equal(0);
     await expect(protocol.closeWeek(week)).to.be.revertedWithCustomError(protocol, "WeekAlreadyClosed");
   });

@@ -2,7 +2,9 @@ export function shortAddress(value?: string) {
   return value ? `${value.slice(0, 6)}…${value.slice(-4)}` : "—";
 }
 
-export const tokenDecimals = Number(import.meta.env.VITE_TOKEN_DECIMALS ?? 6);
+// BSC mainnet's configured payment token uses 18 decimals. Keep the production-safe
+// default at 18 so an omitted build variable can never inflate displayed amounts by 10^12.
+export const tokenDecimals = Number(import.meta.env.VITE_TOKEN_DECIMALS ?? 18);
 if (!Number.isInteger(tokenDecimals) || tokenDecimals < 0 || tokenDecimals > 36) {
   throw new Error("VITE_TOKEN_DECIMALS must be an integer from 0 to 36");
 }

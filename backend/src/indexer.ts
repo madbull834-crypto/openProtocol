@@ -3,7 +3,7 @@ import { PrismaClient, Prisma } from "@prisma/client";
 import { createPublicClient, http, zeroAddress } from "viem";
 import { bsc, bscTestnet } from "viem/chains";
 import { config } from "./config.js";
-import { batchEnd, claimed, clubRoyaltyDistributed, decodeReason, finalBlock, participantRegistered, participationAllocated, poolIncomeQueued, rewardCredited } from "./events.js";
+import { batchEnd, claimed, clubRoyaltyDistributed, decodeReason, finalBlock, participantRegistered, participationAllocated, poolIncomeQueued, rewardCredited, rewardPaid, splitDirectPayment } from "./events.js";
 
 const prisma = new PrismaClient();
 const client = createPublicClient({ chain: config.chainId === 56 ? bsc : bscTestnet, transport: http(config.rpcUrl) });
@@ -37,7 +37,17 @@ async function processRange(fromBlock: bigint, toBlock: bigint) {
   const registrations = await client.getLogs({ address: config.protocol, event: participantRegistered, fromBlock, toBlock });
   const allocations = await client.getLogs({ address: config.protocol, event: participationAllocated, fromBlock, toBlock });
   const credits = await client.getLogs({ address: config.protocol, event: rewardCredited, fromBlock, toBlock });
-  const claims = await client.getLogs({ address: config.protocol, event: claimed, fromBlock, toBlock });
+  const claimLogs = await client.getLogs({ address: config.protocol, event: claimed, fromBlock, toBlock });
+  const paymentLogs = await client.getLogs({ address: config.protocol, event: rewardPaid, fromBlock, toBlock });
+  // Direct payments are withdrawals that happen automatically; both share the claims table.
+  const claims = [
+    ...claimLogs.map((log) => ({ ...log, args: log.args })),
+    ...paymentLogs.map((log) => {
+      const { account, gross, net } = log.args;
+      const split = gross !== undefined && net !== undefined ? splitDirectPayment(gross, net) : undefined;
+      return { ...log, args: { account, gross, net, royalty: split?.royalty, development: split?.development } };
+    }),
+  ];
   const queued = await client.getLogs({ address: config.protocol, event: poolIncomeQueued, fromBlock, toBlock });
   const royalties = await fetchClubRoyalty(fromBlock, toBlock);
   const endBlock = await client.getBlock({ blockNumber: toBlock });

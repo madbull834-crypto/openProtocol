@@ -9,7 +9,8 @@ import {UUPSUpgradeable} from "@openzeppelin/contracts-upgradeable/proxy/utils/U
 import {OwnableUpgradeable} from "@openzeppelin/contracts-upgradeable/access/OwnableUpgradeable.sol";
 import {ReentrancyGuardUpgradeable} from "@openzeppelin/contracts-upgradeable/utils/ReentrancyGuardUpgradeable.sol";
 
-/// @notice Testnet reference implementation. Assumptions are documented in REQUIREMENTS.md.
+/// @notice Open Protocol participation contract. Income is paid straight to the member's wallet as it is
+/// earned; only star-club and five-star royalty is held for claim(). Assumptions are documented in REQUIREMENTS.md.
 contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpgradeable, ReentrancyGuardUpgradeable {
     using SafeERC20 for IERC20;
     uint256 private constant BPS = 10_000;
@@ -39,6 +40,8 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
     uint64 public constant SUPERSTAR_MIN_DIRECTS = 5;
     /// @notice Directs added per star club to claim its royalty: 2 Star 4, 3 Star 8, 4 Star 12, 5 Star 16.
     uint64 public constant CLUB_CLAIM_DIRECTS_STEP = 4;
+    bytes32 private constant STAR_CLUB_ROYALTY = keccak256("STAR_CLUB_ROYALTY");
+    bytes32 private constant FIVE_STAR_ROYALTY = keccak256("FIVE_STAR_ROYALTY");
 
     struct Participant { uint64 id; uint64 directCount; address sponsor; uint64 joinedAt; }
     struct WeeklyCompetition { address leader; uint64 winningDirects; bool closed; }
@@ -61,16 +64,16 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
     uint256 public ticketPrice;
     uint256 public tokenUnit;
     uint256 public workingAllocation;
-    uint256 public nonWorkingAllocation;
-    uint256 public clubAllocation;
+    uint256 internal nonWorkingAllocation;
+    uint256 internal clubAllocation;
 
     uint64 public memberCount;
     uint64 internal matrixCursor; // retired: Global Matrix placement (kept for storage layout)
     uint64 public fiveStarCount;
     uint256 public totalParticipated;
-    uint256 public totalWorkingAllocated;
-    uint256 public totalNonWorkingAllocated;
-    uint256 public totalClubAllocated;
+    uint256 internal totalWorkingAllocated;
+    uint256 internal totalNonWorkingAllocated;
+    uint256 internal totalClubAllocated;
     uint256 public totalGrossRewards;
     uint256 public totalClaimedGross;
     uint256 public workingReserve;
@@ -80,9 +83,9 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
     uint256 public superstarReserve;
     uint256 public fiveStarLiability;
     uint256 public accFiveStarRewardPerMember;
-    uint256 public totalFiveStarWeight;
+    uint256 internal totalFiveStarWeight;
     uint256 public workingAutoUpgradeConsumed;
-    uint256 public nonWorkingAutoUpgradeConsumed;
+    uint256 internal nonWorkingAutoUpgradeConsumed;
 
     mapping(address => Participant) private participants;
     mapping(uint64 => address) public memberById;
@@ -101,7 +104,7 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
     mapping(address => mapping(uint8 => uint64)) public qualifiedLevelTeamCount;
     mapping(address => uint256) public autoUpgradeCredit;
     mapping(address => uint256) public claimable;
-    mapping(address => uint256) public fiveStarRewardDebt;
+    mapping(address => uint256) internal fiveStarRewardDebt;
     mapping(address => uint64) public fiveStarWeight;
     mapping(address => uint8) public singleLegLevel;
     mapping(address => uint256) public pendingSingleLegIncome;
@@ -118,7 +121,7 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
     mapping(uint8 => uint64) public clubMemberCount;
     /// @notice The 1–4 Star club an account is enrolled in; 0 when not enrolled (unregistered, unsynced, or 5 Star).
     mapping(address => uint8) public clubRank;
-    mapping(address => uint256) public clubRewardDebt;
+    mapping(address => uint256) internal clubRewardDebt;
     /// @notice Royalty owed to 1–4 Star club members and not yet credited.
     uint256 public clubLiability;
 
@@ -165,7 +168,7 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
 
     // ---- Appended in the 30 USDT ticket upgrade (uses 1 gap slot). ----
     /// @notice Share of every ticket paid straight into the Non-Working pool (5 USDT of 30).
-    uint256 public nonWorkingTicketAllocation;
+    uint256 internal nonWorkingTicketAllocation;
 
     // ---- Appended in the self-funding matrix upgrade (uses 1 gap slot). ----
     /// @notice Entries placed toward a member's matrix completion threshold.
@@ -189,7 +192,7 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
 
     /// @notice Single-Leg funds reinvested in re-entry positions under the funded re-entry rule.
     uint256 public singleLegReentryConsumed;
-    bool private singleLegCursorsUpdated;
+    bool private singleLegCursorsUpdated; // retired: the one-time cursor migration has completed
 
     /// @notice Withdrawal royalty accumulated for each UTC week and Star Club rank.
     mapping(uint256 => mapping(uint8 => uint256)) public weeklyClubRoyalty;
@@ -205,9 +208,15 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
     /// Existing directs continue to qualify the primary position, while only later directs qualify re-entry.
     mapping(address => uint64) private reentryDirectBaseline;
 
+    // ---- Appended in the direct-payout upgrade (uses 2 gap slots). ----
+    /// @dev Members whose pool income was queued or may have unlocked in this transaction; paid out at its end.
+    address[] private payoutQueue;
+    /// @dev Income credited in the current transaction and not yet sent to the wallet; zero between transactions.
+    mapping(address => uint256) internal unpaidIncome;
+
     // Storage reserved for future implementations. New state must be appended here
     // and the gap reduced by the same number of slots.
-    uint256[14] private __gap;
+    uint256[12] private __gap;
 
     event ParticipantRegistered(address indexed account, address indexed sponsor, uint64 indexed memberId, uint64 joinedAt);
     event MatrixPlaced(address indexed account, address indexed parent, uint64 position);
@@ -228,6 +237,9 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
     event ClubRoyaltyDistributed(uint8 indexed rank, uint256 amount, uint64 members);
     event ClubRoyaltyCarriedForward(uint8 indexed rank, uint256 indexed fromWeek, uint256 indexed toWeek, uint256 amount);
     event ClubMembershipChanged(address indexed account, uint8 previousClub, uint8 newClub);
+    /// @notice Income sent straight to the member's wallet: `net` is `gross` less the 15% royalty and 5%
+    /// development share. The reasons are the RewardCredited events of the same transaction.
+    event RewardPaid(address indexed account, uint256 gross, uint256 net);
 
     /// @custom:oz-upgrades-unsafe-allow constructor
     constructor() {
@@ -256,6 +268,7 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
         ticketPrice = 30 * unit;
         nonWorkingTicketAllocation = 5 * unit;
         memberCount = 1;
+        lineLength = 1;
         participants[genesisParticipant_] = Participant(1, 0, address(0), uint64(block.timestamp));
         starRank[genesisParticipant_] = 1;
         _enterNonWorking(genesisParticipant_, 1);
@@ -269,12 +282,14 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
 
     function register(address sponsor) external nonReentrant {
         _register(msg.sender, sponsor);
+        _flushPayouts();
     }
 
     /// @notice Registers `account` under the caller, with the caller paying and approving the ticket.
     function registerFor(address account) external nonReentrant {
         if (account == address(0)) revert ZeroAddress();
         _register(account, msg.sender);
+        _flushPayouts();
     }
 
     function _register(address account, address sponsor) private {
@@ -283,7 +298,6 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
         if (participants[sponsor].id == 0) revert SponsorNotRegistered(sponsor);
         _receiveExact(msg.sender, ticketPrice);
 
-        _initLine();
         uint64 newId = ++memberCount;
         participants[account] = Participant(newId, 0, sponsor, uint64(block.timestamp));
         starRank[account] = 1;
@@ -295,6 +309,7 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
             reentryDirectBaseline[sponsor] = participants[sponsor].directCount;
         }
         participants[sponsor].directCount++;
+        _queuePayout(sponsor);
         memberById[newId] = account;
         // Per-level counts first, so rank checks during team growth see this registration.
         _recordLevelTeam(account);
@@ -318,17 +333,17 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
         emit ParticipationAllocated(account, workingAllocation, nonWorkingAllocation + nonWorkingTicketAllocation, clubAllocation);
     }
 
+    /// @notice Withdraws held royalty and any balance credited before direct payouts. Pool income that is
+    /// payable now is sent to the wallet in the same transaction.
     function claim() external nonReentrant {
-        // Pool rewards that are backed by their reserve and fit inside the member's
-        // rank cap are part of the available balance. Settle them automatically so
-        // members never need a separate "move to balance" transaction.
-        _settlePoolRewards(msg.sender);
         _syncClub(msg.sender);
         _settleClub(msg.sender);
         _settleFiveStar(msg.sender);
         _releaseHeldRoyalty(msg.sender);
+        _queuePayout(msg.sender);
+        _flushPayouts();
         uint256 gross = claimable[msg.sender];
-        if (gross == 0) revert NothingToClaim();
+        if (gross == 0) return;
         claimable[msg.sender] = 0;
         totalClaimedGross += gross;
         totalWithdrawnGross[msg.sender] += gross;
@@ -355,7 +370,9 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
         }
         _closeClubWeek(week);
         emit WeekClosed(week, competition.leader, reward);
+        _flushPayouts();
     }
+
 
     function pendingFiveStarReward(address account) public view returns (uint256) {
         if (starRank[account] != 5) return 0;
@@ -374,12 +391,14 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
     function getLevelTeamCounts(address account) external view returns (uint64[10] memory counts) {
         for (uint8 level = 1; level <= MAX_UPLINE; ++level) counts[level - 1] = levelTeamCount[account][level];
     }
-    /// @notice Re-checks all of `account`'s Single-Leg positions. Permissionless.
+    /// @notice Re-checks all of `account`'s Single-Leg positions and pays any pool income that is now
+    /// backed and unlocked. Permissionless, so a keeper can push payouts after reserves grow.
     function syncSingleLeg(address account) external nonReentrant {
         if (participants[account].id == 0) revert SponsorNotRegistered(account);
         _updateRank(account);
-        _initLine();
         _processSingleLeg(account);
+        _queuePayout(account);
+        _flushPayouts();
     }
 
     /// @notice An account's Single-Leg positions and levels, and the current line length.
@@ -411,6 +430,7 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
             nonWorkingReserve -= nonWorkingAmount;
         }
         uint256 total = singleAmount + workingAmount + nonWorkingAmount;
+        if (total == 0) return;
         rankedPoolRewardsCredited[account] += total;
         _credit(account, singleAmount, keccak256("SINGLE_LEG_INCOME"));
         _credit(account, workingAmount, keccak256("WORKING_LEVEL_INCOME"));
@@ -508,6 +528,7 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
     function syncWorkingUpgrade(address account) external {
         uint8 level = workingLevel[account] + 1;
         if (_workingUpgradeFunded(account, level)) _completeLevel(account, true, level);
+        _flushPayouts();
     }
 
     function _workingUpgradeFunded(address account, uint8 level) private view returns (bool) {
@@ -563,16 +584,6 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
         if (host != address(0) && matrixFilled[host][level + 16] == level * 2) _completeLevel(host, false, level);
     }
 
-    /// @notice One-time live-proxy migration: lock previously queued Non-Working income using each
-    /// member's current completed level, because the old aggregate did not retain a level breakdown.
-    function migrateNonWorkingDirectLocks(address[] calldata accounts) external onlyOwner {
-        for (uint256 i; i < accounts.length; ++i) {
-            address account = accounts[i];
-            uint8 level = nonWorkingLevel[account];
-            if (level > 2) pendingNonWorkingByDirects[account][level - 2] = pendingNonWorkingPoolIncome[account];
-        }
-    }
-
     /// @dev Completion advances the member once. Working distributions are queued per paying position;
     /// Non-Working distributions are queued from the full matrix's turnover less the upgrade.
     function _completeLevel(address account, bool working, uint8 level) private {
@@ -610,6 +621,7 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
         }
         uint8 previous = starRank[account];
         if (next == previous) return;
+        _queuePayout(account);
         // Settle royalty earned in the old club under the old rank's claim rule, then move clubs.
         _settleClub(account);
         starRank[account] = next;
@@ -662,12 +674,12 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
         uint256 participantAmount = amount * 8_000 / BPS;
         uint256 u1Amount = amount * 1_000 / BPS;
         uint256 upperAmount = amount - participantAmount - u1Amount;
-        if (working) pendingWorkingPoolIncome[account] += participantAmount;
+        if (working) _queueWorkingIncome(account, participantAmount);
         else _queueNonWorkingIncome(account, participantAmount, level);
 
         address upline = participants[account].sponsor;
         if (_eligibleUpline(upline)) {
-            if (working) pendingWorkingPoolIncome[upline] += u1Amount;
+            if (working) _queueWorkingIncome(upline, u1Amount);
             else _queueNonWorkingIncome(upline, u1Amount, level);
         }
         if (upline != address(0)) upline = participants[upline].sponsor;
@@ -675,7 +687,7 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
         uint256 share = upperAmount / 8;
         for (uint8 i; i < 8 && upline != address(0); ++i) {
             if (_eligibleUpline(upline)) {
-                if (working) pendingWorkingPoolIncome[upline] += share;
+                if (working) _queueWorkingIncome(upline, share);
                 else _queueNonWorkingIncome(upline, share, level);
             }
             upline = participants[upline].sponsor;
@@ -683,32 +695,6 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
         emit PoolIncomeQueued(account, working ? 2 : 3, level, amount);
     }
 
-    /// @dev Before this upgrade positions equalled member ids; start the stored line from there.
-    function _initLine() private {
-        if (lineLength == 0) lineLength = memberCount;
-        if (singleLegCursorsUpdated) return;
-
-        unchecked {
-            uint64 members = _singleLegMembers(2);
-            uint64 next = lineLength > members ? lineLength - (members - 1) : 1;
-            if (lineCursor[2] > next) lineCursor[2] = next;
-
-            // Recheck legacy Level 3 eligibility in bounded batches. "Behind" is a subset of the total.
-            uint64 cursor = lineCursor[3];
-            uint64 behind = singleLegBehind[3];
-            uint64 reached = singleLegReached[2];
-            uint8 remaining = 32;
-            while (cursor > 1 && reached - behind < _singleLegMembers(3)) {
-                if (_levelOf(--cursor) >= 2) --behind;
-                if (--remaining == 0) break;
-            }
-            if (remaining != 0) singleLegCursorsUpdated = true;
-            if (cursor != lineCursor[3]) {
-                lineCursor[3] = cursor;
-                singleLegBehind[3] = behind;
-            }
-        }
-    }
     function _lineLen() private view returns (uint64) {
         return lineLength == 0 ? memberCount : lineLength;
     }
@@ -732,7 +718,6 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
     /// cursor: every position before lineCursor[L] already has enough qualified members after it.
     function _sweepLine() private {
         for (uint8 level = 1; level <= 10; ++level) {
-            if (level == 3 && !singleLegCursorsUpdated) continue;
             for (;;) {
                 uint64 position = _cursor(level);
                 if (position > lineLength) break;
@@ -778,7 +763,6 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
         ) {
             uint256 ownAmount = _singleLegIncome(level) * tokenUnit;
             if (level == 3) {
-                if (!singleLegCursorsUpdated) break;
                 if (primary) {
                     uint256 reentryAmount = 9 * tokenUnit;
                     ownAmount -= reentryAmount;
@@ -791,11 +775,12 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
                 }
             }
             pendingSingleLegIncome[account] += ownAmount;
+            _queuePayout(account);
             address u1 = participants[account].sponsor;
             address u2 = u1 == address(0) ? address(0) : participants[u1].sponsor;
             uint256 uplineAmount = _singleLegUpline(level) * tokenUnit;
-            if (_eligibleUpline(u1)) pendingSingleLegIncome[u1] += uplineAmount;
-            if (_eligibleUpline(u2)) pendingSingleLegIncome[u2] += uplineAmount;
+            if (_eligibleUpline(u1)) { pendingSingleLegIncome[u1] += uplineAmount; _queuePayout(u1); }
+            if (_eligibleUpline(u2)) { pendingSingleLegIncome[u2] += uplineAmount; _queuePayout(u2); }
             if (primary) singleLegLevel[account] = level;
             else reentryLevel[account] = level;
             // This position now counts for Level `level + 1` of every position before it.
@@ -817,9 +802,16 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
         delete pending[account];
     }
 
+    function _queueWorkingIncome(address account, uint256 amount) private {
+        if (amount == 0) return;
+        pendingWorkingPoolIncome[account] += amount;
+        _queuePayout(account);
+    }
+
     function _queueNonWorkingIncome(address account, uint256 amount, uint8 level) private {
         if (amount == 0) return;
         pendingNonWorkingPoolIncome[account] += amount;
+        _queuePayout(account);
         uint8 required = level <= 2 ? 0 : level - 2;
         if (required != 0) pendingNonWorkingByDirects[account][required] += amount;
     }
@@ -906,7 +898,7 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
         uint256 amount = pendingFiveStarReward(account);
         fiveStarRewardDebt[account] += amount * ACC;
         fiveStarLiability -= amount;
-        _creditOrHoldRoyalty(account, amount, keccak256("FIVE_STAR_ROYALTY"));
+        _creditOrHoldRoyalty(account, amount, FIVE_STAR_ROYALTY);
     }
     /// @dev Holds each club's share until the completed UTC week is closed.
     function _distributeRoyalty(uint256 royalty) private {
@@ -966,7 +958,7 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
         if (amount == 0) return;
         clubRewardDebt[account] += amount * ACC;
         clubLiability -= amount;
-        _creditOrHoldRoyalty(account, amount, keccak256("STAR_CLUB_ROYALTY"));
+        _creditOrHoldRoyalty(account, amount, STAR_CLUB_ROYALTY);
     }
     function _creditOrHoldRoyalty(address account, uint256 amount, bytes32 reason) private {
         if (amount == 0) return;
@@ -982,20 +974,58 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
         if (amount == 0 || !royaltyClaimable(account)) return;
         heldRoyalty[account] = 0;
         heldRoyaltyLiability -= amount;
-        _credit(account, amount, keccak256("STAR_CLUB_ROYALTY"));
+        _credit(account, amount, STAR_CLUB_ROYALTY);
     }
     function _distributeFiveStar(uint256 amount) private {
         if (amount == 0) return;
         fiveStarLiability += amount;
         accFiveStarRewardPerMember += amount * ACC / totalFiveStarWeight;
     }
+    /// @dev Royalty is held in `claimable` for claim(). Every other income is owed to the wallet and paid by
+    /// _flushPayouts() before the transaction ends.
     function _credit(address account, uint256 amount, bytes32 reason) private {
         if (amount == 0) return;
-        claimable[account] += amount;
         totalGrossRewards += amount;
         incomeByReason[account][reason] += amount;
         incomeCountByReason[account][reason]++;
         emit RewardCredited(account, amount, reason);
+        if (reason == STAR_CLUB_ROYALTY || reason == FIVE_STAR_ROYALTY) {
+            claimable[account] += amount;
+        } else {
+            unpaidIncome[account] += amount;
+            _queuePayout(account);
+        }
+    }
+
+    /// @dev Callers pass registered members only (never the zero address).
+    function _queuePayout(address account) private {
+        payoutQueue.push(account);
+    }
+
+    /// @dev Settles queued members' backed pool income and sends everything they are owed. Entries are only
+    /// pushed by work done earlier in the same transaction, so the queue is always emptied. Each payment
+    /// carries the same 15% royalty and 5% development share as a withdrawal. Duplicate entries are skipped.
+    function _flushPayouts() private {
+        uint256 royalty;
+        uint256 development;
+        while (payoutQueue.length != 0) {
+            address account = payoutQueue[payoutQueue.length - 1];
+            payoutQueue.pop();
+            _settlePoolRewards(account);
+            uint256 gross = unpaidIncome[account];
+            if (gross == 0) continue;
+            unpaidIncome[account] = 0;
+            totalClaimedGross += gross;
+            totalWithdrawnGross[account] += gross;
+            uint256 fee = gross * ROYALTY_BPS / BPS;
+            uint256 dev = gross * DEVELOPMENT_BPS / BPS;
+            royalty += fee;
+            development += dev;
+            paymentToken.safeTransfer(account, gross - fee - dev);
+            emit RewardPaid(account, gross, gross - fee - dev);
+        }
+        if (development != 0) paymentToken.safeTransfer(developmentFund, development);
+        _distributeRoyalty(royalty);
     }
     function _receiveExact(address from, uint256 amount) private {
         uint256 beforeBalance = paymentToken.balanceOf(address(this));

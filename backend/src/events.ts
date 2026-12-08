@@ -28,6 +28,16 @@ export const clubRoyaltyDistributed = parseAbiItem(
 export const claimed = parseAbiItem(
   "event Claimed(address indexed account, uint256 gross, uint256 net, uint256 royalty, uint256 development)",
 );
+/** Income paid straight to the wallet as it is earned. Stored as a withdrawal alongside claims. */
+export const rewardPaid = parseAbiItem(
+  "event RewardPaid(address indexed account, uint256 gross, uint256 net)",
+);
+
+/** Royalty and development shares of a direct payment: the contract takes 15% and 5% of the gross. */
+export function splitDirectPayment(gross: bigint, net: bigint) {
+  const royalty = gross * 1_500n / 10_000n;
+  return { royalty, development: gross - net - royalty };
+}
 
 /** Every reason code the protocol passes to `_credit`. Stored by name so the API stays readable. */
 export const REWARD_REASONS = [

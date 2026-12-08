@@ -2,11 +2,11 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
 import { ConnectButton } from "@rainbow-me/rainbowkit";
-import { ArrowRight, ArrowUpRight, Award, Calendar, Check, ChevronLeft, ChevronRight, Clock, Coins, Copy, Crown, ExternalLink, Eye, Fuel, Layers, LayoutGrid, Lock, LockOpen, MessageCircle, Network, Send, Share2, ShieldCheck, TrendingUp, Trophy, UserRoundCheck, Users, Wallet, WalletCards, Zap } from "lucide-react";
-import { decodeFunctionResult, encodeFunctionData, isAddress, zeroAddress, type Address } from "viem";
-import { useAccount, useBalance, usePublicClient, useReadContract, useReadContracts, useSwitchChain, useWaitForTransactionReceipt, useWriteContract } from "wagmi";
-import { chainId as requiredChainId, deploymentError, explorerUrl, genesisSponsor, protocolAddress, testTokenAddress, walletConnectEnabled } from "./config";
-import { erc20Abi, mockUsdtAbi, protocolAbi } from "./contracts/abi";
+import { ArrowRight, ArrowUpRight, Award, Calendar, Check, ChevronLeft, ChevronRight, Clock, Coins, Copy, Crown, ExternalLink, Eye, Layers, LayoutGrid, Lock, LockOpen, MessageCircle, Network, Send, Share2, ShieldCheck, TrendingUp, Trophy, UserRoundCheck, Users, Wallet, WalletCards, Zap } from "lucide-react";
+import { isAddress, zeroAddress, type Address } from "viem";
+import { useAccount, usePublicClient, useReadContract, useReadContracts, useSwitchChain, useWaitForTransactionReceipt, useWriteContract } from "wagmi";
+import { chainId as requiredChainId, deploymentError, explorerUrl, genesisSponsor, protocolAddress, walletConnectEnabled } from "./config";
+import { erc20Abi, protocolAbi } from "./contracts/abi";
 import { useUi } from "./store/ui";
 import { formatToken, memberCode, shortAddress, tokenUnit } from "./utils/format";
 import { incomeName, incomeStreams, useClubFunds, useIncomeHistory, useLedger, usePoolSources, type CreditSource, type LedgerFilter } from "./income";
@@ -65,7 +65,7 @@ export default function App() {
       <div className="globalnav-inner">
         <button className="wordmark" onClick={() => setView("landing")} aria-label="Open Protocol home"><img className="brand-logo" src="/brand/logo-mark-192.png" alt="" width={44} height={44}/><span className="brand-copy"><b>Open Protocol</b><small>On-chain membership network</small></span></button>
         <nav>{nav.map(([key, label]) => <button key={key} className={view === key ? "active" : ""} onClick={() => setView(key)}>{label}</button>)}</nav>
-        <div className="globalnav-right"><GetTestUsdtButton/><ConnectButton accountStatus="address" chainStatus="none" showBalance={false} label="Connect"/></div>
+        <div className="globalnav-right"><ConnectButton accountStatus="address" chainStatus="none" showBalance={false} label="Connect"/></div>
       </div>
     </header>
 
@@ -91,46 +91,15 @@ export default function App() {
       </AnimatePresence>
     </main>
 
-    <SiteFooter note={<>This is a testnet validation build. It promises no returns and is not ready for mainnet. Read OPEN_QUESTIONS.md before any deployment.</>}/>
+    <SiteFooter note={<>Live on BNB Smart Chain mainnet. Registration uses real USDT. The protocol promises no returns.</>}/>
   </div>;
 }
 
-const TEST_USDT_AMOUNT = 1_000_000_000n; // 1,000 MockUSDT (6 decimals)
-
-function GetTestUsdtButton() {
-  const { address, chainId: connectedChainId } = useAccount();
-  const { switchChain } = useSwitchChain();
-  const mint = useWriteContract();
-  const receipt = useWaitForTransactionReceipt({ hash: mint.data, chainId: 97 });
-  const [flash, setFlash] = useState<string>();
-
-  useEffect(() => {
-    if (receipt.isSuccess) { setFlash("+1,000 USDT received"); const t = setTimeout(() => { setFlash(undefined); mint.reset(); }, 4000); return () => clearTimeout(t); }
-  }, [receipt.isSuccess]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    if (!mint.error) return;
-    const msg = /insufficient funds|gas required exceeds/i.test(mint.error.message) ? "Need test BNB for gas"
-      : /user rejected|user denied/i.test(mint.error.message) ? "Cancelled" : "Mint failed";
-    setFlash(msg); const t = setTimeout(() => { setFlash(undefined); mint.reset(); }, 4000); return () => clearTimeout(t);
-  }, [mint.error]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  if (requiredChainId !== 97 || !testTokenAddress || !address) return null;
-  const wrongChain = connectedChainId !== 97;
-  const busy = mint.isPending || receipt.isLoading;
-  const label = flash ?? (mint.isPending ? "Confirm in wallet…" : receipt.isLoading ? "Minting…" : wrongChain ? "Switch to get Test USDT" : "Get Test USDT");
-  const onClick = () => {
-    if (busy) return;
-    if (wrongChain) { switchChain({ chainId: 97 }); return; }
-    mint.writeContract({ address: testTokenAddress!, abi: mockUsdtAbi, functionName: "mint", args: [address, TEST_USDT_AMOUNT], chainId: 97 });
-  };
-  return <button className="test-usdt-btn" disabled={busy} onClick={onClick} title="Mint 1,000 MockUSDT (testnet only, no monetary value)"><Coins size={14}/> {label}</button>;
-}
-
 const faqs = [
-  ["What does it cost to join?", requiredChainId === 97 ? "One fixed registration of 30 test USDT with no monetary value." : "One fixed registration of 30 USDT on BNB Smart Chain."],
+  ["What does it cost to join?", "One fixed registration of 30 USDT on BNB Smart Chain."],
   ["Who holds the funds?", "The smart contract holds and accounts for pool reserves. The disclosed UUPS proxy owner can authorize implementation upgrades."],
-  ["Why do I need a sponsor?", "Every member joins under an existing member, and the link is recorded on-chain permanently. If you were not invited, the verified testnet sponsor is filled in for you."],
-  ["What do I need to get started?", "A BSC-compatible wallet such as MetaMask, Trust Wallet or SafePal, and a little test BNB for gas. Test USDT can be minted in one click during registration."],
+  ["Why do I need a sponsor?", "Every member joins under an existing member, and the link is recorded on-chain permanently. If you were not invited, the verified default sponsor is filled in for you."],
+  ["What do I need to get started?", "A BSC-compatible wallet such as MetaMask, Trust Wallet or SafePal, holding at least 30 USDT (BEP-20) plus a little BNB for network fees."],
   ["Does this guarantee returns?", "No. Participation carries financial, token, contract, governance and network risk. Verify the deployment and independent reviews first."],
 ] as const;
 
@@ -138,7 +107,7 @@ const features = [
   { icon: Lock, title: "Rules in public code", copy: "Allocations and reward logic are verifiable on-chain. Upgrades are controlled by the disclosed proxy owner." },
   { icon: Zap, title: "One transaction, fully settled", copy: "Your entry reaches every pool together. The whole transaction succeeds, or none of it does." },
   { icon: Eye, title: "Every number has a trail", copy: "Member activity, volume, and balances come from the chain and remain open to inspection." },
-  { icon: WalletCards, title: "Your wallet stays yours", copy: "You approve every movement, and claimed rewards return directly to the wallet you control." },
+  { icon: WalletCards, title: "Your wallet stays yours", copy: "Income is paid straight to the wallet you control the moment it is earned. Only royalty waits for you to withdraw it." },
 ];
 
 function Overview({ memberCount, total, ticket, registered, onParticipate, onDashboard, onMechanics }: { memberCount?: bigint; total?: bigint; ticket?: bigint; registered: boolean; onParticipate: () => void; onDashboard: () => void; onMechanics: () => void }) {
@@ -149,7 +118,7 @@ function Overview({ memberCount, total, ticket, registered, onParticipate, onDas
     <section className="home-hero">
       <div className="wrap-wide home-hero-grid">
         <div className="home-hero-copy">
-          <div className="environment-badge"><i/> Live on BNB Smart Chain testnet</div>
+          <div className="environment-badge"><i/> Live on BNB Smart Chain</div>
           <h1>One membership. A network you can actually verify</h1>
           <p>Join with {price} USDT, see exactly how the contract allocates it, and follow every reward credit from the network to your wallet.</p>
           <div className="home-actions">
@@ -188,7 +157,7 @@ function Overview({ memberCount, total, ticket, registered, onParticipate, onDas
           {[
             { icon: WalletCards, title: "Connect wallet", copy: "Use MetaMask, Trust Wallet, SafePal or any BSC wallet.", tag: "Free" },
             { icon: UserRoundCheck, title: "Confirm sponsor", copy: "Your referral link fills this in. We verify it on-chain.", tag: "Automatic" },
-            { icon: Coins, title: "Add test funds", copy: "Mint free test USDT in one click. Test BNB covers gas.", tag: "Testnet only" },
+            { icon: Coins, title: "Fund your wallet", copy: "Hold the USDT (BEP-20) registration amount plus a little BNB for gas.", tag: "BNB Smart Chain" },
             { icon: ShieldCheck, title: "Approve & join", copy: `Approve exactly ${price} USDT, then confirm registration.`, tag: "2 confirmations" },
           ].map(({ icon: Icon, title, copy, tag }, index) => <article key={title}><div className="flow-top"><span><Icon size={19}/></span><small>STEP 0{index + 1}</small></div><h3>{title}</h3><p>{copy}</p><em>{tag}</em>{index < 3 && <i><ChevronRight size={16}/></i>}</article>)}
         </div>
@@ -197,8 +166,8 @@ function Overview({ memberCount, total, ticket, registered, onParticipate, onDas
 
     <section className="after-join">
       <div className="wrap-wide after-join-grid">
-        <div className="dashboard-preview"><div className="preview-top"><span><i/> Member dashboard</span><small>Live on-chain</small></div><div className="preview-balance"><small>Available to claim</small><b>0.00 <em>USDT</em></b></div><div className="preview-metrics"><span><small>Directs</small><b>0</b></span><span><small>Team</small><b>0</b></span><span><small>Rank</small><b>Member</b></span></div></div>
-        <div className="after-copy"><small>Your dashboard</small><h2>Your network, at a glance</h2><p>See who joined, what moved, which rewards arrived, and what is ready to claim—without digging through transactions.</p><ul><li><Check size={14}/> Referral link and team growth</li><li><Check size={14}/> Income from every pool</li><li><Check size={14}/> Matrix and level views</li><li><Check size={14}/> One-click claims</li></ul><button className="home-ghost" onClick={onMechanics}>Read the reward rules <ChevronRight size={15}/></button></div>
+        <div className="dashboard-preview"><div className="preview-top"><span><i/> Member dashboard</span><small>Live on-chain</small></div><div className="preview-balance"><small>Paid to your wallet</small><b>0.00 <em>USDT</em></b></div><div className="preview-metrics"><span><small>Directs</small><b>0</b></span><span><small>Team</small><b>0</b></span><span><small>Rank</small><b>Member</b></span></div></div>
+        <div className="after-copy"><small>Your dashboard</small><h2>Your network, at a glance</h2><p>See who joined, what moved, and which rewards were paid to your wallet—without digging through transactions.</p><ul><li><Check size={14}/> Referral link and team growth</li><li><Check size={14}/> Income from every pool</li><li><Check size={14}/> Matrix and level views</li><li><Check size={14}/> Income paid straight to your wallet</li></ul><button className="home-ghost" onClick={onMechanics}>Read the reward rules <ChevronRight size={15}/></button></div>
       </div>
     </section>
 
@@ -211,30 +180,26 @@ function Overview({ memberCount, total, ticket, registered, onParticipate, onDas
 
     <section className="home-final">
       <div className="wrap home-final-inner">
-        <h2>{registered ? "Your network is moving" : "See it work before you commit"}</h2>
-        <p>{registered ? "Open your dashboard to share your link, follow new activity, and track every reward." : "Create a testnet membership with free test tokens and explore the complete experience."}</p>
+        <h2>{registered ? "Your network is moving" : "Ready to join?"}</h2>
+        <p>{registered ? "Open your dashboard to share your link, follow new activity, and track every reward." : "Create your membership on BNB Smart Chain and follow every reward on-chain."}</p>
         <button className="pill" onClick={primary.onClick}>{primary.label}</button>
       </div>
     </section>
 
-    <section className="overview-disclaimer"><div className="wrap-wide"><ShieldCheck size={18}/><p>{requiredChainId === 97 ? <><b>Testnet validation build.</b> Test USDT has no monetary value.</> : <><b>BNB Smart Chain mainnet.</b> Registration uses real USDT and requires wallet confirmation.</>} The protocol promises no returns and requires an independent audit before production use.</p>{protocolAddress && <a href={`${explorerUrl}/address/${protocolAddress}`} target="_blank" rel="noreferrer">View contract <ExternalLink size={12}/></a>}</div></section>
+    <section className="overview-disclaimer"><div className="wrap-wide"><ShieldCheck size={18}/><p><b>BNB Smart Chain mainnet.</b> Registration uses real USDT and requires wallet confirmation. The protocol promises no returns.</p>{protocolAddress && <a href={`${explorerUrl}/address/${protocolAddress}`} target="_blank" rel="noreferrer">View contract <ExternalLink size={12}/></a>}</div></section>
   </motion.div>;
 }
 
 function Participate({ address, currentChain, token, ticket, registered, refresh, onOpenDashboard }: { address?: Address; currentChain: number; token?: Address; ticket?: bigint; registered: boolean; refresh: () => void; onOpenDashboard: () => void }) {
-  const { connector } = useAccount();
   const { switchChain } = useSwitchChain();
   const refFromUrl = new URLSearchParams(location.search).get("ref") ?? "";
   const [sponsor, setSponsor] = useState(refFromUrl || genesisSponsor || "");
   const [editingSponsor, setEditingSponsor] = useState(false);
-  const [assetStatus, setAssetStatus] = useState<"idle" | "adding" | "added" | "unsupported">("idle");
-  const [walletProviderBalance, setWalletProviderBalance] = useState<bigint>();
-  const paymentToken = token ?? (requiredChainId === 97 ? testTokenAddress : undefined);
-  const effectiveTicket = ticket ?? (requiredChainId === 97 ? 25_000_000n : undefined);
+  const paymentToken = token;
+  const effectiveTicket = ticket;
   const { data: allowance, refetch: refetchAllowance } = useReadContract({ address: paymentToken ?? zeroAddress, abi: erc20Abi, functionName: "allowance", args: [address ?? zeroAddress, protocolAddress ?? zeroAddress], chainId: requiredChainId, query: { enabled: Boolean(paymentToken && address && protocolAddress) } });
   const balanceToken = paymentToken;
-  const { data: balance, refetch: refetchBalance } = useReadContract({ address: balanceToken ?? zeroAddress, abi: erc20Abi, functionName: "balanceOf", args: [address ?? zeroAddress], chainId: requiredChainId, query: { enabled: Boolean(balanceToken && address), refetchInterval: 2_000, staleTime: 0 } });
-  const { data: gasBalance } = useBalance({ address, chainId: requiredChainId, query: { enabled: Boolean(address) && currentChain === requiredChainId } });
+  const { data: balance } = useReadContract({ address: balanceToken ?? zeroAddress, abi: erc20Abi, functionName: "balanceOf", args: [address ?? zeroAddress], chainId: requiredChainId, query: { enabled: Boolean(balanceToken && address), refetchInterval: 2_000, staleTime: 0 } });
   const sponsorAddressValid = isAddress(sponsor) && sponsor.toLowerCase() !== address?.toLowerCase();
   const sponsorRead = useReadContract({
     ...(protocolAddress ? { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId } : { address: zeroAddress, abi: protocolAbi, chainId: requiredChainId }),
@@ -242,38 +207,13 @@ function Participate({ address, currentChain, token, ticket, registered, refresh
     args: [sponsorAddressValid ? sponsor as Address : zeroAddress],
     query: { enabled: configured && sponsorAddressValid, retry: 2 },
   });
-  const mint = useWriteContract(); const approve = useWriteContract(); const register = useWriteContract();
-  const mintReceipt = useWaitForTransactionReceipt({ hash: mint.data, chainId: requiredChainId });
+  const approve = useWriteContract(); const register = useWriteContract();
   const approveReceipt = useWaitForTransactionReceipt({ hash: approve.data, chainId: requiredChainId });
   const registerReceipt = useWaitForTransactionReceipt({ hash: register.data, chainId: requiredChainId });
   const registrationHandled = useRef(false);
   const joinRequested = useRef(false);
   const registrationStarted = useRef(false);
   const approved = effectiveTicket !== undefined && allowance !== undefined && allowance >= effectiveTicket;
-  useEffect(() => { setWalletProviderBalance(undefined); }, [address]);
-  useEffect(() => {
-    if (!mintReceipt.isSuccess || !connector || !address || !balanceToken) return;
-    let active = true;
-    const verifyWalletBalance = async () => {
-      try {
-        const provider = await connector.getProvider() as { request?: (request: { method: string; params?: unknown }) => Promise<unknown> };
-        if (!provider.request) return;
-        const result = await provider.request({
-          method: "eth_call",
-          params: [{ to: balanceToken, data: encodeFunctionData({ abi: erc20Abi, functionName: "balanceOf", args: [address] }) }, "latest"],
-        });
-        if (active && typeof result === "string") {
-          setWalletProviderBalance(decodeFunctionResult({ abi: erc20Abi, functionName: "balanceOf", data: result as `0x${string}` }) as bigint);
-        }
-      } catch {
-        // The public-chain read continues polling if this wallet does not support eth_call.
-      }
-    };
-    void refetchBalance();
-    void verifyWalletBalance();
-    const retry = window.setTimeout(() => { void refetchBalance(); void verifyWalletBalance(); }, 3_000);
-    return () => { active = false; window.clearTimeout(retry); };
-  }, [mintReceipt.isSuccess, mintReceipt.data?.transactionHash, connector, address, balanceToken, refetchBalance]);
   useEffect(() => {
     if (!approveReceipt.isSuccess) return;
     void refetchAllowance();
@@ -290,28 +230,9 @@ function Participate({ address, currentChain, token, ticket, registered, refresh
   }, [registerReceipt.isSuccess, refresh, onOpenDashboard]);
   const isConfiguredGenesis = Boolean(genesisSponsor) && sponsor.toLowerCase() === genesisSponsor?.toLowerCase();
   const validSponsor = sponsorAddressValid && (isConfiguredGenesis || Boolean(sponsorRead.data && sponsorRead.data.id > 0n));
-  const displayedBalance = walletProviderBalance ?? balance;
+  const displayedBalance = balance;
   const hasBalance = effectiveTicket !== undefined && displayedBalance !== undefined && displayedBalance >= effectiveTicket;
-  const busy = mint.isPending || mintReceipt.isLoading || approve.isPending || approveReceipt.isLoading || register.isPending || registerReceipt.isLoading;
-  const showTestFaucet = requiredChainId === 97 && Boolean(testTokenAddress);
-  const testTokenMatches = Boolean(paymentToken && testTokenAddress && paymentToken.toLowerCase() === testTokenAddress.toLowerCase());
-  const testTokenCompatible = !paymentToken || testTokenMatches;
-  const needsTestBnb = gasBalance?.value === 0n;
-  const canUseTestFundsButton = Boolean(address) && testTokenCompatible && !busy;
-  const mintButtonLabel = mint.isPending ? "Confirm in wallet…" : mintReceipt.isLoading ? "Minting…" : currentChain !== 97 ? "Switch network" : "Get 1,000 test USDT";
-  const handleTestFunds = () => {
-    if (!address || busy || !testTokenCompatible) return;
-    if (currentChain !== 97) {
-      switchChain({ chainId: 97 });
-      return;
-    }
-    if (needsTestBnb) {
-      window.open("https://www.bnbchain.org/en/testnet-faucet", "_blank", "noopener,noreferrer");
-      return;
-    }
-    mint.reset();
-    mint.writeContract({ address: testTokenAddress!, abi: mockUsdtAbi, functionName: "mint", args: [address, 1_000_000_000n], chainId: 97 });
-  };
+  const busy = approve.isPending || approveReceipt.isLoading || register.isPending || registerReceipt.isLoading;
   const handleJoin = () => {
     if (!protocolAddress || !paymentToken || !effectiveTicket || !validSponsor || !hasBalance || busy) return;
     registrationHandled.current = false;
@@ -326,17 +247,10 @@ function Participate({ address, currentChain, token, ticket, registered, refresh
     }
     approve.writeContract({ address: paymentToken, abi: erc20Abi, functionName: "approve", args: [protocolAddress, effectiveTicket], chainId: requiredChainId });
   };
-  const mintErrorMessage = mint.error && (/insufficient funds|gas required exceeds allowance/i.test(mint.error.message)
-    ? "Your wallet needs BSC Testnet BNB to pay the mint transaction fee. Get free test BNB from the faucet below, then try again."
-    : /current chain.*does not match|chain mismatch/i.test(mint.error.message)
-      ? "Your wallet is on the wrong network. Switch it to BNB Smart Chain Testnet (chain ID 97), then mint again."
-    : /user rejected|user denied/i.test(mint.error.message)
-      ? "The mint transaction was cancelled in your wallet."
-      : mint.error.message.split("\n")[0]);
-  const transactionError = mintErrorMessage ?? (approve.error && (/user rejected|user denied/i.test(approve.error.message)
+  const transactionError = (approve.error && (/user rejected|user denied/i.test(approve.error.message)
     ? "The approval was cancelled in your wallet."
     : /current chain.*does not match|chain mismatch/i.test(approve.error.message)
-      ? `Your wallet is on the wrong network. Switch it to ${requiredChainId === 97 ? "BSC Testnet" : "BNB Smart Chain"} (chain ID ${requiredChainId}), then approve again.`
+      ? `Your wallet is on the wrong network. Switch it to BNB Smart Chain (chain ID ${requiredChainId}), then approve again.`
     : /undefined.*invalid|address.*undefined/i.test(approve.error.message)
       ? "The protocol or USDT contract address is unavailable. Refresh the page before approving."
     : approve.error.message.split("\n")[0])) ?? (register.error && (/AlreadyRegistered/i.test(register.error.message)
@@ -350,31 +264,16 @@ function Participate({ address, currentChain, token, ticket, registered, refresh
             : /user rejected|user denied/i.test(register.error.message)
               ? "Registration was cancelled in your wallet."
               : /current chain.*does not match|chain mismatch/i.test(register.error.message)
-                ? `Your wallet is on the wrong network. Switch it to ${requiredChainId === 97 ? "BSC Testnet" : "BNB Smart Chain"} (chain ID ${requiredChainId}), then register again.`
+                ? `Your wallet is on the wrong network. Switch it to BNB Smart Chain (chain ID ${requiredChainId}), then register again.`
               : register.error.message.split("\n")[0]));
-  const addTokenToWallet = async () => {
-    if (!connector || !testTokenAddress) return;
-    setAssetStatus("adding");
-    try {
-      const provider = await connector.getProvider() as { request?: (request: { method: string; params?: unknown }) => Promise<unknown> };
-      if (!provider.request) throw new Error("wallet_watchAsset is unavailable");
-      const added = await provider.request({
-        method: "wallet_watchAsset",
-        params: { type: "ERC20", options: { address: testTokenAddress, symbol: "USDT", decimals: 6 } },
-      });
-      setAssetStatus(added === false ? "idle" : "added");
-    } catch {
-      setAssetStatus("unsupported");
-    }
-  };
   const sponsorMessage = !sponsor ? "Paste the wallet address of the member who invited you." : !sponsorAddressValid ? "Enter a valid wallet address that is not your own." : sponsorRead.isLoading ? "Checking this sponsor on-chain…" : validSponsor ? "Sponsor verified on-chain." : "This address is not a registered member.";
   const onRequiredChain = currentChain === requiredChainId;
-  const networkName = requiredChainId === 97 ? "BSC Testnet" : "BNB Smart Chain";
-  const price = effectiveTicket === undefined ? (requiredChainId === 97 ? "25" : "30") : formatToken(effectiveTicket);
+  const networkName = "BNB Smart Chain";
+  const price = effectiveTicket === undefined ? "30" : formatToken(effectiveTicket);
   const stepDone = [Boolean(address && onRequiredChain), validSponsor && !editingSponsor, hasBalance, false];
   const active = registered ? -1 : stepDone.findIndex(done => !done);
   const progress = registered ? 100 : Math.round((stepDone.filter(Boolean).length / 4) * 100);
-  const lastTx = registerReceipt.data?.transactionHash ?? approveReceipt.data?.transactionHash ?? mintReceipt.data?.transactionHash;
+  const lastTx = registerReceipt.data?.transactionHash ?? approveReceipt.data?.transactionHash;
 
   const renderStep = (index: number, title: string, summary: ReactNode, body: ReactNode, action?: ReactNode) => {
     const state = index === active ? "active" : stepDone[index] ? "done" : "locked";
@@ -390,7 +289,7 @@ function Participate({ address, currentChain, token, ticket, registered, refresh
   return <motion.div {...fade}>
     <section className="wz-hero">
       <div className="wrap-wide">
-        <div className="environment-badge"><i/> {requiredChainId === 97 ? "BSC TESTNET · TEST TOKENS ONLY" : "BNB SMART CHAIN"}</div>
+        <div className="environment-badge"><i/> BNB SMART CHAIN MAINNET</div>
         <h1>{registered ? "You're a member." : "Create your membership"}</h1>
         <p>{registered ? "Registration is complete and your dashboard is ready." : "Four short steps. Only the step you're on needs your attention."}</p>
         <div className="wz-progress"><div><i style={{ width: `${progress}%` }}/></div><span>{registered ? "Complete" : `Step ${active + 1} of 4`}</span></div>
@@ -427,16 +326,9 @@ function Participate({ address, currentChain, token, ticket, registered, refresh
             </>,
             <button className="wz-change" onClick={() => setEditingSponsor(true)}>Change</button>)}
 
-          {renderStep(2, requiredChainId === 97 ? "Add test funds" : "Fund your wallet",
+          {renderStep(2, "Fund your wallet",
             <>{formatToken(displayedBalance)} USDT available</>,
-            showTestFaucet ? <>
-              <p>You need {price} USDT to register and a little BNB for network fees. On testnet both are free.</p>
-              <div className="wz-checklist">
-                <div className={needsTestBnb ? "" : "ok"}><span>{needsTestBnb ? <Fuel size={16}/> : <Check size={16}/>}</span><div><b>Test BNB for gas</b><em>{gasBalance ? `${Number(gasBalance.formatted).toFixed(4)} BNB` : "Checking…"}</em></div>{needsTestBnb && <a className="wz-mini" href="https://www.bnbchain.org/en/testnet-faucet" target="_blank" rel="noreferrer">Get test BNB <ExternalLink size={11}/></a>}</div>
-                <div className={hasBalance ? "ok" : ""}><span>{hasBalance ? <Check size={16}/> : <Coins size={16}/>}</span><div><b>Test USDT</b><em>{formatToken(displayedBalance)} of {price} required</em></div><button className="wz-mini primary" disabled={!canUseTestFundsButton || needsTestBnb} onClick={handleTestFunds}>{mintButtonLabel}</button></div>
-              </div>
-              <button className="wz-link" disabled={assetStatus === "adding"} onClick={addTokenToWallet}>{assetStatus === "added" ? "Test USDT added to your wallet" : assetStatus === "unsupported" ? `Import ${shortAddress(testTokenAddress)} manually (6 decimals)` : "Show test USDT in my wallet"}</button>
-            </> : <p>Your wallet needs at least {price} USDT plus a little BNB for fees. Current balance: {formatToken(displayedBalance)} USDT.</p>)}
+            <p>Your wallet needs at least {price} USDT plus a little BNB for fees. Current balance: {formatToken(displayedBalance)} USDT.</p>)}
 
           {renderStep(3, "Join Open Protocol",
             null,
@@ -818,7 +710,7 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
     : { label: `Level ${nextRule.qualifiedLevel} members`, value: qualifiedAt(nextRule.qualifiedLevel), target: Math.max(1, nextRule.qualifiedCount), detail: `Members ${nextRule.qualifiedLevel} levels down your referral tree, from any of your directs. Club income is claimable with ${rules.clubClaimDirects[nextRank]} directs.` };
   const topRule = rules.ranks[5];
   const rankProgress = topRank ? 100 : Math.min(100, rankRequirement.value / rankRequirement.target * 100);
-  const networkName = requiredChainId === 97 ? "BSC Testnet" : "BNB Smart Chain";
+  const networkName = "BNB Smart Chain";
   const weekEndMs = Number((currentWeek + 1n) * 7n * 24n * 60n * 60n) * 1000;
   const weekEnds = new Date(weekEndMs).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit", timeZoneName: "short" });
   const capLabel = rankCapText(rules.ranks[Math.max(1, Math.min(5, currentRank))]);
@@ -838,7 +730,7 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
         <p>{address ? "This wallet isn't a member yet. Registration takes about three minutes, and your dashboard opens as soon as it's done." : "Your balance, referral link, team and rank progress all live here. Connect the wallet you registered with."}</p>
         {address ? <button className="pill" onClick={onParticipate}>Start registration <ArrowRight size={16}/></button> : <ConnectButton label="Connect wallet" accountStatus="address" chainStatus="none" showBalance={false}/>}
         <div className="db-empty-perks">
-          <div><Wallet size={18}/><b>Live balance</b><span>Withdraw rewards in one click</span></div>
+          <div><Wallet size={18}/><b>Live balance</b><span>Income is paid to your wallet automatically; withdraw royalty here</span></div>
           <div><Share2 size={18}/><b>Referral link</b><span>Invite and track your directs</span></div>
           <div><Award size={18}/><b>Rank progress</b><span>See exactly what's next</span></div>
         </div>
@@ -919,7 +811,7 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
 
     <div className={`ti-action ${teamIncome.movable > 0n ? "ready" : blockedReason ? "locked" : ""}`}>
       <span className="ti-action-icon">{teamIncome.movable > 0n ? <Zap size={17}/> : blockedReason ? <Lock size={17}/> : <Clock size={17}/>}</span>
-      <div><b>{teamIncome.movable > 0n ? `${formatToken(teamIncome.movable)} USDT is included in Available balance` : blockedReason ? "Team income is locked for now" : "No pending team income"}</b><p>{blockedReason ?? (teamIncome.movable > 0n ? "It will be settled automatically in the same transaction when you withdraw." : "Your share (80% own, 10% U1, 10% across U2–U9) appears here as levels complete.")}</p></div>
+      <div><b>{teamIncome.movable > 0n ? `${formatToken(teamIncome.movable)} USDT is included in Available balance` : blockedReason ? "Team income is locked for now" : "No pending team income"}</b><p>{blockedReason ?? (teamIncome.movable > 0n ? "It is paid to your wallet automatically as soon as it is backed and unlocked." : "Your share (80% own, 10% U1, 10% across U2–U9) appears here as levels complete.")}</p></div>
     </div>
   </section>;
 
@@ -1387,7 +1279,7 @@ function IncomeLedger({ address, lifetime, withdrawn, withdrawals, balance, lock
         <span>Page {filter.page} of {pages}</span>
         <button className="db-btn" disabled={filter.page >= pages} onClick={() => setFilter({ ...filter, page: filter.page + 1 })}>Older <ChevronRight size={14}/></button>
       </div>}
-      <p className="db-foot-note">Entries come from the contract's RewardCredited and Claimed events. Withdrawals show the gross amount; the split shows what you received and what went to the star clubs and development.</p>
+      <p className="db-foot-note">Entries come from the contract's RewardCredited, RewardPaid and Claimed events. Income is paid to your wallet as it is earned and appears as a withdrawal; only royalty waits for you to withdraw it. Withdrawals show the gross amount; the split shows what you received and what went to the star clubs and development.</p>
     </div>
   </div>;
 }
@@ -1668,9 +1560,17 @@ const SINGLE_LEG_TABLE = [
   [10, 1, 6, 0, 1], [40, 2, 15, 0, 2], [35, 3, 35, 9, 3], [60, 5, 50, 0, 5], [250, 8, 150, 0, 10],
   [600, 11, 500, 0, 30], [1_000, 14, 1_500, 0, 100], [1_500, 17, 3_500, 0, 400], [2_500, 21, 10_000, 0, 1_000], [3_700, 25, 15_000, 0, 2_500],
 ] as const;
-const usdt = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 2 });
+const usdt = (value: bigint) => formatToken(value);
 
 type SingleLegLineData = NonNullable<ReturnType<typeof useSingleLegLine>["data"]>;
+type SingleLegLevel = {
+  level: number;
+  members: number;
+  directs: number;
+  income: bigint;
+  extra: bigint;
+  upline: bigint;
+};
 
 function singleLegTeamProgress(line: SingleLegLineData | undefined, level: number, target: number, reentry = false) {
   if (!line) return undefined;
@@ -1685,29 +1585,26 @@ function singleLegTeamProgress(line: SingleLegLineData | undefined, level: numbe
   return line.qualifiedLevel === level - 1 ? line.qualifiedAfter : undefined;
 }
 
-function useSingleLegLevels() {
+function useSingleLegLevels(): SingleLegLevel[] {
   const quotes = useReadContracts({
     allowFailure: true,
     contracts: protocolAddress ? Array.from({ length: 10 }, (_, index) => ({ address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "singleLegQuote" as const, args: [index + 1] as const })) : [],
     query: { enabled: configured, refetchInterval: 60_000, retry: 2 },
   });
-  const toUsdt = (v: bigint) => Number(v) / 1e6;
   return SINGLE_LEG_TABLE.map(([members, directNeed, income, extra, upline], index) => {
     const quote = quotes.data?.[index]?.result as SingleLegQuote | undefined;
     return quote
-      ? { level: index + 1, members: Number(quote[0]), directs: Number(quote[1]), income: toUsdt(quote[2]), extra: toUsdt(quote[3]), upline: toUsdt(quote[4]) }
-      : { level: index + 1, members, directs: directNeed, income, extra, upline };
+      ? { level: index + 1, members: Number(quote[0]), directs: Number(quote[1]), income: quote[2], extra: quote[3], upline: quote[4] }
+      : { level: index + 1, members, directs: directNeed, income: BigInt(income) * tokenUnit, extra: BigInt(extra) * tokenUnit, upline: BigInt(upline) * tokenUnit };
   });
 }
 
-type SingleLegLevel = ReturnType<typeof useSingleLegLevels>[number];
-
 function singleLegNetReward(level: SingleLegLevel, reentry = false) {
-  return level.income - (reentry ? 0 : level.extra);
+  return level.income - (reentry ? 0n : level.extra);
 }
 
 function singleLegAllocationNote(level: SingleLegLevel, reentry = false) {
-  if (reentry || level.extra === 0) return undefined;
+  if (reentry || level.extra === 0n) return undefined;
   return `${usdt(level.extra)} USDT funds re-entry`;
 }
 
@@ -1751,8 +1648,8 @@ function SingleLegTree({ address, directs, currentLevel, line, lineLoading, line
   const teamValue = line?.team ?? 0;
   const directValue = Number(directs ?? 0n);
   const done = line?.primaryLevel ?? currentLevel ?? 0;
-  const earned = levels.slice(0, done).reduce((sum, level) => sum + singleLegNetReward(level), 0);
-  const remaining = levels.slice(done).reduce((sum, level) => sum + singleLegNetReward(level), 0);
+  const earned = levels.slice(0, done).reduce((sum, level) => sum + singleLegNetReward(level), 0n);
+  const remaining = levels.slice(done).reduce((sum, level) => sum + singleLegNetReward(level), 0n);
 
   return <div className="progression-view sl">
     <div className="sl-explain">
@@ -1816,7 +1713,7 @@ function Mechanics() { return <motion.div {...fade}>
         ["A documented reward engine.", "Matrix income, uplines, levels, ranks, re-entry, weekly rewards and claims run under the published requirements."],
         ["Verification for anyone.", "Events, balances, recipients and accounting totals stay queryable by anyone, at any time."],
       ].map(([t, b], i) => <div className="tile" key={t}><small className="label">{String(i + 1).padStart(2, "0")}</small><h3>{t}</h3><p>{b}</p></div>)}</div>
-      <div className="wrap-wide"><div className="tile tile-dark notice-tile"><h3>{requiredChainId === 97 ? "For testnet validation only." : "Mainnet does not remove risk."}</h3><p>{requiredChainId === 97 ? "This build guarantees no returns and is not ready for mainnet without written rules approval, independent security audit and legal review." : "Participation guarantees no returns. Verify the proxy, implementation, owner, treasury addresses, audit evidence and legal disclosures before using real funds."}</p></div></div>
+      <div className="wrap-wide"><div className="tile tile-dark notice-tile"><h3>Mainnet does not remove risk.</h3><p>Participation guarantees no returns. Verify the proxy, implementation, owner, treasury addresses, audit evidence and legal disclosures before using real funds.</p></div></div>
     </section>
   </motion.div>;
 }

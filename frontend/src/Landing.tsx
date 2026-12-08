@@ -1,7 +1,7 @@
 import { motion } from "framer-motion";
 import { Activity, ArrowRight, Award, Check, ChevronRight, Crown, ExternalLink, Eye, GitBranch, Layers, Lock, Network, RefreshCw, ShieldCheck, Trophy, UserPlus, Users, Wallet, WalletCards, Zap } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { chainId, explorerUrl, protocolAddress } from "./config";
+import { explorerUrl, protocolAddress } from "./config";
 import { incomeStreams } from "./income";
 import { formatToken } from "./utils/format";
 import { SiteFooter } from "./SiteFooter";
@@ -30,20 +30,20 @@ const pillars = [
   { icon: Lock, title: "Rules in public code", copy: "Allocations and reward logic are verifiable on-chain. Upgrades are controlled by the disclosed proxy owner." },
   { icon: Zap, title: "One transaction, fully settled", copy: "Your entry reaches every pool together. The whole transaction succeeds, or none of it does." },
   { icon: Eye, title: "Every number has a trail", copy: "Member activity, volume, and balances come directly from the chain and remain open to inspection." },
-  { icon: WalletCards, title: "Your wallet stays yours", copy: "You approve every movement, and claimed rewards return directly to the wallet you control." },
+  { icon: WalletCards, title: "Your wallet stays yours", copy: "Income is paid straight to the wallet you control the moment it is earned. Only royalty waits for you to withdraw it." },
 ];
 
 const steps = [
   { icon: Wallet, title: "Bring your wallet", copy: "Connect MetaMask, Trust Wallet, SafePal, or another BSC-compatible wallet." },
   { icon: UserPlus, title: "Check your sponsor", copy: "Your invite link fills the address automatically. You confirm it before joining." },
   { icon: ShieldCheck, title: "Join on-chain", copy: "Approve the fixed entry and let the contract allocate it in the same transaction." },
-  { icon: Activity, title: "Watch your network move", copy: "Follow reward credits, team activity, and claims from one live dashboard." },
+  { icon: Activity, title: "Watch your network move", copy: "Follow every payment, your team's activity and your royalty from one live dashboard." },
 ];
 
 const faqs = [
-  ["What does it cost to join?", chainId === 97 ? "One fixed registration of 30 test USDT with no monetary value." : "One fixed registration of 30 USDT on BNB Smart Chain."],
-  ["Who holds the funds?", "The smart contract holds and accounts for pool reserves. Claims follow the published contract logic, while implementation upgrades are controlled by the disclosed proxy owner."],
-  ["How are earnings paid?", `Rewards are credited on-chain under ${incomeStreams.length} income reason codes. Reserve-backed matrix income is settled up to your cap, and everything is claimed to your own wallet.`],
+  ["What does it cost to join?", "One fixed registration of 30 USDT on BNB Smart Chain."],
+  ["Who holds the funds?", "The smart contract holds and accounts for pool reserves. Payments follow the published contract logic, while implementation upgrades are controlled by the disclosed proxy owner."],
+  ["How are earnings paid?", `Rewards are credited on-chain under ${incomeStreams.length} income reason codes. Each reward is paid straight to your wallet as it is earned (80% after the 15% royalty and 5% development share). Pool income is paid once it is reserve-backed and within your cap; star-club royalty is held until you withdraw it.`],
   ["Does this guarantee returns?", "No. Smart-contract participation carries financial, token, implementation, governance and network risk. Verify the deployment and independent reviews before participating."],
 ] as const;
 
@@ -65,7 +65,7 @@ export function Landing({ memberCount, total, ticket, onLaunch }: { memberCount?
     <section className="lp-hero">
       <div className="wrap-wide lp-hero-grid">
         <motion.div className="lp-hero-copy" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .6 }}>
-          <div className="environment-badge"><i/> {chainId === 97 ? "BSC testnet · test tokens only" : "BNB Smart Chain mainnet"}</div>
+          <div className="environment-badge"><i/> BNB Smart Chain mainnet</div>
           <h1>Join once. Track every reward on&#8209;chain</h1>
           <p className="lp-lede">A {price} USDT membership opens the network. The contract routes every allocation, records every reward, and leaves control of the funds with members.</p>
           <div className="lp-actions">
@@ -136,11 +136,11 @@ export function Landing({ memberCount, total, ticket, onLaunch }: { memberCount?
     <section className="lp-cta">
       <motion.div className="wrap lp-cta-card" {...reveal}>
         <h2>See the network in motion</h2>
-        <p>Connect a wallet, use free test USDT, and experience the complete membership flow without risking real funds.</p>
-        <button className="pill" onClick={onLaunch}>Try it on testnet <ArrowRight size={16}/></button>
+        <p>Connect a BSC wallet holding USDT (BEP-20), confirm your sponsor, and join in two wallet confirmations.</p>
+        <button className="pill" onClick={onLaunch}>Join now <ArrowRight size={16}/></button>
       </motion.div>
     </section>
 
-    <SiteFooter note={<>Testnet validation build. Test USDT has no monetary value. The protocol promises no returns and requires an independent audit before production use.</>}/>
+    <SiteFooter note={<>Live on BNB Smart Chain mainnet. Registration uses real USDT. The protocol promises no returns.</>}/>
   </div>;
 }
