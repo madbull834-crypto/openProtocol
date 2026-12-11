@@ -15,20 +15,22 @@ async function main() {
 
   const protocol = await ethers.getContractAt("OpenProtocolParticipation", proxy);
   const implementation = await upgrades.erc1967.getImplementationAddress(proxy);
-  const week = BigInt(Math.floor(Date.now() / 1000 / (7 * 24 * 60 * 60)));
+  const weekSeconds = 7 * 24 * 60 * 60;
+  const weekShiftSeconds = 3 * 24 * 60 * 60 + 17 * 60 * 60 + 31 * 60;
+  const week = BigInt(Math.floor((Date.now() / 1000 + weekShiftSeconds) / weekSeconds));
   const artifact = await artifacts.readArtifact("OpenProtocolParticipation");
   const implementationCode = await ethers.provider.getCode(implementation);
   const clubCounts = await Promise.all([1, 2, 3, 4].map((rank) => protocol.clubMemberCount(rank)));
   const fiveStarCount = await protocol.fiveStarCount();
   const rankedMembers = clubCounts.reduce((sum, count) => sum + count, fiveStarCount);
   const memberCount = await protocol.memberCount();
-  let pendingNonWorking = 0n;
-  let withdrawableNonWorking = 0n;
-  for (let id = 1n; id <= memberCount; ++id) {
-    const member = await protocol.memberById(id);
-    pendingNonWorking += await protocol.pendingNonWorkingPoolIncome(member);
-    withdrawableNonWorking += await protocol.pendingNonWorkingWithdrawable(member);
-  }
+  const members = await Promise.all(Array.from({ length: Number(memberCount) }, (_, index) => protocol.memberById(index + 1)));
+  const [pendingRows, withdrawableRows] = await Promise.all([
+    Promise.all(members.map((member) => protocol.pendingNonWorkingPoolIncome(member))),
+    Promise.all(members.map((member) => protocol.pendingNonWorkingWithdrawable(member))),
+  ]);
+  const pendingNonWorking = pendingRows.reduce((sum, amount) => sum + amount, 0n);
+  const withdrawableNonWorking = withdrawableRows.reduce((sum, amount) => sum + amount, 0n);
   console.log(JSON.stringify({
     chainId: (await ethers.provider.getNetwork()).chainId.toString(),
     proxy,

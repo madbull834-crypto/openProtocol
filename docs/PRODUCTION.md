@@ -5,11 +5,15 @@ The repository contains the deployment and hosting mechanics, but a public finan
 Planned production addresses currently recorded in the environment templates:
 
 - Protocol proxy: `0x2EBC4D4C16F97E8E1ffE88A169836aBe0f9FAbbB` (deployed on BSC mainnet at block `137771188`)
-- Implementation: `0x59ab714Eb2ff96869504302e38d5E8459009e84C`
+- Current implementation: `0x5D83A12aDCAF4314bFC3aD0832bB8e832C39f3b3`
 - Initial upgrade owner: `0x9ee6572EcE42BeD72EA265d3AE46D7c60c0489D0`
 - Genesis/root participant: `0x0eaa27CbBC86568D87b5F19F1F07959800a0F5Eb` (EOA)
 - Development fund: `0x9171dbB8bDbd71A6744316dffD8a5AB762412a48` (currently an EOA; mainnet deployment remains blocked until this is replaced by a reviewed treasury contract/multisig or the EOA risk is explicitly accepted and the deployment policy is changed)
 - Payment token requested for BSC mainnet: Binance-Peg BSC-USD/USDT `0x55d398326f99059fF775485246999027B3197955` (18 decimals)
+
+Mainnet upgrade history:
+
+- On 2026-12-11, the proxy was upgraded in block `138764161` from implementation `0x5772043Bcc0EE14BAE3bfcE6386408c3488C1403` to `0x5D83A12aDCAF4314bFC3aD0832bB8e832C39f3b3`. The weekly boundary is now Sunday at 11:59 AM IST (06:29 UTC). The operator explicitly waived an independent audit for this upgrade. [Upgrade transaction](https://bscscan.com/tx/0x571e148f420cb92283c375ab62e7d68fe1c448d3b7cc90ca227c356818cf85e8).
 
 ## 1. Mandatory release gates
 
@@ -119,9 +123,13 @@ Every upgrade requires a new audit and storage-layout validation. Prepare, but d
 ```bash
 npm run validate-upgrade:mainnet -w contracts
 npm run prepare-upgrade:mainnet -w contracts
+# After independently verifying the prepared implementation:
+npm run execute-upgrade:mainnet -w contracts
 ```
 
 `prepare-upgrade:mainnet` deploys the implementation and prints Safe-compatible `upgradeToAndCall` calldata. Independently verify the new implementation before the upgrade-owner multisig executes it. Re-run `verify-upgrade:mainnet` after execution and archive the result.
+
+If the operator explicitly elects to proceed without an audit, set `MAINNET_AUDIT_WAIVER=I_ACCEPT_UNAUDITED_MAINNET_UPGRADE_RISK` instead of inventing an audit hash. The preparation output records this exception. This waiver does not replace storage validation, implementation verification, or the separate owner authorization required to upgrade the proxy.
 
 ## 8. Rollback and incident boundaries
 

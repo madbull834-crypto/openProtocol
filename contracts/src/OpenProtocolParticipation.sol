@@ -16,6 +16,9 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
     uint256 private constant BPS = 10_000;
     uint256 private constant ACC = 1e24;
     uint256 private constant WEEK = 7 days;
+    /// @dev Shifts the Unix week boundary from Thursday 00:00 UTC to Sunday 06:29 UTC (11:59 IST).
+    /// Adding rather than subtracting the shift preserves the active bucket when upgrading Thu–Sat.
+    uint256 private constant WEEK_SHIFT = 3 days + 17 hours + 31 minutes;
     uint8 private constant MAX_UPLINE = 10;
     uint8 private constant MAX_WORKING_UPLINE = 9;
     /// @dev Working Pool table levels 1–15 (team 2–30), per the published programme.
@@ -498,7 +501,7 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
         return participants[account].directCount >= _clubClaimDirects(starRank[account]);
     }
     function getParticipant(address account) external view returns (Participant memory) { return participants[account]; }
-    function _currentWeek() private view returns (uint256) { return block.timestamp / WEEK; }
+    function _currentWeek() private view returns (uint256) { return (block.timestamp + WEEK_SHIFT) / WEEK; }
     function _recordTeamGrowth(address account) private {
         for (uint8 depth; depth < MAX_UPLINE && account != address(0); ++depth) {
             uint64 newTeam = ++teamCount[account];
@@ -961,7 +964,6 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
         _creditOrHoldRoyalty(account, amount, STAR_CLUB_ROYALTY);
     }
     function _creditOrHoldRoyalty(address account, uint256 amount, bytes32 reason) private {
-        if (amount == 0) return;
         if (royaltyClaimable(account)) {
             _credit(account, amount, reason);
         } else {

@@ -23,12 +23,14 @@ const allocation = [
 
 const configured = Boolean(protocolAddress);
 const fade = { initial: { opacity: 0, y: 10 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0 }, transition: { duration: .4, ease: [.25, .1, .25, 1] } } as const;
+const WEEK_SECONDS = 7 * 24 * 60 * 60;
+// Sunday 06:29 UTC is Sunday 11:59 AM IST. This matches the contract's shifted Unix week.
+const ROYALTY_WEEK_SHIFT_SECONDS = 3 * 24 * 60 * 60 + 17 * 60 * 60 + 31 * 60;
 
 export default function App() {
   const { view, setView } = useUi();
   const { address, isConnected, chainId: connectedChainId } = useAccount();
   const currentChain = connectedChainId ?? requiredChainId;
-  const { switchChain } = useSwitchChain();
 
   const base = protocolAddress ? { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId } : undefined;
   const reads = useReadContracts({
@@ -71,8 +73,6 @@ export default function App() {
 
     {!configured && <div className={`ribbon ${deploymentError ? "ribbon-warn" : ""}`}>{deploymentError ?? <>Interface ready. Set <code>VITE_PROTOCOL_ADDRESS</code> after deployment and live reads and transactions switch on.</>}</div>}
     {!walletConnectEnabled && !isConnected && <div className="ribbon">Connect any injected EVM wallet. On mobile, open this page inside SafePal, MetaMask, Trust Wallet, Binance Wallet, or another wallet's DApp browser.</div>}
-    {isConnected && currentChain !== requiredChainId && <button className="ribbon ribbon-warn" onClick={() => switchChain({ chainId: requiredChainId })}>This wallet is on another network. Switch to BNB Smart Chain <ChevronRight size={14}/></button>}
-
     <main>
       <AnimatePresence mode="wait">
         {view === "overview" && <Overview key="overview" memberCount={memberCount} total={total} ticket={ticket} registered={isRegistered} onParticipate={() => setView("participate")} onDashboard={() => setView("referrals")} onMechanics={() => setView("mechanics")}/>}
@@ -553,7 +553,7 @@ function SponsorRegistration({ address, onSuccess }: { address: Address; onSucce
 
 function Referrals({ address, participant, onParticipate }: { address?: Address; participant?: { id: bigint; directCount: bigint; sponsor: Address; joinedAt: bigint }; onParticipate: () => void }) {
   const account = address ?? zeroAddress;
-  const currentWeek = BigInt(Math.floor(Date.now() / 1000 / (7 * 24 * 60 * 60)));
+  const currentWeek = BigInt(Math.floor((Date.now() / 1000 + ROYALTY_WEEK_SHIFT_SECONDS) / WEEK_SECONDS));
   const previousWeek = currentWeek - 1n;
   const rewards = useReadContracts({
     contracts: protocolAddress ? [
@@ -711,7 +711,7 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
   const topRule = rules.ranks[5];
   const rankProgress = topRank ? 100 : Math.min(100, rankRequirement.value / rankRequirement.target * 100);
   const networkName = "BNB Smart Chain";
-  const weekEndMs = Number((currentWeek + 1n) * 7n * 24n * 60n * 60n) * 1000;
+  const weekEndMs = Number((currentWeek + 1n) * BigInt(WEEK_SECONDS) - BigInt(ROYALTY_WEEK_SHIFT_SECONDS)) * 1000;
   const weekEnds = new Date(weekEndMs).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit", timeZoneName: "short" });
   const capLabel = rankCapText(rules.ranks[Math.max(1, Math.min(5, currentRank))]);
   const claimBusy = claim.isPending || claimReceipt.isLoading;
@@ -755,7 +755,6 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
       : "The pool reserve can't cover this yet. It refills as new members join.";
   const lockedPoolIncome = teamIncome.waiting - teamIncome.movable + nonWorkingDirectLocked;
   const availableRoyalty = royaltyClaimable ? (pendingRoyalty ?? 0n) : 0n;
-  const creditedBalance = (withdrawable ?? 0n) > availableRoyalty ? (withdrawable ?? 0n) - availableRoyalty : 0n;
   const capPercent = teamIncome.unlimited ? 100 : teamIncome.cap ? Math.min(100, Number(teamIncome.settled * 10_000n / teamIncome.cap) / 100) : 0;
   const portion = (value: bigint) => teamIncome.waiting ? Number(value * 10_000n / teamIncome.waiting) / 100 : 0;
   const ring = 2 * Math.PI * 44;
@@ -820,7 +819,7 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
       <div className="wrap-wide">
         <div className="db-head-row">
           <div>
-            <div className={`db-status ${isActive ? "" : "inactive"}`}><i/> {isActive ? "Active member" : "Inactive · refer 2 members to activate"} · {networkName}</div>
+            <div className={`db-status ${isActive ? "" : "inactive"}`}><i/> {isActive ? `Active member · ${networkName}` : "Active: Refer 2 members to activate level income: BNB smart chain"}</div>
             <h1 className="db-greeting"><span className="db-greet">Welcome back,</span> <span className="db-member">Member <b>#{memberCode(participant!.id)}</b></span></h1>
             <div className="db-meta">
               <button className="db-chip mono" onClick={() => copyText(address, "address")} title="Copy wallet address">{shortAddress(address)} {copied === "address" ? <Check size={13}/> : <Copy size={13}/>}</button>
@@ -839,17 +838,11 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
         {!isActive && <div className="db-alert"><span><Zap size={18}/></span><div><b>Refer {rules.activationDirects - directCount} more {rules.activationDirects - directCount === 1 ? "member" : "members"} to activate your income</b><p>Your 1st direct pays you {formatToken(rules.workingAllocation * rules.directShareBps / 10_000n)} USDT. Your {rules.upgradeDirect === 2 ? "2nd" : `#${rules.upgradeDirect}`} direct's {formatToken(rules.workingAllocation)} USDT is your auto-upgrade into Working Level 2, and every direct after that pays you again. Ten-level upline income starts at {rules.activationDirects} direct referrals.</p></div><button className="db-btn" onClick={() => copyText(link, "link")}>{copied === "link" ? "Link copied" : "Copy invite link"}</button></div>}
         <div className="db-hero-grid">
           <div className="db-balance">
-            <div className="db-balance-top"><span>Available balance</span><span className="db-live"><i/> Live</span></div>
-            <b className="db-balance-value">{formatToken(availableBalance)} <em>USDT</em></b>
-            <p className="db-balance-sub">{availableBalance ? <>You receive <b>{formatToken(fees.net)} USDT</b> after the {pct(rules.royaltyBps + rules.developmentBps)} royalty fee.</> : "New rewards are added here automatically."}</p>
-            <button className="pill db-withdraw" disabled={!availableBalance || claimBusy} onClick={doClaim}>{claim.isPending ? "Confirm in wallet…" : claimReceipt.isLoading ? "Withdrawing…" : claimReceipt.isSuccess ? "Withdrawn" : "Withdraw to wallet"} {!claimBusy && <ArrowUpRight size={16}/>}</button>
-            <div className="db-balance-breakdown">
-              <small>Available balance breakdown</small>
-              <div><span>Direct, upline and credited rewards</span><b>{formatToken(creditedBalance)}</b></div>
-              {teamIncome.pools.map(pool => <div key={pool.key}><span>{poolInfo[pool.key].name} income</span><b>{formatToken(pool.status === "ready" ? pool.amount : 0n)}</b></div>)}
-              <div><span>Royalty Club income</span><b>{formatToken(availableRoyalty)}</b></div>
-              {lockedPoolIncome > 0n && <button className="db-text-btn" onClick={() => setTab("earnings")}><Lock size={12}/> {formatToken(lockedPoolIncome)} USDT pool income is still locked</button>}
-            </div>
+            <div className="db-balance-top"><span>Royalty Club balance</span><span className="db-live"><i/> Live</span></div>
+            <b className="db-balance-value">{formatToken(pendingRoyalty)} <em>USDT</em></b>
+            <p className="db-balance-sub">Royalty is the only income withdrawn manually. All other income is paid to your wallet automatically.</p>
+            <button className="pill db-withdraw" disabled={!availableRoyalty || claimBusy} onClick={doClaim}>{claim.isPending ? "Confirm in wallet…" : claimReceipt.isLoading ? "Withdrawing…" : claimReceipt.isSuccess ? "Withdrawn" : royaltyClaimable === false && (pendingRoyalty ?? 0n) > 0n ? "Royalty locked" : "Withdraw royalty"} {!claimBusy && availableRoyalty > 0n && <ArrowUpRight size={16}/>}</button>
+            {royaltyClaimable === false && (pendingRoyalty ?? 0n) > 0n && <p className="db-balance-sub">Your royalty remains safely held until you meet your club's direct-referral requirement.</p>}
             {actionError && <p className="db-error">{actionError}</p>}
           </div>
 

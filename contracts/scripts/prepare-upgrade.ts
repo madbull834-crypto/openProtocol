@@ -12,8 +12,10 @@ async function main() {
   if (process.env.MAINNET_UPGRADE_CONFIRM !== "PREPARE_OPEN_PROTOCOL_BSC_MAINNET_UPGRADE") {
     throw new Error("Set MAINNET_UPGRADE_CONFIRM=PREPARE_OPEN_PROTOCOL_BSC_MAINNET_UPGRADE after audit approval");
   }
-  if (!/^[a-fA-F0-9]{64}$/.test(process.env.AUDIT_REPORT_SHA256 ?? "")) {
-    throw new Error("AUDIT_REPORT_SHA256 must contain the final audit report SHA-256");
+  const auditReportSha256 = process.env.AUDIT_REPORT_SHA256?.trim() ?? "";
+  const auditWaived = process.env.MAINNET_AUDIT_WAIVER === "I_ACCEPT_UNAUDITED_MAINNET_UPGRADE_RISK";
+  if (!/^[a-fA-F0-9]{64}$/.test(auditReportSha256) && !auditWaived) {
+    throw new Error("Set AUDIT_REPORT_SHA256 to the final audit hash, or explicitly set MAINNET_AUDIT_WAIVER=I_ACCEPT_UNAUDITED_MAINNET_UPGRADE_RISK");
   }
   const proxy = ethers.getAddress(required("PROTOCOL_PROXY_ADDRESS"));
   const expectedProxy = ethers.getAddress(required("EXPECTED_PROXY_ADDRESS"));
@@ -35,6 +37,7 @@ async function main() {
     currentOwner: owner,
     newImplementation: implementation,
     runtimeBytes: (artifact.deployedBytecode.length - 2) / 2,
+    audit: auditWaived ? { waived: true, risk: "Unaudited mainnet implementation explicitly accepted by operator" } : { waived: false, reportSha256: auditReportSha256 },
     safeTransaction: { to: proxy, value: "0", data },
     instruction: "Submit safeTransaction through the audited upgrade-owner multisig; independently verify the implementation first.",
   }, null, 2));

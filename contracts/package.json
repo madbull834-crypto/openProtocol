@@ -15,6 +15,7 @@
     "migrate-ranks:testnet": "hardhat run scripts/migrate-ranks.ts --network bscTestnet",
     "upgrade:testnet": "hardhat run scripts/upgrade.ts --network bscTestnet",
     "prepare-upgrade:mainnet": "hardhat run scripts/prepare-upgrade.ts --network bscMainnet",
+    "execute-upgrade:mainnet": "hardhat run scripts/execute-upgrade.ts --network bscMainnet",
     "verify-upgrade:testnet": "hardhat run scripts/verify-upgrade.ts --network bscTestnet",
     "verify-upgrade:mainnet": "hardhat run scripts/verify-upgrade.ts --network bscMainnet"
   },

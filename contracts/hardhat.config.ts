@@ -7,11 +7,14 @@ import { HardhatUserConfig } from "hardhat/config";
 import { subtask } from "hardhat/config";
 import { TASK_COMPILE_SOLIDITY_GET_SOLC_BUILD } from "hardhat/builtin-tasks/task-names";
 
+// Explicit shell values are one-time operator inputs and must take precedence over dotenv placeholders.
+const shellEnvironment = { ...process.env };
 loadEnv({ path: path.resolve(__dirname, "../.env"), quiet: true });
 const networkFlag = process.argv.indexOf("--network");
 if (networkFlag !== -1 && process.argv[networkFlag + 1] === "bscMainnet") {
   loadEnv({ path: path.resolve(__dirname, "../.env.mainnet"), override: true, quiet: true });
 }
+Object.assign(process.env, shellEnvironment);
 
 subtask(TASK_COMPILE_SOLIDITY_GET_SOLC_BUILD, async ({ solcVersion }, _hre, runSuper) => {
   if (solcVersion === "0.8.28") {

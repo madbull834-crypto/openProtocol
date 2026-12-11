@@ -3,6 +3,9 @@ import { ethers, upgrades } from "hardhat";
 import { anyValue } from "@nomicfoundation/hardhat-chai-matchers/withArgs";
 
 describe("OpenProtocolParticipation", function () {
+  const WEEK = 7 * 24 * 60 * 60;
+  const WEEK_SHIFT = 3 * 24 * 60 * 60 + 17 * 60 * 60 + 31 * 60;
+
   async function fixture() {
     const [genesis, alice, bob, carol, dave, development] = await ethers.getSigners();
     const token = await ethers.deployContract("MockUSDT");
@@ -52,12 +55,12 @@ describe("OpenProtocolParticipation", function () {
   }
 
   function currentWeek(timestamp: number) {
-    return BigInt(Math.floor(timestamp / (7 * 24 * 60 * 60)));
+    return BigInt(Math.floor((timestamp + WEEK_SHIFT) / WEEK));
   }
 
   async function closeCurrentWeek(protocol: any) {
-    const week = BigInt(Math.floor((await ethers.provider.getBlock("latest"))!.timestamp / (7 * 24 * 60 * 60)));
-    await ethers.provider.send("evm_increaseTime", [7 * 24 * 60 * 60]);
+    const week = currentWeek((await ethers.provider.getBlock("latest"))!.timestamp);
+    await ethers.provider.send("evm_increaseTime", [WEEK]);
     await ethers.provider.send("evm_mine", []);
     await protocol.closeWeek(week);
     return week;
@@ -335,7 +338,7 @@ describe("OpenProtocolParticipation", function () {
     expect(await token.balanceOf(development.address)).to.equal(1_400_000n);
     // Nothing is left to claim; claim() returns without reverting or paying.
     await expect(protocol.connect(genesis).claim()).to.not.emit(protocol, "Claimed");
-    const week = BigInt(Math.floor((await ethers.provider.getBlock("latest"))!.timestamp / (7 * 24 * 60 * 60)));
+    const week = currentWeek((await ethers.provider.getBlock("latest"))!.timestamp);
     expect(await protocol.weeklyClubLiability()).to.equal(4_200_000n);
     for (let rank = 1; rank <= 5; rank++) expect(await protocol.weeklyClubRoyalty(week, rank)).to.equal(840_000n);
     await closeCurrentWeek(protocol);
@@ -579,16 +582,32 @@ describe("OpenProtocolParticipation", function () {
 
   it("pays the accumulated 1 USDT registrations to a weekly recruiter with five directs", async function () {
     const { genesis, protocol, token } = await fixture();
-    const week = BigInt(Math.floor((await ethers.provider.getBlock("latest"))!.timestamp / (7 * 24 * 60 * 60)));
+    const week = currentWeek((await ethers.provider.getBlock("latest"))!.timestamp);
     await addMembers(protocol, token, genesis.address, 5);
     expect(await protocol.superstarReserve()).to.equal(5_000_000n);
-    await ethers.provider.send("evm_increaseTime", [7 * 24 * 60 * 60]);
+    await ethers.provider.send("evm_increaseTime", [WEEK]);
     await ethers.provider.send("evm_mine", []);
     await expect(protocol.closeWeek(week)).to.emit(protocol, "WeekClosed").withArgs(week, genesis.address, 5_000_000n)
       .and.to.emit(protocol, "RewardPaid").withArgs(genesis.address, anyValue, anyValue);
     expect(await protocol.incomeByReason(genesis.address, reason("WEEKLY_SUPERSTAR"))).to.equal(5_000_000n);
     expect(await protocol.superstarReserve()).to.equal(0);
     await expect(protocol.closeWeek(week)).to.be.revertedWithCustomError(protocol, "WeekAlreadyClosed");
+  });
+
+  it("closes the weekly cycle on Sunday at 11:59 AM IST", async function () {
+    const { protocol } = await fixture();
+    const latest = (await ethers.provider.getBlock("latest"))!.timestamp;
+    const week = currentWeek(latest);
+    const boundary = Number((week + 1n) * BigInt(WEEK) - BigInt(WEEK_SHIFT));
+    const boundaryDate = new Date(boundary * 1_000);
+    expect(boundaryDate.getUTCDay()).to.equal(0);
+    expect(boundaryDate.getUTCHours()).to.equal(6);
+    expect(boundaryDate.getUTCMinutes()).to.equal(29);
+
+    await ethers.provider.send("evm_setNextBlockTimestamp", [boundary - 1]);
+    await expect(protocol.closeWeek(week)).to.be.revertedWithCustomError(protocol, "WeekNotFinished");
+    await ethers.provider.send("evm_setNextBlockTimestamp", [boundary]);
+    await expect(protocol.closeWeek(week)).to.emit(protocol, "WeekClosed");
   });
 
   it("rejects invalid registrations and insufficient allowance", async function () {

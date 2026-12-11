@@ -12,7 +12,7 @@ The PDF is not an executable specification. The questions below require written 
 6. For every table column, define the triggering event, source balance, eligible recipient, skipped-recipient behavior, rounding, and whether amounts reset each cycle.
 7. On p. 10, how many first direct referrals fund upgrades, and when is an “additional” referral eligible for the $12 direct income?
 8. On p. 15, what payment base receives 10%/4%/2%/0.5%, and how can 19.5% total upline rewards reconcile with incoming funds?
-9. Define the weekly cycle timezone and boundary. Is Sunday the start or end, and how are late/finalized blocks assigned?
+9. Resolved 2026-12-11: the weekly cycle ends every Sunday at 11:59 AM IST (06:29 UTC). A block at or after that timestamp belongs to the new week.
 10. On p. 25, is superstar income 20%, 10%, 20.10%, or a split? Of which balance? How are ties handled?
 11. Who receives the 3% development/maintenance deduction if there is “no owner/admin”? Can that address ever change?
 12. How is the 17% royalty fund divided by rank, what is the claim cadence, and what happens when a rank has zero eligible members?
