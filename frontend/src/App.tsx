@@ -360,7 +360,7 @@ function Participate({ address, currentChain, token, ticket, registered, refresh
   </motion.div>;
 }
 
-const rankNames = ["Unranked", "1 Star", "2 Star", "3 Star", "4 Star", "5 Star"];
+const rankNames = ["Unranked", "V1", "V2", "V3", "V4", "V5"];
 const royaltyClubs = [
   { rank: 1, name: rankNames[1], requirement: "Registered member with no directs", cap: "2× ticket", reward: "3% royalty" },
   { rank: 2, name: rankNames[2], requirement: "4 direct referrals", cap: "5× ticket", reward: "3% royalty" },
@@ -396,7 +396,7 @@ function RoyaltyWeekTimer({ endsAt, closes }: { endsAt: number; closes: string }
   return <div className="royalty-week-timer">
     <span><Clock size={19}/></span>
     <div><small>Current royalty week closes in</small><b>{days}d {two(hours)}h {two(minutes)}m {two(secs)}s</b><em>{closes}</em></div>
-    <i>All five club funds distribute after close</i>
+    <i>All five V-tier funds distribute after close</i>
   </div>;
 }
 
@@ -707,7 +707,7 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
   const nextRule = rules.ranks[Math.max(2, nextRank)];
   const rankRequirement = nextRule.qualifiedLevel === 0
     ? { label: "Direct referrals", value: directCount, target: Math.max(1, nextRule.directs), detail: `${nextRule.directs} personal referrals` }
-    : { label: `Level ${nextRule.qualifiedLevel} members`, value: qualifiedAt(nextRule.qualifiedLevel), target: Math.max(1, nextRule.qualifiedCount), detail: `Members ${nextRule.qualifiedLevel} levels down your referral tree, from any of your directs. Club income is claimable with ${rules.clubClaimDirects[nextRank]} directs.` };
+    : { label: `Level ${nextRule.qualifiedLevel} members`, value: qualifiedAt(nextRule.qualifiedLevel), target: Math.max(1, nextRule.qualifiedCount), detail: `Members ${nextRule.qualifiedLevel} levels down your referral tree, from any of your directs. Royalty income is claimable with ${rules.clubClaimDirects[nextRank]} directs.` };
   const topRule = rules.ranks[5];
   const rankProgress = topRank ? 100 : Math.min(100, rankRequirement.value / rankRequirement.target * 100);
   const networkName = "BNB Smart Chain";
@@ -775,7 +775,7 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
     { name: "Single-Leg Pool", amount: historyAmount("SINGLE_LEG_INCOME") === undefined ? undefined : (historyAmount("SINGLE_LEG_INCOME") ?? 0n) + (pendingSingleLeg ?? 0n), Icon: TrendingUp },
     { name: "Non-Working Matrix", amount: historyAmount("NON_WORKING_MATRIX_INCOME") === undefined ? undefined : (historyAmount("NON_WORKING_MATRIX_INCOME") ?? 0n) + (pendingNonWorking ?? 0n), Icon: Network },
     { name: "Weekly Superstar", amount: historyAmount("WEEKLY_SUPERSTAR"), Icon: Award },
-    { name: "Royalty Club", amount: history.data ? royaltyLifetime + (pendingRoyalty ?? 0n) : undefined, Icon: Crown },
+    { name: "Royalty", amount: history.data ? royaltyLifetime + (pendingRoyalty ?? 0n) : undefined, Icon: Crown },
   ] as const;
   const allIncomeTotal = history.data ? allIncome.reduce((sum, income) => sum + (income.amount ?? 0n), history.data.earlier) : undefined;
   const teamIncomeCard = <section className="ti">
@@ -838,11 +838,11 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
         {!isActive && <div className="db-alert"><span><Zap size={18}/></span><div><b>Refer {rules.activationDirects - directCount} more {rules.activationDirects - directCount === 1 ? "member" : "members"} to activate your income</b><p>Your 1st direct pays you {formatToken(rules.workingAllocation * rules.directShareBps / 10_000n)} USDT. Your {rules.upgradeDirect === 2 ? "2nd" : `#${rules.upgradeDirect}`} direct's {formatToken(rules.workingAllocation)} USDT is your auto-upgrade into Working Level 2, and every direct after that pays you again. Ten-level upline income starts at {rules.activationDirects} direct referrals.</p></div><button className="db-btn" onClick={() => copyText(link, "link")}>{copied === "link" ? "Link copied" : "Copy invite link"}</button></div>}
         <div className="db-hero-grid">
           <div className="db-balance">
-            <div className="db-balance-top"><span>Royalty Club balance</span><span className="db-live"><i/> Live</span></div>
+            <div className="db-balance-top"><span>Royalty balance</span><span className="db-live"><i/> Live</span></div>
             <b className="db-balance-value">{formatToken(pendingRoyalty)} <em>USDT</em></b>
             <p className="db-balance-sub">Royalty is the only income withdrawn manually. All other income is paid to your wallet automatically.</p>
             <button className="pill db-withdraw" disabled={!availableRoyalty || claimBusy} onClick={doClaim}>{claim.isPending ? "Confirm in wallet…" : claimReceipt.isLoading ? "Withdrawing…" : claimReceipt.isSuccess ? "Withdrawn" : royaltyClaimable === false && (pendingRoyalty ?? 0n) > 0n ? "Royalty locked" : "Withdraw royalty"} {!claimBusy && availableRoyalty > 0n && <ArrowUpRight size={16}/>}</button>
-            {royaltyClaimable === false && (pendingRoyalty ?? 0n) > 0n && <p className="db-balance-sub">Your royalty remains safely held until you meet your club's direct-referral requirement.</p>}
+            {royaltyClaimable === false && (pendingRoyalty ?? 0n) > 0n && <p className="db-balance-sub">Your royalty remains safely held until you meet your tier's direct-referral requirement.</p>}
             {actionError && <p className="db-error">{actionError}</p>}
           </div>
 
@@ -928,13 +928,13 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
 
         <div className="db-two">
           <div className="db-card">
-            <div className="db-section-head"><div><small>Rank progress</small><h3>{topRank ? "You've reached 5 Star" : `On your way to ${rankNames[nextRank]}`}</h3></div><b className="db-percent">{Math.round(rankProgress)}%</b></div>
+            <div className="db-section-head"><div><small>Rank progress</small><h3>{topRank ? "You've reached V5" : `On your way to ${rankNames[nextRank]}`}</h3></div><b className="db-percent">{Math.round(rankProgress)}%</b></div>
             <div className="db-ranks">{rankNames.map((name, index) => <div key={name} className={index <= currentRank ? "reached" : index === nextRank && !topRank ? "next" : ""}><i>{index <= currentRank ? <Check size={11}/> : null}</i><span>{name}</span></div>)}</div>
             {!topRank && <div className="db-reqs">
               <div><div><span>{rankRequirement.label}</span><b>{Math.min(rankRequirement.value, rankRequirement.target)} / {rankRequirement.target}</b></div><div className="db-bar"><i style={{ width: `${rankProgress}%` }}/></div><small>{rankRequirement.value >= rankRequirement.target ? "Done" : `${rankRequirement.target - rankRequirement.value} more needed`}</small></div>
               <p className="db-foot-note">{rankRequirement.detail}</p>
             </div>}
-            <p className="db-foot-note">{topRank ? "Your Royalty Club income keeps growing with your team." : "Both requirements must be met before the contract upgrades your rank."}</p>
+            <p className="db-foot-note">{topRank ? "Your royalty income keeps growing with your team." : "Both requirements must be met before the contract upgrades your rank."}</p>
           </div>
 
           <div className="db-card">
@@ -942,7 +942,7 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
             <ul className="db-rows db-snap">
               <li><span><em className="snap-icon green"><Wallet size={14}/></em>Available to withdraw</span><b>{formatToken(availableBalance)} <small>USDT</small></b></li>
               <li><span><em className="snap-icon blue"><Layers size={14}/></em>Pool income included</span><b>{formatToken(teamIncome.movable)} <small>USDT</small></b></li>
-              <li><span><em className="snap-icon purple"><Award size={14}/></em>Royalty Club income</span><b>{formatToken(pendingRoyalty)} <small>USDT</small></b></li>
+              <li><span><em className="snap-icon purple"><Award size={14}/></em>Royalty income</span><b>{formatToken(pendingRoyalty)} <small>USDT</small></b></li>
             </ul>
             <div className="db-placement"><span>Your team</span><b>{team === undefined ? "—" : teamCount.toLocaleString()} members</b><button className="db-text-btn" onClick={() => setTab("network")}>View network <ChevronRight size={14}/></button></div>
           </div>
@@ -1017,17 +1017,17 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
             <div className="fee-split"><i className="you" style={{ width: pct(10_000n - rules.royaltyBps - rules.developmentBps) }}><span>{pct(10_000n - rules.royaltyBps - rules.developmentBps)}</span></i><i className="club" style={{ width: pct(rules.royaltyBps) }}><span>{pct(rules.royaltyBps)}</span></i><i className="dev" style={{ width: pct(rules.developmentBps) }}/></div>
             <ul className="fee-rows">
               <li><span><i className="you"/>You receive</span><b>{formatToken(fees.net)} USDT</b></li>
-              <li><span><i className="club"/>Star clubs · {pct(rules.royaltyBps)}</span><b>{formatToken(fees.royalty)} USDT</b></li>
+              <li><span><i className="club"/>V1–V5 royalty · {pct(rules.royaltyBps)}</span><b>{formatToken(fees.royalty)} USDT</b></li>
               <li><span><i className="dev"/>Development fund · {pct(rules.developmentBps)}</span><b>{formatToken(fees.development)} USDT</b></li>
             </ul>
             <div className="fee-total"><span>Next withdrawal</span><b>{formatToken(availableBalance)} <em>USDT</em></b></div>
             {history.data && history.data.claims.count > 0 && <p className="db-foot-note">So far you've withdrawn {formatToken(BigInt(history.data.claims.gross))} USDT and received {formatToken(BigInt(history.data.claims.net))} USDT.</p>}
           </div>
           <div className="db-card db-club">
-            <div className="db-section-head"><div><small>Royalty Club income</small><h3>{currentRank >= 1 ? "You're earning club income" : "Unranked — no royalty allocation"}</h3></div><span className="club-badge"><Award size={14}/> {rankNames[currentRank]}{currentRank >= 1 ? " club" : ""}</span></div>
+            <div className="db-section-head"><div><small>Royalty income</small><h3>{currentRank >= 1 ? "You're earning royalty" : "Unranked — no royalty allocation"}</h3></div><span className="club-badge"><Award size={14}/> {rankNames[currentRank]}</span></div>
             <div className="club-amount"><small>Closed-week income waiting</small><b>{formatToken(pendingRoyalty)} <em>USDT</em></b><span>The open week's fund is shared when that week closes</span></div>
             {currentRank < 5 ? <div className="club-reqs">
-              <div><div><span>Directs to claim 5 Star income</span><b>{Math.min(directCount, rules.clubClaimDirects[5])} / {rules.clubClaimDirects[5]}</b></div><div className="db-bar"><i style={{ width: `${Math.min(100, directCount / Math.max(1, rules.clubClaimDirects[5]) * 100)}%` }}/></div></div>
+              <div><div><span>Directs to claim V5 income</span><b>{Math.min(directCount, rules.clubClaimDirects[5])} / {rules.clubClaimDirects[5]}</b></div><div className="db-bar"><i style={{ width: `${Math.min(100, directCount / Math.max(1, rules.clubClaimDirects[5]) * 100)}%` }}/></div></div>
               <div><div><span>Level {topRule.qualifiedLevel} members</span><b>{Math.min(qualifiedAt(topRule.qualifiedLevel), topRule.qualifiedCount).toLocaleString()} / {topRule.qualifiedCount.toLocaleString()}</b></div><div className="db-bar"><i style={{ width: `${Math.min(100, qualifiedAt(topRule.qualifiedLevel) / Math.max(1, topRule.qualifiedCount) * 100)}%` }}/></div></div>
             </div> : <p className="db-foot-note">Your share grows with every 1,000 members in your team.</p>}
           </div>
@@ -1063,10 +1063,10 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
         </div>
         {actionError && <p className="db-error">{actionError}</p>}
 
-        {currentRank > 0 && royaltyClaimable === false && <div className="db-alert"><span><Lock size={18}/></span><div><b>Your club income is held until you have {rules.clubClaimDirects[currentRank]} direct referrals</b><p>You're in the {rankNames[currentRank]} club and keep earning its royalty ({formatToken(pendingRoyalty)} USDT so far). It becomes claimable as soon as you have {rules.clubClaimDirects[currentRank]} directs — you have {directCount}.</p></div></div>}
+        {currentRank > 0 && royaltyClaimable === false && <div className="db-alert"><span><Lock size={18}/></span><div><b>Your royalty is held until you have {rules.clubClaimDirects[currentRank]} direct referrals</b><p>You're at {rankNames[currentRank]} and keep earning its royalty ({formatToken(pendingRoyalty)} USDT so far). It becomes claimable as soon as you have {rules.clubClaimDirects[currentRank]} directs — you have {directCount}.</p></div></div>}
 
         <div className="db-card">
-          <div className="db-section-head"><div><small>Royalty Clubs</small><h3>All five Star Club funds</h3></div><span className="db-tag">You: {rankNames[currentRank]}{isWeeklyLeader ? " · Superstar" : ""}</span></div>
+          <div className="db-section-head"><div><small>Royalty tiers</small><h3>All five V-tier funds</h3></div><span className="db-tag">You: {rankNames[currentRank]}{isWeeklyLeader ? " · Superstar" : ""}</span></div>
           <div className="club-grid">
             {royaltyClubs.filter(club => club.rank !== null).map(club => {
             const rank = club.rank as number;
@@ -1075,7 +1075,7 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
             const weeklyFund = weeklyClubFunds[rank - 1];
             const totalFund = fund ? BigInt(fund.funded) : undefined;
             return <div key={club.name} className={`club-tier ${state}`}>
-              <div className="club-tier-head"><span className="club-tier-icon">{rank === 5 ? <Crown size={15}/> : <Award size={15}/>}</span>{state === "current" ? <em>Your club</em> : state === "reached" ? <Check size={14}/> : null}</div>
+              <div className="club-tier-head"><span className="club-tier-icon">{rank === 5 ? <Crown size={15}/> : <Award size={15}/>}</span>{state === "current" ? <em>Your tier</em> : state === "reached" ? <Check size={14}/> : null}</div>
               <b>{club.name}</b>
               <div className="club-live-stats"><div><small>Users</small><b>{clubMembers[rank - 1]?.toLocaleString() ?? "—"}</b></div><div><small>Lifetime pool</small><b>{totalFund === undefined ? "—" : formatToken(totalFund)} <em>USDT</em></b></div></div>
               <div className="club-week"><span>This week</span><b>{weeklyFund === undefined ? "—" : formatToken(weeklyFund)} <em>USDT</em></b></div>
@@ -1095,10 +1095,10 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
         </div>
 
         {royaltyActivity.length > 0 && <div className="db-card">
-          <div className="db-section-head"><div><small>Royalty activity</small><h3>Your latest club income</h3></div>{history.data && <span className="db-tag">{royaltyPayments} total</span>}</div>
+          <div className="db-section-head"><div><small>Royalty activity</small><h3>Your latest royalty income</h3></div>{history.data && <span className="db-tag">{royaltyPayments} total</span>}</div>
           <ul className="act-list">{royaltyActivity.slice(0, 5).map(item => <li key={`${item.txHash}-${item.amount}`}>
             <span className="act-icon"><Crown size={15}/></span>
-            <div><b>Royalty Club income</b><small>Block {Number(item.blockNumber).toLocaleString()} · <span className="mono">{item.txHash.slice(0, 10)}…</span></small></div>
+            <div><b>Royalty income</b><small>Block {Number(item.blockNumber).toLocaleString()} · <span className="mono">{item.txHash.slice(0, 10)}…</span></small></div>
             <a href={`${explorerUrl}/tx/${item.txHash}`} target="_blank" rel="noreferrer">+{formatToken(BigInt(item.amount))} <em>USDT</em> <ExternalLink size={12}/></a>
           </li>)}</ul>
         </div>}
@@ -1261,7 +1261,7 @@ function IncomeLedger({ address, lifetime, withdrawn, withdrawals, balance, lock
             <td data-label="Date">{when(entry.blockNumber)}</td>
             <td data-label="Type"><span className="ledger-type"><i><Icon size={13}/></i>{credit ? incomeName(entry.reason ?? "") : "Withdrawal"}</span></td>
             <td data-label="Amount" className="num"><b>{credit ? "+" : "−"}{formatToken(BigInt(entry.amount))}</b> <em>USDT</em></td>
-            <td data-label="Source">{credit ? <SourceNote source={entry.source}/> : `You received ${formatToken(BigInt(entry.net ?? "0"))} · clubs ${formatToken(BigInt(entry.royalty ?? "0"))} · development ${formatToken(BigInt(entry.development ?? "0"))}`}</td>
+            <td data-label="Source">{credit ? <SourceNote source={entry.source}/> : `You received ${formatToken(BigInt(entry.net ?? "0"))} · royalty ${formatToken(BigInt(entry.royalty ?? "0"))} · development ${formatToken(BigInt(entry.development ?? "0"))}`}</td>
             <td data-label="Transaction"><a className="mono" href={`${explorerUrl}/tx/${entry.txHash}`} target="_blank" rel="noreferrer">{entry.txHash.slice(0, 10)}… <ExternalLink size={11}/></a></td>
           </tr>;
         })}</tbody>
@@ -1272,7 +1272,7 @@ function IncomeLedger({ address, lifetime, withdrawn, withdrawals, balance, lock
         <span>Page {filter.page} of {pages}</span>
         <button className="db-btn" disabled={filter.page >= pages} onClick={() => setFilter({ ...filter, page: filter.page + 1 })}>Older <ChevronRight size={14}/></button>
       </div>}
-      <p className="db-foot-note">Entries come from the contract's RewardCredited, RewardPaid and Claimed events. Income is paid to your wallet as it is earned and appears as a withdrawal; only royalty waits for you to withdraw it. Withdrawals show the gross amount; the split shows what you received and what went to the star clubs and development.</p>
+      <p className="db-foot-note">Entries come from the contract's RewardCredited, RewardPaid and Claimed events. Income is paid to your wallet as it is earned and appears as a withdrawal; only royalty waits for you to withdraw it. Withdrawals show the gross amount; the split shows what you received and what went to the V1–V5 royalty tiers and development.</p>
     </div>
   </div>;
 }

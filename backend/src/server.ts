@@ -174,10 +174,10 @@ async function creditSources(account: string, rows: LedgerRow[]) {
         result.set(key, { note: "Moved from your Non-Working pool: Non-Working levels you reached and upline shares from your team" });
         break;
       case "STAR_CLUB_ROYALTY":
-        result.set(key, { note: "Your 1–4 Star club's share of 3% of every member's withdrawal" });
+        result.set(key, { note: "Your V1–V4 tier's share of 3% of every member's withdrawal" });
         break;
       case "FIVE_STAR_ROYALTY":
-        result.set(key, { note: "Your 5 Star club's weighted share of 3% of every member's withdrawal" });
+        result.set(key, { note: "Your V5 weighted share of 3% of every member's withdrawal" });
         break;
       case "WEEKLY_SUPERSTAR":
         result.set(key, { note: "Weekly Superstar winner: the accumulated $1-per-registration fund" });

@@ -33,13 +33,13 @@ export const incomeStreams = [
   { reason: "WEEKLY_SUPERSTAR", name: "Weekly Superstar", note: "The accumulated $1 registration fund for the weekly winner" },
   {
     reason: "FIVE_STAR_ROYALTY",
-    name: "5 Star Club royalty",
-    note: "5 Star members' weighted share of their club's 3% of every withdrawal",
+    name: "V5 royalty",
+    note: "V5 members' weighted share of 3% of every withdrawal",
   },
   {
     reason: "STAR_CLUB_ROYALTY",
-    name: "Star Club royalty",
-    note: "Your equal share of your 1–4 Star club's 3% of every withdrawal",
+    name: "V1–V4 royalty",
+    note: "Your equal share of your V1–V4 tier's 3% of every withdrawal",
   },
 ] as const;
 
