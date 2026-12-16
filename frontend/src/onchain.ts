@@ -192,7 +192,7 @@ export function useOnchainIncome(address: Address | undefined, rules: ProtocolRu
   return { data, isLoading: reads.isLoading, isError: reads.isError || Boolean(results && !ready), refetch: reads.refetch };
 }
 
-export type RankRule = { directs: number; qualifiedLevel: number; qualifiedCount: number; cap: bigint; capMultiple: number | null };
+export type RankRule = { directs: number; qualifiedLevel: number; qualifiedCount: number };
 export type ProtocolRules = {
   loaded: boolean;
   royaltyBps: bigint;
@@ -224,17 +224,15 @@ const FALLBACK: ProtocolRules = {
   workingAllocation: 15n * tokenUnit,
   uplineBps: [1_000n, 400n, 200n, 50n, 50n, 50n, 50n, 50n, 50n],
   ranks: {
-    1: { directs: 0, qualifiedLevel: 0, qualifiedCount: 0, cap: 60n * tokenUnit, capMultiple: 2 },
-    2: { directs: 4, qualifiedLevel: 0, qualifiedCount: 0, cap: 150n * tokenUnit, capMultiple: 5 },
-    3: { directs: 0, qualifiedLevel: 2, qualifiedCount: 16, cap: 300n * tokenUnit, capMultiple: 10 },
-    4: { directs: 0, qualifiedLevel: 3, qualifiedCount: 64, cap: 1_500n * tokenUnit, capMultiple: 50 },
-    5: { directs: 0, qualifiedLevel: 4, qualifiedCount: 300, cap: 2n ** 256n - 1n, capMultiple: null },
+    1: { directs: 0, qualifiedLevel: 0, qualifiedCount: 0 },
+    2: { directs: 4, qualifiedLevel: 0, qualifiedCount: 0 },
+    3: { directs: 0, qualifiedLevel: 2, qualifiedCount: 16 },
+    4: { directs: 0, qualifiedLevel: 3, qualifiedCount: 64 },
+    5: { directs: 0, qualifiedLevel: 4, qualifiedCount: 300 },
   },
 };
 
-const MAX_UINT = 2n ** 256n - 1n;
-
-/** Programme rules read from the contract: fees, shares, Superstar minimum and every rank's requirements and cap. */
+/** Programme rules read from the contract: fees, shares, Superstar minimum and every Royalty Club rank's requirements. */
 export function useProtocolRules(): ProtocolRules {
   const base = protocolAddress ? { address: protocolAddress, abi: protocolAbi, chainId } : undefined;
   const contracts = base ? [
@@ -251,9 +249,6 @@ export function useProtocolRules(): ProtocolRules {
   const r = reads.data;
   if (!r || r.some(result => result.status !== "success")) return FALLBACK;
   const ticketPrice = r[5].result as bigint;
-  const ranks = Object.fromEntries(Object.entries(FALLBACK.ranks).map(([rank, rule]) => [Number(rank), {
-    ...rule, cap: rule.capMultiple === null ? MAX_UINT : ticketPrice * BigInt(rule.capMultiple),
-  }]));
   return {
     loaded: true,
     royaltyBps: r[0].result as bigint,
@@ -266,6 +261,6 @@ export function useProtocolRules(): ProtocolRules {
     ticketPrice,
     workingAllocation: r[6].result as bigint,
     uplineBps: FALLBACK.uplineBps,
-    ranks,
+    ranks: FALLBACK.ranks,
   };
 }

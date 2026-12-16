@@ -362,12 +362,11 @@ function Participate({ address, currentChain, token, ticket, registered, refresh
 
 const rankNames = ["Unranked", "V1", "V2", "V3", "V4", "V5"];
 const royaltyClubs = [
-  { rank: 1, name: rankNames[1], requirement: "Registered member with no directs", cap: "2× ticket", reward: "3% royalty" },
-  { rank: 2, name: rankNames[2], requirement: "4 direct referrals", cap: "5× ticket", reward: "3% royalty" },
-  { rank: 3, name: rankNames[3], requirement: "16 members at Level 2", cap: "10× ticket", reward: "3% royalty" },
-  { rank: 4, name: rankNames[4], requirement: "64 members at Level 3", cap: "50× ticket", reward: "3% royalty" },
-  { rank: 5, name: rankNames[5], requirement: "300 members at Level 4", cap: "Unlimited", reward: "3% royalty" },
-  { rank: null, name: "Superstar", requirement: "Week's top recruiter with 5+ directs", cap: "Weekly", reward: "Superstar fund" },
+  { rank: 1, name: rankNames[1] },
+  { rank: 2, name: rankNames[2] },
+  { rank: 3, name: rankNames[3] },
+  { rank: 4, name: rankNames[4] },
+  { rank: 5, name: rankNames[5] },
 ];
 
 const isMember = (participant?: { id: bigint }) => Boolean(participant?.id);
@@ -400,14 +399,12 @@ function RoyaltyWeekTimer({ endsAt, closes }: { endsAt: number; closes: string }
   </div>;
 }
 
-/** Rank requirement and cap text built from the contract's `rankRule`. */
+/** Royalty Club rank requirement text built from the programme rules. */
 function rankRequirementText(rank: number, rule: RankRule) {
   if (rule.directs === 0 && rule.qualifiedLevel === 0) return rank === 1 ? "Registered with no directs" : "No requirement";
   if (rule.qualifiedLevel === 0) return `${rule.directs} direct referrals`;
   return `${rule.qualifiedCount.toLocaleString()} members at team level ${rule.qualifiedLevel}`;
 }
-const rankCapText = (rule: RankRule) => rule.capMultiple === null ? "Unlimited" : `${rule.capMultiple}× ticket`;
-
 const streamIcons: Record<string, typeof Users> = {
   DIRECT_INCOME: Users, TEN_LEVEL_UPLINE: Layers, MATRIX_INCOME: LayoutGrid, NONWORKING_U1: UserRoundCheck, NONWORKING_UPLINE: Network,
   REENTRY: Zap, WEEKLY_SUPERSTAR: Award, SINGLE_LEG_INCOME: TrendingUp, WORKING_LEVEL_INCOME: Layers,
@@ -415,32 +412,25 @@ const streamIcons: Record<string, typeof Users> = {
 };
 const streamIcon = (reason: string) => streamIcons[reason] ?? Coins;
 
-const MAX_UINT = 2n ** 256n - 1n;
-type PoolStatus = "empty" | "ready" | "cap" | "reserve";
+type PoolStatus = "empty" | "ready" | "reserve";
 
 /**
  * Mirrors the automatic pool settlement in `claim()`: each pool is paid in full or not at all, in the order
- * Single-Leg → Working → Non-Working, limited by the remaining rank cap and the pool reserve.
+ * Single-Leg → Working → Non-Working, limited only by each pool's backing reserve.
  */
-function previewSettlement(input: { single?: bigint; working?: bigint; nonWorking?: bigint; cap?: bigint; settled?: bigint; singleLegReserve?: bigint; workingReserve?: bigint; nonWorkingReserve?: bigint }) {
-  const cap = input.cap ?? 0n;
-  const settled = input.settled ?? 0n;
-  const unlimited = cap === MAX_UINT;
-  let capacity = unlimited ? MAX_UINT : cap > settled ? cap - settled : 0n;
+function previewSettlement(input: { single?: bigint; working?: bigint; nonWorking?: bigint; singleLegReserve?: bigint; workingReserve?: bigint; nonWorkingReserve?: bigint }) {
   const reserves = { single: input.singleLegReserve ?? 0n, working: input.workingReserve ?? 0n, nonWorking: input.nonWorkingReserve ?? 0n };
   const pools = ([["single", input.single], ["working", input.working], ["nonWorking", input.nonWorking]] as const).map(([key, raw]) => {
     const amount = raw ?? 0n;
     const reserve = reserves[key];
     let status: PoolStatus = "ready";
     if (amount === 0n) status = "empty";
-    else if (amount > capacity) status = "cap";
     else if (amount > reserve) status = "reserve";
-    if (status === "ready" && !unlimited) capacity -= amount;
     return { key, amount, status };
   });
   const waiting = pools.reduce((sum, p) => sum + p.amount, 0n);
   const movable = pools.filter(p => p.status === "ready").reduce((sum, p) => sum + p.amount, 0n);
-  return { pools, waiting, movable, settled, cap, unlimited, capLeft: unlimited ? MAX_UINT : cap > settled ? cap - settled : 0n, earned: waiting + settled, loaded: input.cap !== undefined };
+  return { pools, waiting, movable };
 }
 
 function txErrorMessage(error: Error | null, action: string) {
@@ -570,8 +560,8 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
       { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "claimable", args: [account] },
       { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "pendingFiveStarReward", args: [account] },
       { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "autoUpgradeCredit", args: [account] },
-      { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "poolRewardCap", args: [account] },
-      { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "rankedPoolRewardsCredited", args: [account] },
+      { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "poolRewardCap", args: [account] }, // legacy read; keeps result indices stable
+      { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "rankedPoolRewardsCredited", args: [account] }, // legacy read
       { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "singleLegReserve" },
       { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "nonWorkingReserve" },
       { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "workingReentries", args: [account] },
@@ -631,8 +621,6 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
   const heldForUpgrade = rewards.data?.[12]?.result as bigint | undefined;
   const teamIncome = previewSettlement({
     single: pendingSingleLeg, working: pendingWorking, nonWorking: pendingNonWorkingWithdrawable,
-    cap: rewards.data?.[13]?.result as bigint | undefined,
-    settled: rewards.data?.[14]?.result as bigint | undefined,
     singleLegReserve: rewards.data?.[15]?.result as bigint | undefined,
     workingReserve: rewards.data?.[38]?.result as bigint | undefined,
     nonWorkingReserve: rewards.data?.[16]?.result as bigint | undefined,
@@ -713,7 +701,6 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
   const networkName = "BNB Smart Chain";
   const weekEndMs = Number((currentWeek + 1n) * BigInt(WEEK_SECONDS) - BigInt(ROYALTY_WEEK_SHIFT_SECONDS)) * 1000;
   const weekEnds = new Date(weekEndMs).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit", timeZoneName: "short" });
-  const capLabel = rankCapText(rules.ranks[Math.max(1, Math.min(5, currentRank))]);
   const claimBusy = claim.isPending || claimReceipt.isLoading;
   const actionError = txErrorMessage(claim.error, "Withdrawal");
   const doClaim = () => { claim.reset(); claim.writeContract({ address: protocolAddress!, abi: protocolAbi, functionName: "claim", chainId: requiredChainId }); };
@@ -745,17 +732,13 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
     nonWorking: { name: "Non-Working", note: "Global queue: first come, first served", tone: "purple", Icon: Network, level: nonWorkingShown, max: 15 },
   } as const;
   const visiblePools = teamIncome.pools;
-  const nextCapRank = rankNames.findIndex((_, index) => index > currentRank && index <= 5);
-  const statusLabel = (status: PoolStatus) => status === "ready" ? "Available" : status === "cap" ? "Over cap" : status === "reserve" ? "Awaiting reserve" : "Not started";
+  const statusLabel = (status: PoolStatus) => status === "ready" ? "Available" : status === "reserve" ? "Awaiting reserve" : "Not started";
   const blockedReason = teamIncome.movable > 0n ? undefined : nonWorkingDirectLocked > 0n
     ? `${formatToken(nonWorkingDirectLocked)} USDT of Non-Working income is earned and held until you meet its level-specific direct requirement.`
     : teamIncome.waiting === 0n ? undefined
-    : teamIncome.pools.some(p => p.status === "cap")
-      ? `Your ${rankNames[currentRank]} cap allows ${formatToken(teamIncome.capLeft)} USDT more, and each pool is paid out in full or not at all.${nextCapRank > 0 ? ` Reach ${rankNames[nextCapRank]} to raise your cap.` : ""}`
-      : "The pool reserve can't cover this yet. It refills as new members join.";
+    : "The pool reserve can't cover this yet. It refills as new members join.";
   const lockedPoolIncome = teamIncome.waiting - teamIncome.movable + nonWorkingDirectLocked;
   const availableRoyalty = royaltyClaimable ? (pendingRoyalty ?? 0n) : 0n;
-  const capPercent = teamIncome.unlimited ? 100 : teamIncome.cap ? Math.min(100, Number(teamIncome.settled * 10_000n / teamIncome.cap) / 100) : 0;
   const portion = (value: bigint) => teamIncome.waiting ? Number(value * 10_000n / teamIncome.waiting) / 100 : 0;
   const ring = 2 * Math.PI * 44;
   const streamRows = [
@@ -766,6 +749,10 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
   const idleStreams = streamRows.filter(row => row.amount === 0n);
   const sourceTotal = earnedStreams.reduce((sum, row) => sum + row.amount, 0n);
   const royaltyLifetime = (historyAmount("FIVE_STAR_ROYALTY") ?? 0n) + (historyAmount("STAR_CLUB_ROYALTY") ?? 0n);
+  const matrixIncomeEarned = teamIncome.waiting
+    + (historyAmount("SINGLE_LEG_INCOME") ?? 0n)
+    + (historyAmount("WORKING_LEVEL_INCOME") ?? 0n)
+    + (historyAmount("NON_WORKING_MATRIX_INCOME") ?? 0n);
   const royaltyPayments = (history.data?.totals.FIVE_STAR_ROYALTY?.count ?? 0) + (history.data?.totals.STAR_CLUB_ROYALTY?.count ?? 0);
   const royaltyActivity = history.data?.recent.filter(item => item.reason === "FIVE_STAR_ROYALTY" || item.reason === "STAR_CLUB_ROYALTY") ?? [];
   const allIncome = [
@@ -795,9 +782,9 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
         <svg viewBox="0 0 100 100" aria-hidden="true">
           <defs><linearGradient id="tiRing" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#179cff"/><stop offset=".6" stopColor="#32d7ff"/><stop offset="1" stopColor="#f4ba3e"/></linearGradient></defs>
           <circle cx="50" cy="50" r="44" className="track"/>
-          <circle cx="50" cy="50" r="44" className="value" strokeDasharray={ring} strokeDashoffset={ring * (1 - capPercent / 100)}/>
+          <circle cx="50" cy="50" r="44" className="value" strokeDasharray={ring} strokeDashoffset="0"/>
         </svg>
-        <div className="ti-cap-text"><small>Earnings cap</small><b>{teamIncome.unlimited ? "∞" : `${Math.round(capPercent)}%`}</b><span>{teamIncome.unlimited ? "No limit" : `${formatToken(teamIncome.settled)} / ${formatToken(teamIncome.cap)}`}</span></div>
+        <div className="ti-cap-text"><small>Pool rank limit</small><b>None</b><span>Rank applies only to royalty</span></div>
         <span className="ti-rank"><Award size={12}/> {rankNames[currentRank]}</span>
       </div>
     </div>
@@ -879,7 +866,7 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
 
         <div className="db-kpis">
           <article><span className="db-icon"><Award size={17}/></span><small>Current rank</small><b>{rankNames[currentRank]}</b><em>{topRank ? "Highest rank" : `${Math.round(rankProgress)}% to ${rankNames[nextRank]}`}</em><div className="kpi-bar"><i style={{ width: `${rankProgress}%` }}/></div></article>
-          <article className="clickable" onClick={() => setTab("earnings")}><span className="db-icon"><Layers size={17}/></span><small>Matrix income</small><b>{formatToken(teamIncome.earned)}<i> USDT</i></b><em>Single-Leg {singleLeg ?? 0}/10 · {singleLegEntries?.toString() ?? 1} entries</em><div className="kpi-bar"><i style={{ width: `${(singleLeg ?? 0) / 10 * 100}%` }}/></div></article>
+          <article className="clickable" onClick={() => setTab("earnings")}><span className="db-icon"><Layers size={17}/></span><small>Matrix income</small><b>{formatToken(matrixIncomeEarned)}<i> USDT</i></b><em>Single-Leg {singleLeg ?? 0}/10 · {singleLegEntries?.toString() ?? 1} entries</em><div className="kpi-bar"><i style={{ width: `${(singleLeg ?? 0) / 10 * 100}%` }}/></div></article>
         </div>
 
         <div className="db-card team-levels">
@@ -952,7 +939,7 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
           <article><span className="db-icon"><Zap size={16}/></span><small>Single-Leg entries</small><b>{singleLegEntries?.toString() ?? "—"}</b><em>{singleLegReentries?.toString() ?? "0"} automatic re-entry at Level 3</em></article>
           <article><span className="db-icon"><Network size={16}/></span><small>Non-working re-entry</small><b>{nonWorkingReentries?.toString() ?? "—"}</b><em>One cycle per 30 qualified team members</em></article>
           <article><span className="db-icon"><Award size={16}/></span><small>Non-Working level</small><b>{nonWorkingShown} <i>/ 15</i></b><em>Entered on joining with your 5 USDT · global first-come-first-served queue</em></article>
-          <article><span className="db-icon"><ShieldCheck size={16}/></span><small>Pool earning cap</small><b>{capLabel}</b><em>{teamIncome.unlimited ? "No pool cap at this rank" : `${formatToken(teamIncome.capLeft)} USDT capacity remaining`}</em></article>
+          <article><span className="db-icon"><ShieldCheck size={16}/></span><small>Pool rank limit</small><b>None</b><em>Rank applies only to Royalty Club income</em></article>
         </div>
 
         <div className="db-two">
@@ -984,9 +971,8 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
       </div>}
 
       {tab === "earnings" && <div className="db-stack">
-        <div className="db-summary">
-          <div className="primary"><span className="db-sum-icon"><Wallet size={16}/></span><small>Available to withdraw</small><b>{formatToken(availableBalance)} <em>USDT</em></b><span>You receive {formatToken(fees.net)} USDT after fees</span><button className="pill" disabled={!availableBalance || claimBusy} onClick={doClaim}>{claimBusy ? "Withdrawing…" : "Withdraw"} {!claimBusy && <ArrowUpRight size={15}/>}</button></div>
-          <div><span className="db-sum-icon"><Layers size={16}/></span><small>Pool income included</small><b>{formatToken(teamIncome.movable)} <em>USDT</em></b><span>{lockedPoolIncome > 0n ? `${formatToken(lockedPoolIncome)} USDT remains locked by its direct requirement, reserve or rank cap` : "Single-Leg, Working and Non-Working are added automatically"}</span></div>
+        <div className="db-summary earnings-summary">
+          <div><span className="db-sum-icon"><Layers size={16}/></span><small>Pool income included</small><b>{formatToken(teamIncome.movable)} <em>USDT</em></b><span>{lockedPoolIncome > 0n ? `${formatToken(lockedPoolIncome)} USDT remains locked by its direct requirement or reserve` : "Single-Leg, Working and Non-Working are added automatically"}</span></div>
           <div><span className="db-sum-icon"><TrendingUp size={16}/></span><small>Lifetime earned</small><b>{history.data ? formatToken(BigInt(history.data.lifetimeCredited)) : "—"} <em>USDT</em></b><span>{history.data ? `${formatToken(BigInt(history.data.claims.net))} USDT received in ${history.data.claims.count} ${history.data.claims.count === 1 ? "withdrawal" : "withdrawals"}` : "History service unavailable"}</span></div>
         </div>
         {actionError && <p className="db-error">{actionError}</p>}
@@ -1007,7 +993,7 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
             </div>
           </li>; })}</ul>}
           {history.data && idleStreams.length > 0 && <div className="src-idle"><small>Not earned yet</small><div>{idleStreams.map(({ reason, name }) => { const Icon = streamIcon(reason); return <span key={reason} title={incomeStreams.find(x => x.reason === reason)?.note}><Icon size={13}/> {name}</span>; })}</div></div>}
-          {lockedPoolIncome > 0n && <p className="db-foot-note">{formatToken(lockedPoolIncome)} USDT of pool income is earned but not yet available because of its direct requirement, reserve or your rank cap.</p>}
+          {lockedPoolIncome > 0n && <p className="db-foot-note">{formatToken(lockedPoolIncome)} USDT of pool income is earned but not yet available because of its direct requirement or reserve.</p>}
           {!isActive && <p className="db-foot-note">Direct and ten-level upline income start once you have 2 direct referrals.{heldForUpgrade ? ` ${formatToken(heldForUpgrade)} USDT has been redirected to the pool reserve so far.` : ""}</p>}
         </div>
 
@@ -1200,7 +1186,7 @@ function StreamEntries({ address, reason, onViewAll }: { address: Address; reaso
         </span>
         <a className="src-tx" href={`${explorerUrl}/tx/${item.txHash}`} target="_blank" rel="noreferrer"><ExternalLink size={11}/></a>
       </li>)}</ul>}
-      <p className="db-foot-note">These rewards are recorded as levels are reached. Backed amounts within your rank cap are included in Available balance automatically.</p>
+      <p className="db-foot-note">These rewards are recorded as levels are reached. Reserve-backed amounts are included in Available balance automatically.</p>
     </div>}
     {pool && <small className="src-sub">Moved to your balance</small>}
     {ledger.isLoading && <p className="db-foot-note">Loading payments…</p>}
@@ -1691,7 +1677,7 @@ function SingleLegTree({ address, directs, currentLevel, line, lineLoading, line
     </div>
 
     <div className="sl-bonus"><Users size={16}/><p><b>Bonus for your sponsors.</b> Each time someone you invited (or someone they invited) unlocks a level, you also receive an upline bonus — from {usdt(levels[0].upline)} USDT at level 1 up to {usdt(levels[9].upline)} USDT at level 10. You need at least 2 direct referrals to receive it.</p></div>
-    <p className="tree-disclaimer">Single-Leg rewards within your rank cap and backed by the pool reserve are included in Available balance automatically. Any locked amount is shown separately on the Earnings tab.</p>
+    <p className="tree-disclaimer">Single-Leg rewards backed by the pool reserve are included in Available balance automatically. Any reserve-locked amount is shown separately on the Earnings tab.</p>
   </div>;
 }
 

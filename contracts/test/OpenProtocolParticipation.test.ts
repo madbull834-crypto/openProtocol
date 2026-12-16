@@ -42,7 +42,7 @@ describe("OpenProtocolParticipation", function () {
   const NON_WORKING = reason("NON_WORKING_MATRIX_INCOME");
   const pendingOf = { [SINGLE]: "pendingSingleLegIncome", [WORKING]: "pendingWorkingPoolIncome", [NON_WORKING]: "pendingNonWorkingPoolIncome" };
 
-  /** Pool income earned by `account`: already paid to the wallet plus still queued (over the cap, unbacked or locked). */
+  /** Pool income earned by `account`: already paid to the wallet plus still queued (unbacked or direct-locked). */
   async function pool(protocol: any, account: string, kind: string): Promise<bigint> {
     return (await protocol.incomeByReason(account, kind)) + (await protocol[pendingOf[kind]](account));
   }
@@ -168,7 +168,7 @@ describe("OpenProtocolParticipation", function () {
       expect(await protocol.starRank(genesis.address)).to.equal(index === 3 ? 3 : 2);
     }
     expect((await protocol.getLevelTeamCounts(genesis.address)).slice(0, 2)).to.deep.equal([4n, 16n]);
-    expect(await protocol.poolRewardCap(genesis.address)).to.equal(30_000_000n * 10n);
+    expect(await protocol.poolRewardCap(genesis.address)).to.equal(ethers.MaxUint256);
     // Each direct has 4 directs of its own, so they are 2 Star.
     expect(await protocol.starRank(directs[0].address)).to.equal(2);
   });
@@ -434,9 +434,9 @@ describe("OpenProtocolParticipation", function () {
     expect(await protocol.getDirectReferrals(genesis.address, 1, 1)).to.deep.equal([bob.address]);
   });
 
-  it("exposes the rank caps and constants the contract enforces", async function () {
-    const { protocol, ticket } = await fixture();
-    expect(await protocol.poolRewardCap(await protocol.memberById(1))).to.equal(ticket * 2n);
+  it("does not apply Royalty Club rank as a pool-income cap", async function () {
+    const { protocol } = await fixture();
+    expect(await protocol.poolRewardCap(await protocol.memberById(1))).to.equal(ethers.MaxUint256);
     expect(await protocol.SUPERSTAR_MIN_DIRECTS()).to.equal(5);
     expect(await protocol.DIRECT_SHARE_BPS()).to.equal(8_000);
   });
@@ -473,6 +473,7 @@ describe("OpenProtocolParticipation", function () {
     expect(await protocol.singleLegReached(2)).to.equal(36);
     expect(await protocol.singleLegLevel(genesis.address)).to.equal(3);
     expect(await pool(protocol, genesis.address, SINGLE)).to.equal(pendingAtLevel2 + 26_000_000n);
+    expect(await protocol.rankedPoolRewardsCredited(genesis.address)).to.equal(0n); // Retired compatibility field.
     expect(await protocol.singleLegReentryConsumed()).to.equal(9_000_000n);
     // The new ticket adds 9 USDT; payouts leave; the reinvested 9 USDT of the reward stays in the pool.
     expect(await protocol.singleLegReserve()).to.equal(reserveBeforeReentry + 9_000_000n - singleLegPaid);
@@ -488,6 +489,8 @@ describe("OpenProtocolParticipation", function () {
     const before = await pool(protocol, genesis.address, SINGLE);
     const outsideSponsor = await protocol.memberById(2);
     await addMembers(protocol, token, outsideSponsor, 10);
+    await protocol.syncSingleLeg(genesis.address);
+    expect(await protocol.pendingSingleLegIncome(genesis.address)).to.equal(0n); // Reserve growth settles it despite rank.
     // Global growth alone is insufficient: directs from before re-entry do not qualify it.
     expect((await protocol.singleLegInfo(genesis.address)).reentryLvl).to.equal(0);
     expect((await protocol.getParticipant(genesis.address)).directCount - baseline).to.equal(0);

@@ -113,6 +113,7 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
     mapping(address => uint256) public pendingSingleLegIncome;
     mapping(address => uint256) public pendingWorkingPoolIncome;
     mapping(address => uint256) public pendingNonWorkingPoolIncome;
+    /// @dev Retired in the royalty-only rank upgrade; retained for proxy storage compatibility.
     mapping(address => uint256) public rankedPoolRewardsCredited;
     mapping(uint256 => mapping(address => uint64)) public weeklyDirects;
     mapping(uint256 => WeeklyCompetition) public weeklyCompetition;
@@ -415,9 +416,9 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
         return owner == address(0) ? memberById[position] : owner;
     }
     function _settlePoolRewards(address account) private {
-        uint256 cap = poolRewardCap(account);
-        uint256 credited = rankedPoolRewardsCredited[account];
-        uint256 capacity = cap == type(uint256).max ? type(uint256).max : cap > credited ? cap - credited : 0;
+        // Rank applies only to Royalty Club membership. Pool rewards are limited by their
+        // backing reserve (and Non-Working direct gates), never by the member's rank.
+        uint256 capacity = type(uint256).max;
 
         uint256 singleAmount = _takeBacked(pendingSingleLegIncome, account, capacity, singleLegReserve);
         uint256 workingAmount;
@@ -434,26 +435,25 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
         }
         uint256 total = singleAmount + workingAmount + nonWorkingAmount;
         if (total == 0) return;
-        rankedPoolRewardsCredited[account] += total;
         _credit(account, singleAmount, keccak256("SINGLE_LEG_INCOME"));
         _credit(account, workingAmount, keccak256("WORKING_LEVEL_INCOME"));
         _credit(account, nonWorkingAmount, keccak256("NON_WORKING_MATRIX_INCOME"));
         emit PoolIncomeSettled(account, singleAmount, workingAmount, nonWorkingAmount);
     }
-    function poolRewardCap(address account) public view returns (uint256) {
-        (, , , uint256 cap) = _rankRule(starRank[account] == 0 ? 1 : starRank[account]);
-        return cap;
+    function poolRewardCap(address) public pure returns (uint256) {
+        // Legacy ABI compatibility: pool income no longer has a rank-based cap.
+        return type(uint256).max;
     }
-    /// @notice The single source of truth for star ranks: directs needed, the referral-tree level and
-    /// the members needed at that level (0 = none), and the lifetime pool-income cap.
+    /// @notice The single source of truth for Royalty Club ranks: directs needed and the referral-tree
+    /// level and members needed at that level (0 = none).
     /// 3 Star = 16 at level 2, 4 Star = 64 at level 3, 5 Star = 300 at level 4, from any of the member's
     /// directs. Club royalty accrues from rank-up and is claimable with clubClaimDirects(rank) directs.
-    function _rankRule(uint8 rank) private view returns (uint64 directs, uint8 qualifiedLevel, uint64 qualifiedCount, uint256 cap) {
-        if (rank == 1) return (0, 0, 0, ticketPrice * 2);
-        if (rank == 2) return (4, 0, 0, ticketPrice * 5);
-        if (rank == 3) return (0, 2, 16, ticketPrice * 10);
-        if (rank == 4) return (0, 3, 64, ticketPrice * 50);
-        return (0, 4, 300, type(uint256).max);
+    function _rankRule(uint8 rank) private pure returns (uint64 directs, uint8 qualifiedLevel, uint64 qualifiedCount) {
+        if (rank == 1) return (0, 0, 0);
+        if (rank == 2) return (4, 0, 0);
+        if (rank == 3) return (0, 2, 16);
+        if (rank == 4) return (0, 3, 64);
+        return (0, 4, 300);
     }
     /// @notice Lifetime gross income credited to `account`: current balance plus everything withdrawn.
     function lifetimeEarned(address account) external view returns (uint256) {
@@ -615,7 +615,7 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
         uint8 next = participants[account].id == 0 ? 0 : directs == 0 ? 1 : 0;
         if (directs >= 4) {
             for (uint8 rank = 5; rank >= 2; --rank) {
-                (uint64 needDirects, uint8 level, uint64 needTeam, ) = _rankRule(rank);
+                (uint64 needDirects, uint8 level, uint64 needTeam) = _rankRule(rank);
                 if (directs >= needDirects && (level == 0 || levelTeamCount[account][level] >= needTeam)) {
                     next = rank;
                     break;
