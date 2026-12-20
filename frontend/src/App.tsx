@@ -418,14 +418,14 @@ type PoolStatus = "empty" | "ready" | "reserve";
  * Mirrors the automatic pool settlement in `claim()`: each pool is paid in full or not at all, in the order
  * Single-Leg → Working → Non-Working, limited only by each pool's backing reserve.
  */
-function previewSettlement(input: { single?: bigint; working?: bigint; nonWorking?: bigint; singleLegReserve?: bigint; workingReserve?: bigint; nonWorkingReserve?: bigint }) {
-  const reserves = { single: input.singleLegReserve ?? 0n, working: input.workingReserve ?? 0n, nonWorking: input.nonWorkingReserve ?? 0n };
+function previewSettlement(input: { single?: bigint; working?: bigint; nonWorking?: bigint; sharedReserve?: bigint }) {
+  let reserve = input.sharedReserve ?? 0n;
   const pools = ([["single", input.single], ["working", input.working], ["nonWorking", input.nonWorking]] as const).map(([key, raw]) => {
     const amount = raw ?? 0n;
-    const reserve = reserves[key];
     let status: PoolStatus = "ready";
     if (amount === 0n) status = "empty";
     else if (amount > reserve) status = "reserve";
+    else reserve -= amount;
     return { key, amount, status };
   });
   const waiting = pools.reduce((sum, p) => sum + p.amount, 0n);
@@ -546,48 +546,31 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
   const currentWeek = BigInt(Math.floor((Date.now() / 1000 + ROYALTY_WEEK_SHIFT_SECONDS) / WEEK_SECONDS));
   const previousWeek = currentWeek - 1n;
   const rewards = useReadContracts({
+    allowFailure: true,
     contracts: protocolAddress ? [
       { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "withdrawable", args: [account] },
       { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "teamCount", args: [account] },
       { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "workingLevel", args: [account] },
       { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "nonWorkingLevel", args: [account] },
       { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "starRank", args: [account] },
-      { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "matrixParent", args: [account] },
       { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "pendingSingleLegIncome", args: [account] },
       { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "pendingWorkingPoolIncome", args: [account] },
       { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "pendingNonWorkingPoolIncome", args: [account] },
       { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "singleLegLevel", args: [account] },
-      { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "claimable", args: [account] },
       { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "pendingFiveStarReward", args: [account] },
-      { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "autoUpgradeCredit", args: [account] },
-      { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "poolRewardCap", args: [account] }, // legacy read; keeps result indices stable
-      { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "rankedPoolRewardsCredited", args: [account] }, // legacy read
       { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "singleLegReserve" },
-      { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "nonWorkingReserve" },
-      { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "workingReentries", args: [account] },
-      { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "nonWorkingReentries", args: [account] },
-      { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "fiveStarWeight", args: [account] },
       { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "weeklyDirects", args: [currentWeek, account] },
       { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "weeklyCompetition", args: [currentWeek] },
-      { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "singleLegEntries", args: [account] },
       { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "singleLegReentries", args: [account] },
-      { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "nonWorkingEntryCredit", args: [account] },
-      { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "qualifiedLevelTeamCount", args: [account, 2] },
-      { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "qualifiedLevelTeamCount", args: [account, 3] },
-      { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "qualifiedLevelTeamCount", args: [account, 4] },
       { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "superstarReserve" },
       { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "pendingClubReward", args: [account] },
       { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "clubMemberCount", args: [1] },
       { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "clubMemberCount", args: [2] },
       { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "clubMemberCount", args: [3] },
       { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "clubMemberCount", args: [4] },
-      { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "fiveStarCount" },
       { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "getLevelTeamCounts", args: [account] },
       { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "heldRoyalty", args: [account] },
       { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "royaltyClaimable", args: [account] },
-      { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "workingReserve" },
-      ...[1, 2, 3, 4].map(rank => ({ address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "accClubRewardPerMember" as const, args: [rank] as const })),
-      { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "accFiveStarRewardPerMember" },
       ...[1, 2, 3, 4, 5].map(rank => ({ address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "weeklyClubRoyalty" as const, args: [currentWeek, rank] as const })),
       { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "pendingNonWorkingWithdrawable", args: [account] },
     ] : [],
@@ -600,9 +583,21 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
     functionName: "weeklyCompetition", args: [previousWeek],
     query: { enabled: Boolean(protocolAddress && address), refetchInterval: 12_000 },
   });
+  const previousWeeklyDirects = useReadContract({
+    address: protocolAddress, abi: protocolAbi, chainId: requiredChainId,
+    functionName: "weeklyDirects", args: [previousWeek, account],
+    query: { enabled: Boolean(protocolAddress && address), refetchInterval: 12_000 },
+  });
+  const previousSuperstarShare = useReadContract({
+    address: protocolAddress, abi: protocolAbi, chainId: requiredChainId,
+    functionName: "weeklyClubRoyalty", args: [previousWeek, 0],
+    query: { enabled: Boolean(protocolAddress && address), refetchInterval: 12_000 },
+  });
   const closeWeek = useWriteContract();
   const closeWeekReceipt = useWaitForTransactionReceipt({ hash: closeWeek.data, chainId: requiredChainId });
   const weekClosed = closeWeekReceipt.data?.status === "success" && closeWeek.variables?.args?.[0] === previousWeek;
+  const claimSuperstar = useWriteContract();
+  const claimSuperstarReceipt = useWaitForTransactionReceipt({ hash: claimSuperstar.data, chainId: requiredChainId });
   useEffect(() => { if (claimReceipt.isSuccess || weekClosed) rewards.refetch(); }, [claimReceipt.isSuccess, weekClosed, rewards.refetch]);
   useEffect(() => { if (weekClosed) previousCompetition.refetch(); }, [weekClosed, previousCompetition.refetch]);
   const withdrawable = rewards.data?.[0]?.result as bigint | undefined;
@@ -610,20 +605,17 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
   const working = rewards.data?.[2]?.result as number | undefined;
   const nonWorking = rewards.data?.[3]?.result as number | undefined;
   const rank = rewards.data?.[4]?.result as number | undefined;
-  const pendingSingleLeg = rewards.data?.[6]?.result as bigint | undefined;
-  const pendingWorking = rewards.data?.[7]?.result as bigint | undefined;
-  const pendingNonWorking = rewards.data?.[8]?.result as bigint | undefined;
-  const pendingNonWorkingWithdrawable = rewards.data?.[49]?.result as bigint | undefined;
+  const pendingSingleLeg = rewards.data?.[5]?.result as bigint | undefined;
+  const pendingWorking = rewards.data?.[6]?.result as bigint | undefined;
+  const pendingNonWorking = rewards.data?.[7]?.result as bigint | undefined;
+  const pendingNonWorkingWithdrawable = rewards.data?.[28]?.result as bigint | undefined;
   const queued = (pendingSingleLeg ?? 0n) + (pendingWorking ?? 0n) + (pendingNonWorking ?? 0n);
-  const singleLeg = rewards.data?.[9]?.result as number | undefined;
-  const creditedIncome = rewards.data?.[10]?.result as bigint | undefined;
-  const pendingFiveStar = rewards.data?.[11]?.result as bigint | undefined;
-  const heldForUpgrade = rewards.data?.[12]?.result as bigint | undefined;
+  const singleLeg = rewards.data?.[8]?.result as number | undefined;
+  const pendingFiveStar = rewards.data?.[9]?.result as bigint | undefined;
+  const heldForUpgrade = undefined;
   const teamIncome = previewSettlement({
     single: pendingSingleLeg, working: pendingWorking, nonWorking: pendingNonWorkingWithdrawable,
-    singleLegReserve: rewards.data?.[15]?.result as bigint | undefined,
-    workingReserve: rewards.data?.[38]?.result as bigint | undefined,
-    nonWorkingReserve: rewards.data?.[16]?.result as bigint | undefined,
+    sharedReserve: rewards.data?.[10]?.result as bigint | undefined,
   });
   const rules = useProtocolRules();
   // Event history (transaction links) still comes from the indexer; every total is read from the contract.
@@ -633,36 +625,29 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
   // Single-Leg is one global line: your team is everyone who joined after your position.
   const singleLegLine = useSingleLegLine(isMember(participant) ? address : undefined, 10);
   const slTeam = singleLegLine.data?.team;
-  const nonWorkingReentries = rewards.data?.[18]?.result as bigint | undefined;
-  const weeklyDirects = rewards.data?.[20]?.result as bigint | undefined;
-  const weeklyCompetition = rewards.data?.[21]?.result as readonly [Address, bigint, boolean] | undefined;
-  const isWeeklyLeader = Boolean(weeklyCompetition && weeklyCompetition[0] !== zeroAddress && weeklyCompetition[0].toLowerCase() === address?.toLowerCase() && weeklyCompetition[1] >= BigInt(rules.superstarMinDirects));
+  const weeklyDirects = rewards.data?.[11]?.result as bigint | undefined;
+  const weeklyCompetition = rewards.data?.[12]?.result as readonly [Address, bigint, boolean] | undefined;
+  const isSuperstarEligible = (weeklyDirects ?? 0n) >= BigInt(rules.superstarMinDirects);
   const superstarMin = rules.superstarMinDirects;
-  const previousWinner = previousCompetition.data && previousCompetition.data[0] !== zeroAddress && previousCompetition.data[1] >= BigInt(superstarMin)
-    ? previousCompetition.data[0] : undefined;
   const previousClosed = previousCompetition.data?.[2];
+  const previousEligible = (previousWeeklyDirects.data ?? 0n) >= BigInt(superstarMin);
   const closeWeekBusy = closeWeek.isPending || closeWeekReceipt.isLoading;
   const closeWeekError = txErrorMessage(closeWeek.error ?? closeWeekReceipt.error, "Closing the weekly club and Superstar funds");
-  const singleLegEntries = rewards.data?.[22]?.result as bigint | undefined;
-  const singleLegReentries = rewards.data?.[23]?.result as bigint | undefined;
-  const nonWorkingEntryCredit = rewards.data?.[24]?.result as bigint | undefined;
-  const qualifiedLevel2 = rewards.data?.[25]?.result as bigint | undefined;
-  const qualifiedLevel3 = rewards.data?.[26]?.result as bigint | undefined;
-  const qualifiedLevel4 = rewards.data?.[27]?.result as bigint | undefined;
-  const superstarReserve = rewards.data?.[28]?.result as bigint | undefined;
-  const pendingClub = rewards.data?.[29]?.result as bigint | undefined;
-  const clubMembers = [30, 31, 32, 33, 34].map(i => rewards.data?.[i]?.result as bigint | undefined);
-  const levelTeam = rewards.data?.[35]?.result as readonly bigint[] | undefined;
+  const singleLegReentries = rewards.data?.[13]?.result as bigint | undefined;
+  const singleLegEntries = singleLegReentries === undefined ? undefined : singleLegReentries + 1n;
+  const superstarReserve = rewards.data?.[14]?.result as bigint | undefined;
+  const pendingClub = rewards.data?.[15]?.result as bigint | undefined;
+  const clubMembers = [16, 17, 18, 19].map(i => rewards.data?.[i]?.result as bigint | undefined);
+  const levelTeam = rewards.data?.[20]?.result as readonly bigint[] | undefined;
   // Non-Working levels count only after entering at Single-Leg Level 1 (ignores levels stored under the old rule).
   // Every member enters Non-Working on joining; it is independent of Single-Leg.
   const nonWorkingShown = nonWorking ?? 0;
-  const heldRoyalty = rewards.data?.[36]?.result as bigint | undefined;
-  const royaltyClaimable = rewards.data?.[37]?.result as boolean | undefined;
-  const weeklyClubFunds = [44, 45, 46, 47, 48].map(i => rewards.data?.[i]?.result as bigint | undefined);
+  const heldRoyalty = rewards.data?.[21]?.result as bigint | undefined;
+  const royaltyClaimable = rewards.data?.[22]?.result as boolean | undefined;
+  const weeklyClubFunds = [23, 24, 25, 26, 27].map(i => rewards.data?.[i]?.result as bigint | undefined);
   const clubFunds = useClubFunds();
   const pendingRoyalty = pendingFiveStar === undefined && pendingClub === undefined ? undefined : (pendingFiveStar ?? 0n) + (pendingClub ?? 0n) + (heldRoyalty ?? 0n);
   useEffect(() => { if (claimReceipt.isSuccess) { void history.refetch(); void indexedHistory.refetch(); } }, [claimReceipt.isSuccess]); // eslint-disable-line react-hooks/exhaustive-deps
-  void creditedIncome;
   const historyAmount = (reason: string) => history.data ? BigInt(history.data.totals[reason]?.amount ?? "0") : undefined;
 
   const [tab, setTab] = useState<"overview" | "earnings" | "network" | "royalty" | "ledger">("overview");
@@ -707,6 +692,10 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
   const closeSuperstarWeek = () => {
     if (!protocolAddress) return;
     closeWeek.writeContract({ address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "closeWeek", args: [previousWeek] });
+  };
+  const claimPreviousSuperstar = () => {
+    if (!protocolAddress) return;
+    claimSuperstar.writeContract({ address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "claimWeeklySuperstar", args: [previousWeek] });
   };
 
   if (!address || !registered) {
@@ -936,8 +925,7 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
         </div>
 
         <div className="db-lifecycle">
-          <article><span className="db-icon"><Zap size={16}/></span><small>Single-Leg entries</small><b>{singleLegEntries?.toString() ?? "—"}</b><em>{singleLegReentries?.toString() ?? "0"} automatic re-entry at Level 3</em></article>
-          <article><span className="db-icon"><Network size={16}/></span><small>Non-working re-entry</small><b>{nonWorkingReentries?.toString() ?? "—"}</b><em>One cycle per 30 qualified team members</em></article>
+          <article><span className="db-icon"><Zap size={16}/></span><small>Single-Leg entries</small><b>{singleLegEntries?.toString() ?? "—"}</b><em>{singleLegReentries?.toString() ?? "0"} / 3 automatic re-entries</em></article>
           <article><span className="db-icon"><Award size={16}/></span><small>Non-Working level</small><b>{nonWorkingShown} <i>/ 15</i></b><em>Entered on joining with your 5 USDT · global first-come-first-served queue</em></article>
           <article><span className="db-icon"><ShieldCheck size={16}/></span><small>Pool rank limit</small><b>None</b><em>Rank applies only to Royalty Club income</em></article>
         </div>
@@ -957,15 +945,15 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
 
           <div className="db-card db-weekly">
             <div className="db-section-head"><div><small>Weekly Superstar</small><h3>Current recruiting week</h3></div><span className="db-tag">Week {currentWeek.toString()}</span></div>
-            <div className="weekly-score"><div><small>Your directs</small><b>{weeklyDirects?.toString() ?? "—"}</b></div><div><small>Leading score</small><b>{weeklyCompetition?.[1]?.toString() ?? "—"}</b></div></div>
+            <div className="weekly-score"><div><small>Your directs</small><b>{weeklyDirects?.toString() ?? "—"}</b></div><div><small>Qualified members</small><b>{weeklyCompetition?.[1]?.toString() ?? "—"}</b></div></div>
             <ul className="db-rows">
-              <li><span>Current leader</span><b className="mono">{!weeklyCompetition || weeklyCompetition[0] === zeroAddress ? "No leader yet" : weeklyCompetition[0].toLowerCase() === address?.toLowerCase() ? "You" : shortAddress(weeklyCompetition[0])}</b></li>
+              <li><span>Your qualification</span><b>{isSuperstarEligible ? "Qualified" : `${Math.max(0, superstarMin - Number(weeklyDirects ?? 0n))} directs remaining`}</b></li>
               <li><span>Accumulated $1 fund</span><b>{formatToken(superstarReserve)} USDT</b></li>
               <li><span>Minimum qualification</span><b>5 directs</b></li>
               <li><span>Week ends</span><b>{weekEnds}</b></li>
               <li><span>Status</span><b>{weeklyCompetition?.[2] ? "Closed" : "In progress"}</b></li>
             </ul>
-            <p className="db-foot-note">The highest recruiter must reach at least five directs. Ties keep the earliest leader, and unclaimed weekly funds roll forward.</p>
+            <p className="db-foot-note">Everyone who reaches five directs in the week receives an equal share. If nobody qualifies, the complete fund rolls forward.</p>
           </div>
         </div>
       </div>}
@@ -1052,7 +1040,7 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
         {currentRank > 0 && royaltyClaimable === false && <div className="db-alert"><span><Lock size={18}/></span><div><b>Your royalty is held until you have {rules.clubClaimDirects[currentRank]} direct referrals</b><p>You're at {rankNames[currentRank]} and keep earning its royalty ({formatToken(pendingRoyalty)} USDT so far). It becomes claimable as soon as you have {rules.clubClaimDirects[currentRank]} directs — you have {directCount}.</p></div></div>}
 
         <div className="db-card">
-          <div className="db-section-head"><div><small>Royalty tiers</small><h3>All five V-tier funds</h3></div><span className="db-tag">You: {rankNames[currentRank]}{isWeeklyLeader ? " · Superstar" : ""}</span></div>
+          <div className="db-section-head"><div><small>Royalty tiers</small><h3>All five V-tier funds</h3></div><span className="db-tag">You: {rankNames[currentRank]}{isSuperstarEligible ? " · Superstar qualified" : ""}</span></div>
           <div className="club-grid">
             {royaltyClubs.filter(club => club.rank !== null).map(club => {
             const rank = club.rank as number;
@@ -1068,15 +1056,15 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
               <small className="club-entry">{rankRequirementText(rank, rules.ranks[rank])}</small>
             </div>;
           })}</div>
-          <div className={`superstar-compact${isWeeklyLeader ? " leading" : ""}`}>
+          <div className={`superstar-compact${isSuperstarEligible ? " leading" : ""}`}>
             <span className="ss-compact-icon"><Trophy size={19}/></span>
             <div><small>Weekly Superstar</small><b>{formatToken(superstarReserve)} <em>USDT prize</em></b></div>
             <div><small>Your score</small><b>{weeklyDirects?.toString() ?? "—"} <em>/ {superstarMin}</em></b></div>
-            <div><small>Leading score</small><b>{weeklyCompetition?.[1]?.toString() ?? "—"}</b></div>
-            {isWeeklyLeader && <span className="ss-compact-badge"><Crown size={11}/> Leading</span>}
+            <div><small>Qualified members</small><b>{weeklyCompetition?.[1]?.toString() ?? "—"}</b></div>
+            {isSuperstarEligible && <span className="ss-compact-badge"><Crown size={11}/> Qualified</span>}
             {!previousClosed && protocolAddress && <button className="db-text-btn" disabled={closeWeekBusy || weekClosed} onClick={closeSuperstarWeek}>{closeWeekBusy ? "Closing…" : weekClosed ? "Closed" : "Close last week"}</button>}
-            {previousClosed && previousWinner?.toLowerCase() === address.toLowerCase() && <button className="db-text-btn" disabled={!availableBalance || claimBusy} onClick={doClaim}>Withdraw prize</button>}
-            {(closeWeekError || closeWeekReceipt.data?.status === "reverted") && <p className="db-error">{closeWeekError ?? "The week closure transaction failed."}</p>}
+            {previousClosed && previousEligible && (previousSuperstarShare.data ?? 0n) > 0n && <button className="db-text-btn" disabled={claimSuperstar.isPending || claimSuperstarReceipt.isLoading} onClick={claimPreviousSuperstar}>{claimSuperstarReceipt.isSuccess ? "Claimed" : "Claim equal share"}</button>}
+            {(closeWeekError || closeWeekReceipt.data?.status === "reverted" || claimSuperstar.error) && <p className="db-error">{closeWeekError ?? txErrorMessage(claimSuperstar.error, "Claiming the Weekly Superstar share")}</p>}
           </div>
         </div>
 
@@ -1343,8 +1331,7 @@ function PoolMatrixPanel({ kind, address, directCount = 0n, currentLevel = 0, ma
   const matrixAddress = protocolAddress;
   const target = { address: matrixAddress, abi: protocolAbi, chainId: requiredChainId };
   const canRead = Boolean(protocolAddress && address);
-  const fundingRule = useReadContract({ ...target, functionName: "WORKING_UPGRADE_POSITIONS", query: { enabled: Boolean(protocolAddress) && kind === "working", retry: false } });
-  const fundingPositions = kind === "working" ? fundingRule.data : undefined;
+  const fundingPositions = kind === "working" ? 2 : undefined;
   const thresholdFor = (level: number) => fundingPositions && level > 1 && level < maxLevel ? fundingPositions : matrixSize(level);
   const totalWorking = useReadContract({
     ...target, functionName: "workingPositionsFilled", args: address && kind === "working" && !workingLevelOne ? [address, selectedLevel] : undefined,
@@ -1475,7 +1462,7 @@ function PoolMatrixPanel({ kind, address, directCount = 0n, currentLevel = 0, ma
   </div>;
 }
 
-/** Single-Leg re-entry: the one-time $9 re-entry at Single-Leg Level 3, for you and for each member of your team. */
+/** Single-Leg re-entry: up to three automatic positions, each using its own fresh-direct baseline. */
 function ReentryView({ address, line, directs, singleLeg, entries, reentries }: {
   address?: Address; line?: SingleLegLineData; directs: number; singleLeg?: number; entries?: bigint; reentries?: bigint;
 }) {
@@ -1493,17 +1480,17 @@ function ReentryView({ address, line, directs, singleLeg, entries, reentries }: 
     query: { enabled: configured && members.length > 0, refetchInterval: 30_000 },
   });
   const teamValue = singleLegTeamProgress(line, 3, needTeam);
-  const mine = line?.reentry ? 1 : Number(reentries ?? 0n);
+  const mine = Number(reentries ?? (line?.reentry ? 1n : 0n));
   const reentered = members
     .map((member, index) => ({ ...member, reentries: Number(reads.data?.[index * 2]?.result ?? 0), level: Number(reads.data?.[index * 2 + 1]?.result ?? 0) }))
     .filter(member => member.reentries > 0);
   const teamProgress = Math.min(100, (teamValue ?? 0) / needTeam * 100);
 
   return <div className="progression-view reentry-view">
-    <div className="view-heading"><div><small>Single-Leg re-entry</small><h4>One-time {usdt(amount)} USDT re-entry</h4></div><p>When your original position completes Level 3, {usdt(amount)} USDT of your {usdt(levels[2].income)} USDT reward funds a new position at the end of the global line. You earn the remaining {usdt(singleLegNetReward(levels[2]))} USDT. Re-entry levels count only personal directs added after that new position is created.</p></div>
+    <div className="view-heading"><div><small>Single-Leg re-entry</small><h4>Up to 3 automatic re-entries</h4></div><p>Every position earns {usdt(levels[2].income)} USDT gross at Level 3: {usdt(amount)} USDT stays in the shared reserve and you receive {usdt(singleLegNetReward(levels[2]))} USDT. The original position and Re-entries #1–2 create the next position; Re-entry #3 creates no fourth position. Each re-entry counts only directs added after it was created.</p></div>
     <div className="db-summary">
-      <div className="primary"><span className="db-sum-icon"><Zap size={16}/></span><small>Your re-entries</small><b>{reentries === undefined && !mine ? "—" : mine}</b><span>{mine > 0 ? "Re-entry created at Single-Leg Level 3" : `Unlocks at Single-Leg Level 3 · you are at Level ${singleLeg ?? 0}`}</span></div>
-      <div><span className="db-sum-icon"><Layers size={16}/></span><small>Your re-entry position</small><b>{line?.reentry ? `#${line.reentry}` : "—"}</b><span>{line?.reentry ? `Level ${line.reentryLevel} / 10 · ${line.reentryTeam.toLocaleString()} joined after it · ${freshDirects} new directs` : `${entries?.toString() ?? "1"} entry so far`}</span></div>
+      <div className="primary"><span className="db-sum-icon"><Zap size={16}/></span><small>Your re-entries</small><b>{reentries === undefined && !mine ? "—" : `${mine} / 3`}</b><span>{mine > 0 ? `${3 - mine} re-entry cycle${3 - mine === 1 ? "" : "s"} remaining` : `First unlocks at Single-Leg Level 3 · you are at Level ${singleLeg ?? 0}`}</span></div>
+      <div><span className="db-sum-icon"><Layers size={16}/></span><small>Your latest re-entry position</small><b>{line?.reentry ? `#${line.reentryQualificationPosition}` : "—"}</b><span>{line?.reentry ? `Level ${line.reentryLevel} / 10 · ${line.reentryLevel >= 3 ? line.reentryQualifiedAfter ?? 0 : line.reentryTeam} qualified after it · ${freshDirects} new directs` : `${entries?.toString() ?? "1"} entry so far`}</span></div>
       <div><span className="db-sum-icon"><Users size={16}/></span><small>Team members re-entered</small><b>{teamQuery.isLoading ? "—" : reentered.length.toLocaleString()}</b><span>Across your 10-level team</span></div>
     </div>
 
@@ -1536,8 +1523,8 @@ function ReentryView({ address, line, directs, singleLeg, entries, reentries }: 
 
 /** Published Single-Leg table, used until the contract's `singleLegQuote` reads arrive. Whole USDT. */
 const SINGLE_LEG_TABLE = [
-  [10, 1, 6, 0, 1], [40, 2, 15, 0, 2], [35, 3, 35, 9, 3], [60, 5, 50, 0, 5], [250, 8, 150, 0, 10],
-  [600, 11, 500, 0, 30], [1_000, 14, 1_500, 0, 100], [1_500, 17, 3_500, 0, 400], [2_500, 21, 10_000, 0, 1_000], [3_700, 25, 15_000, 0, 2_500],
+  [10, 1, 6, 0, 1], [40, 3, 15, 0, 2], [35, 4, 35, 9, 3], [60, 7, 50, 0, 5], [250, 11, 150, 0, 10],
+  [600, 15, 500, 0, 30], [1_000, 20, 1_500, 0, 100], [1_500, 25, 3_500, 0, 400], [2_500, 30, 10_000, 0, 1_000], [3_700, 35, 15_000, 0, 2_500],
 ] as const;
 const usdt = (value: bigint) => formatToken(value);
 
@@ -1578,13 +1565,13 @@ function useSingleLegLevels(): SingleLegLevel[] {
   });
 }
 
-function singleLegNetReward(level: SingleLegLevel, reentry = false) {
-  return level.income - (reentry ? 0n : level.extra);
+function singleLegNetReward(level: SingleLegLevel, _reentry = false) {
+  return level.income - level.extra;
 }
 
-function singleLegAllocationNote(level: SingleLegLevel, reentry = false) {
-  if (reentry || level.extra === 0n) return undefined;
-  return `${usdt(level.extra)} USDT funds re-entry`;
+function singleLegAllocationNote(level: SingleLegLevel, _reentry = false) {
+  if (level.extra === 0n) return undefined;
+  return `${usdt(level.extra)} USDT retained; next re-entry created until the 3-cycle limit`;
 }
 
 function SingleLegNextLevel({ address, directValue, line, next, reentry = false }: {
@@ -1624,9 +1611,10 @@ function SingleLegNextLevel({ address, directValue, line, next, reentry = false 
 
 function SingleLegTree({ address, directs, currentLevel, line, lineLoading, lineError }: { address?: Address; directs?: bigint; currentLevel?: number; line?: SingleLegLineData; lineLoading: boolean; lineError: boolean }) {
   const levels = useSingleLegLevels();
-  const teamValue = line?.team ?? 0;
   const directValue = Number(directs ?? 0n);
   const done = line?.primaryLevel ?? currentLevel ?? 0;
+  const teamValue = done >= 3 ? line?.qualifiedAfter ?? 0 : line?.team ?? 0;
+  const shownPosition = done >= 3 ? line?.primaryQualificationPosition : line?.primary;
   const earned = levels.slice(0, done).reduce((sum, level) => sum + singleLegNetReward(level), 0n);
   const remaining = levels.slice(done).reduce((sum, level) => sum + singleLegNetReward(level), 0n);
 
@@ -1648,18 +1636,19 @@ function SingleLegTree({ address, directs, currentLevel, line, lineLoading, line
 
     <div className="sl-team">
       <div className="sl-team-head">
-        <div><small>Global line · First come, first served</small><h4>Joined after you</h4></div>
-        <span>Your position #{line?.primary ?? "—"} · {teamValue.toLocaleString()} after you</span>
+        <div><small>{done >= 3 ? `Level ${done} qualification order` : "Global line · First come, first served"}</small><h4>{done >= 3 ? "Qualified after you" : "Joined after you"}</h4></div>
+        <span>Your position #{shownPosition ?? "—"} · {teamValue.toLocaleString()} after you</span>
       </div>
       {lineLoading && <p className="db-foot-note">Loading the Single-Leg line…</p>}
       {lineError && <p className="db-warn">Couldn't read the Single-Leg line from the contract right now.</p>}
-      {line && line.after.length === 0 && <p className="db-empty-note">Nobody has joined after you yet. Everyone who joins the platform after you counts, whoever referred them.</p>}
-      {line && line.after.length > 0 && <ul className="sl-team-list">{line.after.map(entry => <li key={entry.position}>
+      {done >= 3 && <p className="db-foot-note">This position follows the order in which members qualified for the current level. Your permanent registration position remains unchanged on-chain.</p>}
+      {done < 3 && line && line.after.length === 0 && <p className="db-empty-note">Nobody has joined after you yet. Everyone who joins the platform after you counts, whoever referred them.</p>}
+      {done < 3 && line && line.after.length > 0 && <ul className="sl-team-list">{line.after.map(entry => <li key={entry.position}>
         <span className="sl-team-depth">#{entry.position}</span>
         <span><b>Member #{memberCode(entry.memberId)}</b><small>{entry.reentry ? "Re-entry position" : "Joined the platform"}</small></span>
         <a className="mono" href={`${explorerUrl}/address/${entry.address}`} target="_blank" rel="noreferrer">{shortAddress(entry.address)} <ExternalLink size={11}/></a>
       </li>)}</ul>}
-      {line && teamValue > line.after.length && <p className="db-foot-note">Showing the first {line.after.length} of {teamValue.toLocaleString()} positions after you.</p>}
+      {done < 3 && line && line.team > line.after.length && <p className="db-foot-note">Showing the first {line.after.length} of {line.team.toLocaleString()} global positions after you.</p>}
     </div>
 
     <div className="sl-table" role="table" aria-label="Single-Leg levels">

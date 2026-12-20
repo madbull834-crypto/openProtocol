@@ -30,7 +30,7 @@ export const incomeStreams = [
   { reason: "SINGLE_LEG_INCOME", name: "Single-Leg income", note: "Net level rewards moved from the Single-Leg reserve" },
   { reason: "NON_WORKING_MATRIX_INCOME", name: "Non-Working Matrix", note: "80% of each Non-Working level you complete in the global first-come-first-served queue, plus U1–U9 shares" },
   { reason: "REENTRY", name: "Non-Working re-entry", note: "From completed Non-Working Matrix cycles" },
-  { reason: "WEEKLY_SUPERSTAR", name: "Weekly Superstar", note: "The accumulated $1 registration fund for the weekly winner" },
+  { reason: "WEEKLY_SUPERSTAR", name: "Weekly Superstar", note: "Your equal share of the weekly $1 registration fund after reaching five directs" },
   {
     reason: "FIVE_STAR_ROYALTY",
     name: "V5 royalty",

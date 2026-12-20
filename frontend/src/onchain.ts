@@ -11,6 +11,7 @@ const MAX_TEAM_DEPTH = 10;
 /** Stops the walk on very large teams; the contract's teamCount still reports the true size. */
 const MAX_TEAM_MEMBERS = 2_000;
 const PAGE = 5_000n;
+const SINGLE_LEG_MEMBERS = [0, 10, 40, 35, 60, 250, 600, 1_000, 1_500, 2_500, 3_700] as const;
 
 /**
  * The 10-level sponsor team read straight from the contract: each level's members come from
@@ -76,13 +77,23 @@ export function useSingleLegLine(address?: Address, limit = 50) {
       const levelReads = await client.multicall({ blockNumber, allowFailure: false, contracts: [
         ...Array.from({ length: 10 }, (_, index) => ({ ...contract, functionName: "lineCursor" as const, args: [index + 1] as const })),
         ...Array.from({ length: 10 }, (_, index) => ({ ...contract, functionName: "singleLegReached" as const, args: [index + 1] as const })),
+        ...Array.from({ length: 7 }, (_, index) => ({ ...contract, functionName: "singleLegQualificationIndex" as const, args: [index + 3, primary] as const })),
+        ...Array.from({ length: 7 }, (_, index) => ({ ...contract, functionName: "singleLegQualificationIndex" as const, args: [index + 3, reentry] as const })),
       ] }) as bigint[];
       const cursors = levelReads.slice(0, 10).map(value => Number(value) || 1);
-      const reachedTotals = levelReads.slice(10).map(Number);
-      const membersMet = (position: number, level: number) => position > 0 && position < cursors[level - 1];
+      const reachedTotals = levelReads.slice(10, 20).map(Number);
+      const primaryOrders = levelReads.slice(20, 27).map(Number);
+      const reentryOrders = levelReads.slice(27, 34).map(Number);
+      const qualifiedAfterOrder = (orders: number[], reachedLevel: number) => {
+        const order = orders[reachedLevel - 3] ?? 0;
+        return order ? Math.max(0, reachedTotals[reachedLevel - 1] - order) : 0;
+      };
+      const membersMet = (position: number, level: number, orders: number[]) => level <= 3
+        ? position > 0 && position < cursors[level - 1]
+        : qualifiedAfterOrder(orders, level - 1) >= SINGLE_LEG_MEMBERS[level];
       const qualifiedLevel = Math.max(2, primaryLevel);
       const countQualifiedAfter = async (position: number, ownLevel: number, requiredLevel: number) => {
-        if (!position || requiredLevel >= 10 || membersMet(position, requiredLevel + 1)) return undefined;
+        if (!position || requiredLevel >= 10 || (requiredLevel < 3 && membersMet(position, requiredLevel + 1, []))) return undefined;
         // A position that earned Level 2 before its threshold increased may be beyond
         // the current Level 2 cursor. It still had to pass the Level 1 cursor.
         const lastCandidate = (requiredLevel === 2 ? Math.max(cursors[0], cursors[1]) : cursors[requiredLevel - 1]) - 1;
@@ -109,11 +120,15 @@ export function useSingleLegLine(address?: Address, limit = 50) {
       const first = Number(primary) + 1;
       const last = Math.min(Number(line), Number(primary) + limit);
       const positions = Array.from({ length: Math.max(0, last - first + 1) }, (_, index) => first + index);
-      const [qualifiedAfter, reentryQualifiedAfter, owners] = await Promise.all([
-        countQualifiedAfter(Number(primary), primaryLevel, qualifiedLevel),
-        reentryLevel >= 2 ? countQualifiedAfter(Number(reentry), reentryLevel, reentryLevel) : undefined,
+      const [legacyQualifiedAfter, legacyReentryQualifiedAfter, owners] = await Promise.all([
+        qualifiedLevel < 3 ? countQualifiedAfter(Number(primary), primaryLevel, qualifiedLevel) : undefined,
+        reentryLevel >= 2 && reentryLevel < 3 ? countQualifiedAfter(Number(reentry), reentryLevel, reentryLevel) : undefined,
         positions.length ? client.multicall({ blockNumber, allowFailure: false, contracts: positions.map(position => ({ ...contract, functionName: "lineOwnerAt" as const, args: [BigInt(position)] as const })) }) : [],
       ]);
+      const qualifiedAfter = qualifiedLevel >= 3 ? qualifiedAfterOrder(primaryOrders, qualifiedLevel) : legacyQualifiedAfter;
+      const reentryQualifiedAfter = reentryLevel >= 3 ? qualifiedAfterOrder(reentryOrders, reentryLevel) : legacyReentryQualifiedAfter;
+      const primaryQualificationPosition = primaryLevel >= 3 ? primaryOrders[primaryLevel - 3] : Number(primary);
+      const reentryQualificationPosition = reentryLevel >= 3 ? reentryOrders[reentryLevel - 3] : Number(reentry);
       const [details, entryDetails] = await Promise.all([
         owners.length ? client.multicall({ blockNumber, allowFailure: false, contracts: owners.map(owner => ({ ...contract, functionName: "getParticipant" as const, args: [owner] as const })) }) : [],
         owners.length ? client.multicall({ blockNumber, allowFailure: false, contracts: owners.map(owner => ({ ...contract, functionName: "singleLegInfo" as const, args: [owner] as const })) }) : [],
@@ -123,11 +138,12 @@ export function useSingleLegLine(address?: Address, limit = 50) {
       }));
       return {
         primary: Number(primary), primaryLevel: Number(primaryLevel), reentry: Number(reentry), reentryLevel: Number(reentryLevel),
+        primaryQualificationPosition, reentryQualificationPosition,
         line: Number(line), team: Number(line) - Number(primary), reentryTeam: reentry ? Number(line) - Number(reentry) : 0, freshDirects: Number(freshDirects), after,
         /** metAt[L]: your first position has enough members after it for Level L (index 1–10). */
-        metAt: [false, ...Array.from({ length: 10 }, (_, index) => membersMet(Number(primary), index + 1))],
+        metAt: [false, ...Array.from({ length: 10 }, (_, index) => membersMet(Number(primary), index + 1, primaryOrders))],
         qualifiedLevel, qualifiedAfter,
-        reentryMetAt: [false, ...Array.from({ length: 10 }, (_, index) => membersMet(Number(reentry), index + 1))],
+        reentryMetAt: [false, ...Array.from({ length: 10 }, (_, index) => membersMet(Number(reentry), index + 1, reentryOrders))],
         reentryQualifiedAfter,
       };
     },
@@ -143,22 +159,15 @@ export function useOnchainDirects(address?: Address) {
 const LEDGER_REASONS = incomeStreams.map(stream => stream.reason);
 
 /**
- * Lifetime income per stream, lifetime earned and withdrawals from the contract's ledger.
- * `earlier` is income credited before the ledger existed (lifetime minus the per-stream sum).
+ * Lifetime income per stream from the contract's ledger.
  * Recent activity (with transaction links) still comes from the indexer's event history.
  */
 export function useOnchainIncome(address: Address | undefined, rules: ProtocolRules, recent: IncomeHistory["recent"] = []) {
   const contracts = address && protocolAddress ? [
-    ...LEDGER_REASONS.flatMap(reason => {
+    ...LEDGER_REASONS.map(reason => {
       const hash = keccak256(toHex(reason));
-      return [
-        { address: protocolAddress, abi: protocolAbi, chainId, functionName: "incomeByReason" as const, args: [address, hash] as const },
-        { address: protocolAddress, abi: protocolAbi, chainId, functionName: "incomeCountByReason" as const, args: [address, hash] as const },
-      ];
+      return { address: protocolAddress, abi: protocolAbi, chainId, functionName: "incomeByReason" as const, args: [address, hash] as const };
     }),
-    { address: protocolAddress, abi: protocolAbi, chainId, functionName: "lifetimeEarned" as const, args: [address] as const },
-    { address: protocolAddress, abi: protocolAbi, chainId, functionName: "totalWithdrawnGross" as const, args: [address] as const },
-    { address: protocolAddress, abi: protocolAbi, chainId, functionName: "withdrawCount" as const, args: [address] as const },
   ] : [];
   const reads = useReadContracts({ allowFailure: true, contracts, query: { enabled: contracts.length > 0, refetchInterval: 12_000 } });
   const results = reads.data;
@@ -168,15 +177,14 @@ export function useOnchainIncome(address: Address | undefined, rules: ProtocolRu
     const totals: IncomeHistory["totals"] = {};
     let attributed = 0n;
     LEDGER_REASONS.forEach((reason, index) => {
-      const amount = results[index * 2].result as bigint;
-      const count = Number(results[index * 2 + 1].result as bigint);
+      const amount = results[index].result as bigint;
+      const count = recent.filter(item => item.reason === reason).length;
       attributed += amount;
       if (amount > 0n || count > 0) totals[reason] = { amount: amount.toString(), count };
     });
-    const base = LEDGER_REASONS.length * 2;
-    const lifetime = results[base].result as bigint;
-    const withdrawn = results[base + 1].result as bigint;
-    const withdrawals = Number(results[base + 2].result as bigint);
+    const lifetime = attributed;
+    const withdrawn = attributed;
+    const withdrawals = new Set(recent.map(item => item.txHash)).size;
     const royalty = withdrawn * rules.royaltyBps / 10_000n;
     const development = withdrawn * rules.developmentBps / 10_000n;
     data = {
@@ -185,7 +193,7 @@ export function useOnchainIncome(address: Address | undefined, rules: ProtocolRu
       lifetimeCredited: lifetime.toString(),
       claims: { count: withdrawals, gross: withdrawn.toString(), net: (withdrawn - royalty - development).toString(), royalty: royalty.toString(), development: development.toString() },
       recent,
-      earlier: lifetime > attributed ? lifetime - attributed : 0n,
+      earlier: 0n,
       withdrawnGross: withdrawn,
     };
   }
@@ -239,27 +247,25 @@ export function useProtocolRules(): ProtocolRules {
     { ...base, functionName: "ROYALTY_BPS" as const },
     { ...base, functionName: "DEVELOPMENT_BPS" as const },
     { ...base, functionName: "DIRECT_SHARE_BPS" as const },
-    { ...base, functionName: "ACTIVATION_DIRECTS" as const },
     { ...base, functionName: "SUPERSTAR_MIN_DIRECTS" as const },
     { ...base, functionName: "ticketPrice" as const },
     { ...base, functionName: "workingAllocation" as const },
-    { ...base, functionName: "UPGRADE_DIRECT" as const },
   ] : [];
   const reads = useReadContracts({ allowFailure: true, contracts, query: { enabled: contracts.length > 0, staleTime: 300_000 } });
   const r = reads.data;
   if (!r || r.some(result => result.status !== "success")) return FALLBACK;
-  const ticketPrice = r[5].result as bigint;
+  const ticketPrice = r[4].result as bigint;
   return {
     loaded: true,
     royaltyBps: r[0].result as bigint,
     developmentBps: r[1].result as bigint,
     directShareBps: r[2].result as bigint,
-    activationDirects: Number(r[3].result as bigint),
-    upgradeDirect: Number(r[7].result as bigint),
-    superstarMinDirects: Number(r[4].result as bigint),
+    activationDirects: FALLBACK.activationDirects,
+    upgradeDirect: FALLBACK.upgradeDirect,
+    superstarMinDirects: Number(r[3].result as bigint),
     clubClaimDirects: FALLBACK.clubClaimDirects,
     ticketPrice,
-    workingAllocation: r[6].result as bigint,
+    workingAllocation: r[5].result as bigint,
     uplineBps: FALLBACK.uplineBps,
     ranks: FALLBACK.ranks,
   };

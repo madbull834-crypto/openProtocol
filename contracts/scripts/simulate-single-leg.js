@@ -7,7 +7,7 @@
 const MEMBERS = Number(process.argv[2] || 50_000);
 
 const NEED_MEMBERS = [0, 10, 40, 35, 60, 250, 600, 1_000, 1_500, 2_500, 3_700];
-const NEED_DIRECTS = [0, 1, 2, 3, 6, 10, 14, 19, 25, 30, 35];
+const NEED_DIRECTS = [0, 1, 3, 4, 7, 11, 15, 20, 25, 30, 35];
 const OWN_INCOME = [0, 6, 15, 35, 50, 150, 500, 1_500, 3_500, 10_000, 15_000];
 const UPLINE_INCOME = [0, 1, 2, 3, 5, 10, 30, 100, 400, 1_000, 2_500];
 

@@ -23,18 +23,24 @@ const lineInfo = new Map([
 
 describe("Single-Leg progress", () => {
   let level2Cursor: bigint;
+  let level3Reached: bigint;
+  let primaryLevel3Order: bigint;
 
   beforeEach(() => {
     vi.clearAllMocks();
     level2Cursor = 7n;
+    level3Reached = 0n;
+    primaryLevel3Order = 0n;
     client.getBlockNumber.mockResolvedValue(100n);
     client.readContract.mockImplementation(({ args: [account] }) => lineInfo.get(account));
     client.multicall.mockImplementation(({ blockNumber, contracts }) => {
       expect(blockNumber).toBe(100n);
-      return contracts.map(({ functionName, args: [arg] }: { functionName: string; args: [number | bigint | Address] }) => {
+      return contracts.map(({ functionName, args }: { functionName: string; args: readonly [number | bigint | Address, ...(number | bigint | Address)[]] }) => {
+        const arg = args[0];
         switch (functionName) {
           case "lineCursor": return arg === 1 ? 7n : arg === 2 ? level2Cursor : 1n;
-          case "singleLegReached": return arg === 2 ? 5n : 0n;
+          case "singleLegReached": return arg === 2 ? 5n : arg === 3 ? level3Reached : 0n;
+          case "singleLegQualificationIndex": return arg === 3 && args[1] === 2n ? primaryLevel3Order : 0n;
           case "lineOwnerAt": return owners[Number(arg) - 1];
           case "singleLegInfo": return lineInfo.get(arg as Address);
           default: throw new Error(`Unexpected read ${functionName}`);
@@ -66,5 +72,11 @@ describe("Single-Leg progress", () => {
       primaryLevel: 3, team: 28, qualifiedAfter: 0,
       reentry: 5, reentryLevel: 2, reentryTeam: 25, reentryQualifiedAfter: 1,
     });
+  });
+
+  it("shows Level 4 progress from Level 3 qualification order", async () => {
+    level3Reached = 65n;
+    primaryLevel3Order = 5n;
+    expect(await readProgress(2)).toMatchObject({ primaryLevel: 3, qualifiedLevel: 3, qualifiedAfter: 60 });
   });
 });
