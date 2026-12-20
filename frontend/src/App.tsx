@@ -1332,7 +1332,7 @@ function PoolMatrixPanel({ kind, address, directCount = 0n, currentLevel = 0, ma
   const target = { address: matrixAddress, abi: protocolAbi, chainId: requiredChainId };
   const canRead = Boolean(protocolAddress && address);
   const fundingPositions = kind === "working" ? 2 : undefined;
-  const thresholdFor = (level: number) => fundingPositions && level > 1 && level < maxLevel ? fundingPositions : matrixSize(level);
+  const thresholdFor = (level: number) => matrixSize(level);
   const totalWorking = useReadContract({
     ...target, functionName: "workingPositionsFilled", args: address && kind === "working" && !workingLevelOne ? [address, selectedLevel] : undefined,
     query: { enabled: canRead && kind === "working" && !workingLevelOne, retry: false, refetchInterval: 15_000 },
@@ -1341,18 +1341,14 @@ function PoolMatrixPanel({ kind, address, directCount = 0n, currentLevel = 0, ma
     ...target, functionName: "matrixFilled", args: address ? [address, selectedLevel + (kind === "nonworking" ? 16 : 0)] : undefined,
     query: { enabled: canRead && !workingLevelOne && totalWorking.data === undefined, refetchInterval: 15_000 },
   });
-  const quote = quotes[selectedLevel - 1];
   const required = thresholdFor(selectedLevel);
   const withdrawalDirects = kind === "nonworking" ? Math.max(0, selectedLevel - 2) : 0;
-  const fundingUpgrade = Boolean(fundingPositions && selectedLevel < maxLevel);
+  const workingPaidLevel = kind === "working" && selectedLevel > 1;
   const reached = currentLevel >= selectedLevel;
   const filledCount = workingLevelOne ? directCount : totalWorking.data ?? BigInt(reached ? required : thresholdFill.data ?? 0);
   const filledInLevel = filledCount >= BigInt(required) ? required : Number(filledCount);
-  const fundedBeforeUpgrade = fundingUpgrade && selectedLevel > 1 && selectedLevel === currentLevel + 1 && filledInLevel === required;
-  const syncUpgrade = useWriteContract();
-  const syncReceipt = useWaitForTransactionReceipt({ hash: syncUpgrade.data, chainId: requiredChainId });
-  const syncConfirmed = syncReceipt.data?.status === "success";
   const teamSize = BigInt(matrixSize(selectedLevel));
+  const overflowCount = filledCount > teamSize ? filledCount - teamSize : 0n;
   const positionCount = filledCount > teamSize ? filledCount : teamSize;
   const offset = positionOffset < positionCount ? positionOffset : 0n;
   const end = offset + POSITION_PAGE_SIZE < positionCount ? offset + POSITION_PAGE_SIZE : positionCount;
@@ -1361,12 +1357,11 @@ function PoolMatrixPanel({ kind, address, directCount = 0n, currentLevel = 0, ma
     ...target, functionName: "getDirectReferrals", args: address ? [address, offset, POSITION_PAGE_SIZE] : undefined,
     query: { enabled: canRead && workingLevelOne, refetchInterval: 15_000 },
   });
-  const unlimited = workingLevelOne || totalWorking.data !== undefined;
   const upgradedInto = Math.min(maxLevel, currentLevel + 1);
-  const levelState = (level: number) => currentLevel >= level ? (kind === "working" ? "current" : "reached")
-    : level === upgradedInto ? "unlocked"
+  const levelState = (level: number) => currentLevel >= level ? "reached"
+    : level === upgradedInto ? "current"
     : "locked";
-  const stateLabel = { reached: "Complete", current: "In progress", unlocked: "Unlocked", locked: "Locked" } as const;
+  const stateLabel = { reached: "Complete", current: "In progress", locked: "Locked" } as const;
   const name = kind === "working" ? "Working" : "Non-Working";
   const title = `${name} Matrix`;
 
@@ -1378,7 +1373,7 @@ function PoolMatrixPanel({ kind, address, directCount = 0n, currentLevel = 0, ma
           const level = index + 1;
           const state = levelState(level);
           return <button key={level} role="tab" aria-selected={selectedLevel === level} className={`${state}${selectedLevel === level ? " active" : ""}`} onClick={() => setSelectedLevel(level)} title={stateLabel[state]}>
-            {state === "locked" ? <Lock size={10}/> : state === "reached" ? <Check size={11}/> : state === "unlocked" ? <LockOpen size={10}/> : null}L{level}
+            {state === "locked" ? <Lock size={10}/> : state === "reached" ? <Check size={11}/> : <LockOpen size={10}/>}L{level}
           </button>;
         })}
       </div>
@@ -1392,14 +1387,14 @@ function PoolMatrixPanel({ kind, address, directCount = 0n, currentLevel = 0, ma
         </div>
       </div>
       <div className="pool-connector"/>
-      <div className="pool-completion"><span>{workingLevelOne ? "Direct positions" : fundingUpgrade ? "Upgrade funding" : "Completion positions"}</span><b>{workingLevelOne ? `${filledCount.toLocaleString()} filled · Unlimited` : `${filledInLevel}/${required} ${fundingUpgrade ? `entries toward Level ${selectedLevel + 1} · ${dollars(quote?.[3])} total` : selectedLevel === maxLevel ? "toward completion" : "toward automatic advancement"}`}</b></div>
+      <div className="pool-completion"><span>{workingLevelOne ? "Direct positions" : kind === "working" ? "Level capacity" : "Completion positions"}</span><b>{workingLevelOne ? `${filledCount.toLocaleString()} filled · Unlimited` : kind === "working" ? `${filledInLevel}/${required} regular positions${overflowCount > 0n ? ` · ${overflowCount} overflow` : ""}` : `${filledInLevel}/${required} toward automatic advancement`}</b></div>
       <div className={`pool-tree${positions.length > 8 ? " dense" : ""}`} style={{ "--cols": Math.min(positions.length, 8) } as CSSProperties}>
         {positions.map((position, index) => {
           const filled = position <= filledCount;
           const holder = workingLevelOne ? holders.data?.[index] : undefined;
           return <div className={`pool-node ${filled ? "filled" : "available"}${position > teamSize ? " extra" : ""}`} key={position.toString()} title={holder ?? `Team position ${position}`}>
             <i>{filled ? <Check size={14}/> : position.toString()}</i>
-            <b>{filled ? "FILLED" : "OPEN"}</b>
+            <b>{position > teamSize ? "OVERFLOW" : filled ? "FILLED" : "OPEN"}</b>
             <small>{holder ? <span className="mono">{shortAddress(holder)}</span> : `Position ${position}`}</small>
             {holder && <em>Direct</em>}
           </div>;
@@ -1414,31 +1409,27 @@ function PoolMatrixPanel({ kind, address, directCount = 0n, currentLevel = 0, ma
         ? <p className="pool-wallet-note">Connect your wallet to view this {name.toLowerCase()} team.</p>
         : (workingLevelOne ? holders.isError : thresholdFill.isError && totalWorking.data === undefined) && <p className="pool-wallet-note">Couldn't read your matrix from the contract right now.</p>}
       <div className="pool-level-copy">
-        <b>{workingLevelOne ? `${filledCount} direct ${filledCount === 1n ? "member" : "members"} · unlimited positions` : unlimited ? `${filledCount.toLocaleString()} paid ${filledCount === 1n ? "position" : "positions"} · unlimited` : `${filledInLevel} of ${required} positions filled`}</b>
-        <span>{workingLevelOne ? "Your 2nd direct unlocks Level 2 · Level 1 keeps accepting directs" : reached ? kind === "working" ? `${selectedLevel < maxLevel ? "Next level unlocked" : "In progress"} · still accepting paid entries` : "Complete · level paid and upgraded" : selectedLevel === upgradedInto ? fundingUpgrade ? `${required} entries fund your next level` : `Unlocked · ${required} positions to complete` : `Locked · complete Level ${selectedLevel - 1} first`}</span>
+        <b>{workingLevelOne ? `${filledCount} direct ${filledCount === 1n ? "member" : "members"} · unlimited positions` : kind === "working" ? `${filledInLevel} of ${required} regular positions filled${overflowCount > 0n ? ` · ${overflowCount} overflow` : ""}` : `${filledInLevel} of ${required} positions filled`}</b>
+        <span>{workingLevelOne ? "Your 2nd direct enters Level 2 · Level 1 keeps accepting directs" : reached ? selectedLevel < maxLevel ? "Complete · next level entered" : `Complete · final ${name} level` : selectedLevel === upgradedInto ? kind === "working" ? `In progress · complete all ${required} positions` : `In progress · ${required} positions to complete` : `Locked · complete Level ${selectedLevel - 1} first`}</span>
       </div>
       <div className="pool-focus-progress"><i style={{ width: `${filledInLevel / required * 100}%` }}/></div>
-      {fundedBeforeUpgrade && address && matrixAddress && <div>
-        <button className="db-btn" disabled={syncUpgrade.isPending || syncReceipt.isLoading || syncConfirmed} onClick={() => syncUpgrade.writeContract({ ...target, address: matrixAddress, functionName: "syncWorkingUpgrade", args: [address] })}>{syncConfirmed ? "Upgrade recorded" : `Unlock funded Level ${selectedLevel + 1}`}</button>
-        {(syncUpgrade.isError || syncReceipt.isError || syncReceipt.data?.status === "reverted") && <p className="pool-wallet-note">The unlock transaction failed. Try again.</p>}
-      </div>}
       <p>{workingLevelOne
         ? <>Level 1 is unlimited and holds every direct referral card. Your 1st direct pays you; your 2nd direct's ID amount is your auto-upgrade into Level 2; every direct after that adds another card and pays you again.</>
         : kind === "nonworking"
           ? <>First come, first served across the whole platform: everyone entering Non-Working Level {selectedLevel} joins one global queue. When all {required} positions fill, you earn the level income and auto-upgrade. {withdrawalDirects === 0 ? "This level has no direct requirement for withdrawal." : `The income remains held until you have ${withdrawalDirects} personal direct${withdrawalDirects === 1 ? "" : "s"}; you currently have ${directCount.toString()}.`}</>
           : selectedLevel === maxLevel
-            ? <>Every paid position immediately adds your 80% member share. Level {selectedLevel} completes at {required} paid positions.{unlimited && " New entries keep paying after completion."}</>
-            : fundingUpgrade
-              ? <>The first two paid entries fund your automatic upgrade. The second entry unlocks Level {selectedLevel + 1}. Every later entry at this level immediately adds your 80% member share.</>
-              : <>Positions 1 and 2 fund your automatic upgrade into Level {selectedLevel + 1} once you reach {required} paid positions. Every paid position from 3 onward immediately adds your 80% member share.{unlimited && " New entries keep paying after the upgrade."}</>}</p>
+            ? <>Positions 1 and 2 remain in the shared contract reserve. Positions 3–{required} pay the normal 80% member share. Level {selectedLevel} completes at {required} regular positions; there is no Level 16.</>
+            : workingPaidLevel
+              ? <>Positions 1 and 2 fund your next-level entry. Positions 3–{required} pay normally, but Level {selectedLevel + 1} opens only after all {required} regular positions fill. Placement checks the sponsor, then the nearest eligible same-level upline; if everyone is full, it overflows to root and root receives 80%.</>
+              : null}</p>
     </div>
 
     <div className="pool-economics">
       <div className="pool-economics-head">
-        <div><small>{fundingPositions ? "UPGRADE FUNDING AND ENTRY INCOME" : "ECONOMICS AT COMPLETION"}</small><h4>{title}</h4></div>
-        <div className="pool-selected-summary"><span>Selected Level {selectedLevel}</span><b>{workingLevelOne ? "Unlimited positions · Level 2 unlocks at 2 directs" : `${required} ${fundingUpgrade ? "entries to fund the upgrade" : "positions to complete"}`}</b></div>
+        <div><small>{fundingPositions ? "LEVEL CAPACITY AND PAYING POSITIONS" : "ECONOMICS AT COMPLETION"}</small><h4>{title}</h4></div>
+        <div className="pool-selected-summary"><span>Selected Level {selectedLevel}</span><b>{workingLevelOne ? "Unlimited positions · Level 2 entry at 2 directs" : kind === "working" ? `${required} positions to complete · payout from position 3` : `${required} positions to complete`}</b></div>
       </div>
-      <div className="pool-table-wrap"><table className="pool-table"><thead><tr><th>Level</th><th>{fundingPositions ? "Upgrade positions" : "Positions to complete"}</th><th className="num">ID amount</th>{!fundingPositions && <th className="num">Turnover</th>}<th className="num">Auto upgrade</th><th className="num">{fundingPositions ? "Income per paying entry" : "Income"}</th><th className="num">{fundingPositions ? "Upline per paying entry" : "Upline"}</th>{kind === "nonworking" && <th className="num">Withdraw directs</th>}<th>Status</th></tr></thead><tbody>
+      <div className="pool-table-wrap"><table className="pool-table"><thead><tr><th>Level</th><th>{fundingPositions ? "Level capacity" : "Positions to complete"}</th><th className="num">ID amount</th>{!fundingPositions && <th className="num">Turnover</th>}<th className="num">Auto upgrade</th><th className="num">{fundingPositions ? "Income per paying entry" : "Income"}</th><th className="num">{fundingPositions ? "Upline per paying entry" : "Upline"}</th>{kind === "nonworking" && <th className="num">Withdraw directs</th>}<th>Status</th></tr></thead><tbody>
         {Array.from({ length: maxLevel }, (_, index) => {
           const level = index + 1;
           const row = quotes[index];
@@ -1446,7 +1437,7 @@ function PoolMatrixPanel({ kind, address, directCount = 0n, currentLevel = 0, ma
           const distribution = row?.[fundingPositions ? 1 : 4];
           return <tr key={level} className={`${selectedLevel === level ? "selected" : ""} ${rowState}`} onClick={() => setSelectedLevel(level)} tabIndex={0} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") setSelectedLevel(level); }}>
             <td data-label="Level"><span className="pool-td-level">Level </span>{level}</td>
-            <td data-label={fundingPositions ? "Upgrade positions" : "Positions to complete"}>{kind === "working" && level === 1 ? "Unlimited (2 unlock)" : fundingPositions && level === maxLevel ? "—" : thresholdFor(level)}</td>
+            <td data-label={fundingPositions ? "Level capacity" : "Positions to complete"}>{kind === "working" && level === 1 ? "Unlimited (2 directs enter L2)" : thresholdFor(level)}</td>
             <td data-label="ID amount" className="num">{dollars(row?.[1])}</td>
             {!fundingPositions && <td data-label="Turnover" className="num">{dollars(row?.[2])}</td>}
             <td data-label="Auto upgrade" className="num">{dollars(row?.[3])}</td>
@@ -1457,7 +1448,7 @@ function PoolMatrixPanel({ kind, address, directCount = 0n, currentLevel = 0, ma
           </tr>;
         })}
       </tbody></table></div>
-      <p className="tree-disclaimer">{fundingPositions ? "Each paying entry distributes 80% to the member and up to 20% to eligible uplines." : kind === "nonworking" ? "Income is earned at completion. Levels 1–2 have no withdrawal-direct condition; Level 3 needs 1 direct, increasing by one per level through Level 15 needing 13." : "This table shows turnover and distributions at the completion threshold. The member share is 80% of the amount available after funding the upgrade."}</p>
+      <p className="tree-disclaimer">{fundingPositions ? "Levels 2–15 complete at 2×level positions. Positions 1–2 stay reserved; positions 3 onward distribute 80% to the host and up to 20% to eligible uplines. Root overflow pays root 80%." : kind === "nonworking" ? "Income is earned at completion. Levels 1–2 have no withdrawal-direct condition; Level 3 needs 1 direct, increasing by one per level through Level 15 needing 13." : "This table shows turnover and distributions at the completion threshold. The member share is 80% of the amount available after funding the upgrade."}</p>
     </div>
   </div>;
 }

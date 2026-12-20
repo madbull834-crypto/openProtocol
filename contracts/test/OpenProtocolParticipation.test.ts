@@ -74,6 +74,27 @@ describe("OpenProtocolParticipation", function () {
     ]);
   }
 
+  async function setAddressUint8(protocol: any, label: string, account: string, value: number) {
+    const build = await artifacts.getBuildInfo("src/OpenProtocolParticipation.sol:OpenProtocolParticipation");
+    const layout = build!.output.contracts["src/OpenProtocolParticipation.sol"].OpenProtocolParticipation.storageLayout;
+    const base = BigInt(layout.storage.find((entry: any) => entry.label === label)!.slot);
+    const slot = ethers.keccak256(ethers.AbiCoder.defaultAbiCoder().encode(["address", "uint256"], [account, base]));
+    await ethers.provider.send("hardhat_setStorageAt", [
+      await protocol.getAddress(), slot, ethers.zeroPadValue(ethers.toBeHex(value), 32),
+    ]);
+  }
+
+  async function setAddressUint8Uint8(protocol: any, label: string, account: string, key: number, value: number) {
+    const build = await artifacts.getBuildInfo("src/OpenProtocolParticipation.sol:OpenProtocolParticipation");
+    const layout = build!.output.contracts["src/OpenProtocolParticipation.sol"].OpenProtocolParticipation.storageLayout;
+    const base = BigInt(layout.storage.find((entry: any) => entry.label === label)!.slot);
+    const outer = ethers.keccak256(ethers.AbiCoder.defaultAbiCoder().encode(["address", "uint256"], [account, base]));
+    const slot = ethers.keccak256(ethers.AbiCoder.defaultAbiCoder().encode(["uint8", "bytes32"], [key, outer]));
+    await ethers.provider.send("hardhat_setStorageAt", [
+      await protocol.getAddress(), slot, ethers.zeroPadValue(ethers.toBeHex(value), 32),
+    ]);
+  }
+
   function currentWeek(timestamp: number) {
     return BigInt(Math.floor((timestamp + WEEK_SHIFT) / WEEK));
   }
@@ -274,17 +295,18 @@ describe("OpenProtocolParticipation", function () {
     expect((await protocol.incomeByReason(genesis.address, SINGLE)) - level2U2Before).to.equal(200_000n);
   });
 
-  it("unlocks Working Level 3 at the second Level 2 entry and pays later entries", async function () {
+  it("completes Working Level 2 at four positions", async function () {
     const { genesis, alice, bob, carol, dave, protocol, token } = await fixture();
     for (const member of [alice, bob, carol, dave]) await protocol.connect(member).register(genesis.address);
     // Level 1 completed by the 2nd direct (its 15 USDT is the upgrade); genesis has no upline to host Level 2.
     expect(await protocol.workingLevel(genesis.address)).to.equal(1);
     expect(await pool(protocol, genesis.address, WORKING)).to.equal(0n);
-    // Positions 1–2 fully fund the next 30 USDT entry. Positions 3 and 4 pay 12 USDT each.
+    // Positions 1–2 fully fund the next 30 USDT entry. Positions 3 and 4 pay 12 USDT each,
+    // but the level advances only after all four positions have filled.
     for (const [index, direct] of [alice, bob, carol, dave].entries()) {
       await addMembers(protocol, token, direct.address, 2);
       expect(await protocol.workingPositionsFilled(genesis.address, 2)).to.equal(index + 1);
-      expect(await protocol.workingLevel(genesis.address)).to.equal(index === 0 ? 1 : 2);
+      expect(await protocol.workingLevel(genesis.address)).to.equal(index < 3 ? 1 : 2);
       expect(await pool(protocol, genesis.address, WORKING)).to.equal(
         index < 2 ? 0n : index === 2 ? 12_000_000n : 24_000_000n,
       );
@@ -294,49 +316,70 @@ describe("OpenProtocolParticipation", function () {
     expect(await pool(protocol, genesis.address, WORKING)).to.equal(24_000_000n);
   });
 
-  it("pays each Working Level 3 distribution position immediately", async function () {
+  it("completes Working Level 3 only after its six team positions fill", async function () {
     const { genesis, protocol, token } = await fixture();
-    const directs = await addMembers(protocol, token, genesis.address, 4);
+    const directs = await addMembers(protocol, token, genesis.address, 6);
     const children = new Map<string, any[]>();
 
-    // Four directs complete Level 1. The first two fund genesis's Level 3 entry.
+    // Each direct first enters Level 2. Four of their own Level-2 entries then advance them into Level 3.
     for (const direct of directs) children.set(direct.address, await addMembers(protocol, token, direct.address, 2));
     expect(await protocol.workingLevel(genesis.address)).to.equal(2);
-    expect(await pool(protocol, genesis.address, WORKING)).to.equal(24_000_000n);
+    // Four regular Level-2 positions pay 24 USDT; the next two root-overflow positions pay 12 USDT each.
+    expect(await pool(protocol, genesis.address, WORKING)).to.equal(48_000_000n);
 
-    // Three directs complete Level 2. Their first two Level-3 entries fund genesis's upgrade;
-    // the third immediately pays genesis 24 USDT (80% of the 30 USDT Level-3 ID).
-    for (const [index, direct] of directs.slice(0, 3).entries()) {
+    for (const [index, direct] of directs.entries()) {
       const level2Entries = [...children.get(direct.address)!, ...await addMembers(protocol, token, direct.address, 2)];
       for (const entry of level2Entries) await addMembers(protocol, token, entry.address, 2);
       expect(await protocol.workingPositionsFilled(genesis.address, 3)).to.equal(index + 1);
-      expect(await protocol.workingLevel(genesis.address)).to.equal(index === 0 ? 2 : 3);
-      // Working Level 2 positions 3 and 4 give genesis its 3 USDT U1 total.
-      expect(await pool(protocol, genesis.address, WORKING)).to.equal(
-        index < 2 ? 27_000_000n + BigInt(index) * 3_000_000n : 57_000_000n,
-      );
+      expect(await protocol.workingLevel(genesis.address)).to.equal(index < 5 ? 2 : 3);
     }
   });
 
-  it("keeps paying the nearest unlocked Working Level 2 after its auto-upgrade", async function () {
+  it("retains the first two regular Level 15 entries and pays from position three", async function () {
+    const { genesis, alice, bob, carol, protocol } = await fixture();
+    for (const member of [alice, bob, carol]) await protocol.connect(member).register(genesis.address);
+
+    // Seed only the prerequisite levels so this test can isolate Level 15 without building fourteen matrices.
+    await setAddressUint8(protocol, "workingLevel", genesis.address, 14);
+    for (const member of [alice, bob, carol]) {
+      await setAddressUint8(protocol, "workingLevel", member.address, 13);
+      await setAddressUint8Uint8(protocol, "matrixFilled", member.address, 14, 28);
+    }
+
+    const before = await pool(protocol, genesis.address, WORKING);
+    await protocol.syncWorkingUpgrade(alice.address);
+    await protocol.syncWorkingUpgrade(bob.address);
+    expect(await protocol.workingPositionsFilled(genesis.address, 15)).to.equal(2n);
+    expect(await pool(protocol, genesis.address, WORKING)).to.equal(before);
+
+    await protocol.syncWorkingUpgrade(carol.address);
+    expect(await protocol.workingPositionsFilled(genesis.address, 15)).to.equal(3n);
+    expect((await pool(protocol, genesis.address, WORKING)) - before).to.equal(98_304_000_000n);
+  });
+
+  it("spills Level 2 upward and uses the root as the final 80% overflow recipient", async function () {
     const { genesis, alice, bob, protocol, token } = await fixture();
     await protocol.connect(alice).register(genesis.address);
     await protocol.connect(bob).register(genesis.address);
-    const directs = await addMembers(protocol, token, alice.address, 6);
+    const directs = await addMembers(protocol, token, alice.address, 8);
     for (const direct of directs.slice(0, 4)) await addMembers(protocol, token, direct.address, 2);
     expect(await protocol.workingLevel(alice.address)).to.equal(2);
     expect(await protocol.workingPositionsFilled(alice.address, 2)).to.equal(4n);
     expect(await pool(protocol, alice.address, WORKING)).to.equal(24_000_000n);
     expect(await protocol.matrixFilled(genesis.address, 2)).to.equal(1);
 
-    for (const [index, direct] of directs.slice(4).entries()) {
-      await addMembers(protocol, token, direct.address, 2);
-      expect(await protocol.workingPositionsFilled(alice.address, 2)).to.equal(BigInt(5 + index));
-      expect(await pool(protocol, alice.address, WORKING)).to.equal(36_000_000n + BigInt(index) * 12_000_000n);
-    }
-    expect(await pool(protocol, genesis.address, WORKING)).to.equal(6_000_000n);
-    expect(await protocol.matrixFilled(genesis.address, 2)).to.equal(1);
-    expect(await protocol.matrixFilled(alice.address, 2)).to.equal(2);
+    // The next three entries spill upward and finish genesis's remaining Level-2 capacity.
+    for (const spill of directs.slice(4, 7)) await addMembers(protocol, token, spill.address, 2);
+    expect(await protocol.workingPositionsFilled(alice.address, 2)).to.equal(4n);
+    expect(await protocol.workingPositionsFilled(genesis.address, 2)).to.equal(4n);
+
+    // With both Alice and genesis full, the next entry is an overflow under genesis. Genesis receives
+    // only the standard 80% member share (12 USDT); the missing upline shares stay in the reserve.
+    const rootIncome = await pool(protocol, genesis.address, WORKING);
+    await addMembers(protocol, token, directs[7].address, 2);
+    expect(await protocol.workingPositionsFilled(alice.address, 2)).to.equal(4n);
+    expect(await protocol.workingPositionsFilled(genesis.address, 2)).to.equal(5n);
+    expect((await pool(protocol, genesis.address, WORKING)) - rootIncome).to.equal(12_000_000n);
     expect(await protocol.workingLevel(alice.address)).to.equal(2);
   });
 

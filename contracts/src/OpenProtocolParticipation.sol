@@ -37,7 +37,8 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
     /// @notice Working Level 1 (team 2, ID 15): the 1st direct pays the sponsor 12 USDT and the uplines 3 USDT;
     /// this direct's whole 15 USDT is the sponsor's auto-upgrade into Level 2. Every later direct pays 12 + 3 again.
     uint64 private constant UPGRADE_DIRECT = 2;
-    /// @notice Working Levels 2–14 fund the next level with their first two entries.
+    /// @notice Working Levels 2–14 fund the next level with their first two entries; Level 15 retains its
+    /// first two entries in the shared reserve. A level completes only when its full 2×level capacity fills.
     uint8 private constant WORKING_UPGRADE_POSITIONS = 2;
     /// @notice Weekly directs needed to win the Superstar fund.
     uint64 public constant SUPERSTAR_MIN_DIRECTS = 5;
@@ -577,52 +578,58 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
         }
     }
 
-    /// @notice Working positions received, including entries after advancement.
+    /// @notice Working positions received, including positions recorded before this upgrade.
     function workingPositionsFilled(address account, uint8 level) external view returns (uint256) {
         if (level == 1) return participants[account].directCount;
-        return uint256(matrixFilled[account][level]) + workingExtraPositions[account][level];
+        return _workingPositionsFilled(account, level);
     }
 
-    /// @notice Unlocks an upgrade already funded before the two-position rule took effect.
+    /// @notice Completes a historical Working level after its full capacity has been recorded.
     function syncWorkingUpgrade(address account) external {
         uint8 level = workingLevel[account] + 1;
-        if (_workingUpgradeFunded(account, level)) _completeLevel(account, true, level);
+        if (level > 1 && level <= MAX_WORKING_LEVEL
+            && _workingPositionsFilled(account, level) >= uint256(level) * 2) {
+            _completeLevel(account, true, level);
+        }
         _flushPayouts();
     }
 
-    function _workingUpgradeFunded(address account, uint8 level) private view returns (bool) {
-        return level > 1 && level < MAX_WORKING_LEVEL && matrixFilled[account][level] >= WORKING_UPGRADE_POSITIONS;
+    function _workingPositionsFilled(address account, uint8 level) private view returns (uint256) {
+        return uint256(matrixFilled[account][level]) + workingExtraPositions[account][level];
     }
 
-    /// @dev A Working entry fills the nearest upline who unlocked the level, even after advancement.
-    /// With no eligible upline, the entry's ID amount stays in the reserve.
+    /// @dev A Working entry fills the nearest sponsor ancestor who has entered the same level and whose
+    /// independent 2×level matrix still has space. The traversal never leaves the member's sponsor chain.
+    /// With no available upline through the root, the root accepts an overflow position and receives its
+    /// normal 80% host share. The root's own entries have no upline and remain in the reserve.
     function _enterMatrix(address member, bool working, uint8 level) private {
         if (!working) return _enterNonWorking(member, level);
         address host = participants[member].sponsor;
-        for (uint8 depth; depth < MAX_WORKING_LEVEL && host != address(0); ++depth) {
-            uint8 completed = workingLevel[host];
-            // A legacy host can fund this level before the old completion threshold is reached.
-            if (completed + 2 == level && _workingUpgradeFunded(host, completed + 1)) {
-                _completeLevel(host, true, ++completed);
-            }
-            if (completed + 1 >= level) {
+        address root;
+        uint256 capacity = uint256(level) * 2;
+        while (host != address(0)) {
+            root = host;
+            uint256 filledBefore = _workingPositionsFilled(host, level);
+            // workingLevel stores the last completed level, so completed Level L-1 means Level L was entered.
+            if (uint256(workingLevel[host]) + 1 >= level && filledBefore < capacity) {
                 emit LevelEntered(member, host, working, level);
-                if (completed >= level) {
-                    ++workingExtraPositions[host][level];
+                ++matrixFilled[host][level];
+                uint256 filled = filledBefore + 1;
+                // Every level reserves its first two entries. At Level 15 those funds remain in the shared
+                // contract reserve because there is no next-level ID; positions 3 onward pay normally.
+                if (filled > WORKING_UPGRADE_POSITIONS) {
                     _queueTableDistribution(host, _workingIdAmount(level) * tokenUnit, true, level);
-                } else {
-                    uint8 filled = ++matrixFilled[host][level];
-                    if (filled > WORKING_UPGRADE_POSITIONS || level == MAX_WORKING_LEVEL) {
-                        _queueTableDistribution(host, _workingIdAmount(level) * tokenUnit, true, level);
-                    }
-                    uint8 threshold = level == MAX_WORKING_LEVEL ? MAX_WORKING_LEVEL * 2 : WORKING_UPGRADE_POSITIONS;
-                    if (filled >= threshold) _completeLevel(host, true, level);
                 }
+                if (filled == capacity && workingLevel[host] < level) _completeLevel(host, true, level);
                 return;
             }
             host = participants[host].sponsor;
         }
-        emit LevelEntered(member, address(0), working, level);
+        emit LevelEntered(member, root, working, level);
+        if (root != address(0)) {
+            ++workingExtraPositions[root][level];
+            _queueTableDistribution(root, _workingIdAmount(level) * tokenUnit, true, level);
+        }
     }
 
     /// @dev Non-Working is first come, first served across the whole platform: an entry into `level` fills
