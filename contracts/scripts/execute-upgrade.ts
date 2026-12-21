@@ -1,5 +1,4 @@
 import { ethers, upgrades } from "hardhat";
-import { buildUpgradeMigrationState } from "./upgrade-migration-state";
 
 function required(name: string): string {
   const value = process.env[name]?.trim();
@@ -42,10 +41,8 @@ async function main() {
   const owner = await protocol.owner();
   if (owner !== signer.address) throw new Error(`Signer ${signer.address} is not proxy owner ${owner}`);
 
-  const migration = await buildUpgradeMigrationState(proxy);
-  const migrationData = protocol.interface.encodeFunctionData("seedUpgradeState", [migration.week, migration.eligible]);
-  await protocol.upgradeToAndCall.staticCall(nextImplementation, migrationData);
-  const transaction = await protocol.upgradeToAndCall(nextImplementation, migrationData);
+  await protocol.upgradeToAndCall.staticCall(nextImplementation, "0x");
+  const transaction = await protocol.upgradeToAndCall(nextImplementation, "0x");
   const receipt = await transaction.wait();
   const installedImplementation = await upgrades.erc1967.getImplementationAddress(proxy);
   if (installedImplementation !== nextImplementation) {
@@ -60,9 +57,7 @@ async function main() {
     implementation: installedImplementation,
     transactionHash: transaction.hash,
     blockNumber: receipt?.blockNumber ?? null,
-    migrationSnapshotBlock: migration.snapshotBlock,
-    week: migration.week.toString(),
-    seededSuperstarEligible: migration.eligible.toString(),
+    migration: "Lazy per-member Single-Leg scheduler migration",
     auditWaived,
   }, null, 2));
 }

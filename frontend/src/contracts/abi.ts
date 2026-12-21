@@ -33,7 +33,6 @@ export const protocolAbi = [
   { type: "function", name: "teamCount", stateMutability: "view", inputs: [{ name: "account", type: "address" }], outputs: [{ type: "uint64" }] },
   { type: "function", name: "workingLevel", stateMutability: "view", inputs: [{ name: "account", type: "address" }], outputs: [{ type: "uint8" }] },
   { type: "function", name: "nonWorkingLevel", stateMutability: "view", inputs: [{ name: "account", type: "address" }], outputs: [{ type: "uint8" }] },
-  { type: "function", name: "singleLegQuote", stateMutability: "view", inputs: [{ name: "level", type: "uint8" }], outputs: [{ name: "members", type: "uint64" }, { name: "directs", type: "uint64" }, { name: "income", type: "uint256" }, { name: "extra", type: "uint256" }, { name: "u1", type: "uint256" }, { name: "u2", type: "uint256" }] },
   { type: "function", name: "starRank", stateMutability: "view", inputs: [{ name: "account", type: "address" }], outputs: [{ type: "uint8" }] },
   { type: "function", name: "singleLegLevel", stateMutability: "view", inputs: [{ name: "account", type: "address" }], outputs: [{ type: "uint8" }] },
   { type: "function", name: "pendingSingleLegIncome", stateMutability: "view", inputs: [{ name: "account", type: "address" }], outputs: [{ type: "uint256" }] },

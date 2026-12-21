@@ -1284,7 +1284,6 @@ function WorkingDistributionPanel({ directs, heldForUpgrade, rules }: { directs:
 }
 
 type WorkingQuote = readonly [bigint, bigint, bigint, bigint, bigint];
-type SingleLegQuote = readonly [bigint, bigint, bigint, bigint, bigint, bigint];
 
 function useLevelQuotes(kind: "working" | "nonworking") {
   const base = kind === "working" ? 15n : 5n;
@@ -1453,7 +1452,7 @@ function PoolMatrixPanel({ kind, address, directCount = 0n, currentLevel = 0, ma
   </div>;
 }
 
-/** Single-Leg re-entry: up to three automatic positions, each using its own fresh-direct baseline. */
+/** Single-Leg re-entry: up to three sequential baskets with exclusive direct credits. */
 function ReentryView({ address, line, directs, singleLeg, entries, reentries }: {
   address?: Address; line?: SingleLegLineData; directs: number; singleLeg?: number; entries?: bigint; reentries?: bigint;
 }) {
@@ -1478,7 +1477,7 @@ function ReentryView({ address, line, directs, singleLeg, entries, reentries }: 
   const teamProgress = Math.min(100, (teamValue ?? 0) / needTeam * 100);
 
   return <div className="progression-view reentry-view">
-    <div className="view-heading"><div><small>Single-Leg re-entry</small><h4>Up to 3 automatic re-entries</h4></div><p>Every position earns {usdt(levels[2].income)} USDT gross at Level 3: {usdt(amount)} USDT stays in the shared reserve and you receive {usdt(singleLegNetReward(levels[2]))} USDT. The original position and Re-entries #1–2 create the next position; Re-entry #3 creates no fourth position. Each re-entry counts only directs added after it was created.</p></div>
+    <div className="view-heading"><div><small>Single-Leg re-entry</small><h4>Up to 3 sequential re-entries</h4></div><p>Main Level 3 pays {usdt(singleLegNetReward(levels[2]))} USDT and creates Re-entry #1. Each re-entry Level 3 pays {usdt(singleLegNetReward(levels[2], true))} USDT; {usdt(amount)} USDT remains in the shared reserve. Re-entry #1 creates #2, #2 creates #3, and #3 creates no fourth basket. Each direct counts only in the currently active basket.</p></div>
     <div className="db-summary">
       <div className="primary"><span className="db-sum-icon"><Zap size={16}/></span><small>Your re-entries</small><b>{reentries === undefined && !mine ? "—" : `${mine} / 3`}</b><span>{mine > 0 ? `${3 - mine} re-entry cycle${3 - mine === 1 ? "" : "s"} remaining` : `First unlocks at Single-Leg Level 3 · you are at Level ${singleLeg ?? 0}`}</span></div>
       <div><span className="db-sum-icon"><Layers size={16}/></span><small>Your latest re-entry position</small><b>{line?.reentry ? `#${line.reentryQualificationPosition}` : "—"}</b><span>{line?.reentry ? `Level ${line.reentryLevel} / 10 · ${line.reentryLevel >= 3 ? line.reentryQualifiedAfter ?? 0 : line.reentryTeam} qualified after it · ${freshDirects} new directs` : `${entries?.toString() ?? "1"} entry so far`}</span></div>
@@ -1512,10 +1511,10 @@ function ReentryView({ address, line, directs, singleLeg, entries, reentries }: 
   </div>;
 }
 
-/** Published Single-Leg table, used until the contract's `singleLegQuote` reads arrive. Whole USDT. */
+/** Visible table. Levels 3–10 normalize four contract qualification baskets into one displayed ID. */
 const SINGLE_LEG_TABLE = [
-  [10, 1, 6, 0, 1], [40, 3, 15, 0, 2], [35, 4, 35, 9, 3], [60, 7, 50, 0, 5], [250, 11, 150, 0, 10],
-  [600, 15, 500, 0, 30], [1_000, 20, 1_500, 0, 100], [1_500, 25, 3_500, 0, 400], [2_500, 30, 10_000, 0, 1_000], [3_700, 35, 15_000, 0, 2_500],
+  [10, 1, 6, 0, 1], [40, 3, 15, 0, 2], [35, 5, 35, 9, 3], [60, 8, 50, 0, 5], [250, 12, 150, 0, 10],
+  [600, 16, 500, 0, 30], [1_000, 21, 1_500, 0, 100], [1_500, 26, 3_500, 0, 400], [2_500, 31, 10_000, 0, 1_000], [3_700, 35, 15_000, 0, 2_500],
 ] as const;
 const usdt = (value: bigint) => formatToken(value);
 
@@ -1535,32 +1534,29 @@ function singleLegTeamProgress(line: SingleLegLineData | undefined, level: numbe
     if (!line.reentry) return undefined;
     if (level <= 2) return line.reentryTeam;
     if (line.reentryMetAt[level]) return target;
-    return line.reentryLevel === level - 1 ? line.reentryQualifiedAfter : undefined;
+    return line.reentryLevel === level - 1 && line.reentryQualifiedAfter !== undefined
+      ? Math.floor(line.reentryQualifiedAfter / 4) : undefined;
   }
   if (level <= 2) return line.team;
   if (line.metAt[level]) return target;
-  return line.qualifiedLevel === level - 1 ? line.qualifiedAfter : undefined;
+  return line.qualifiedLevel === level - 1 && line.qualifiedAfter !== undefined
+    ? Math.floor(line.qualifiedAfter / 4) : undefined;
 }
 
 function useSingleLegLevels(): SingleLegLevel[] {
-  const quotes = useReadContracts({
-    allowFailure: true,
-    contracts: protocolAddress ? Array.from({ length: 10 }, (_, index) => ({ address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "singleLegQuote" as const, args: [index + 1] as const })) : [],
-    query: { enabled: configured, refetchInterval: 60_000, retry: 2 },
-  });
-  return SINGLE_LEG_TABLE.map(([members, directNeed, income, extra, upline], index) => {
-    const quote = quotes.data?.[index]?.result as SingleLegQuote | undefined;
-    return quote
-      ? { level: index + 1, members: Number(quote[0]), directs: Number(quote[1]), income: quote[2], extra: quote[3], upline: quote[4] }
-      : { level: index + 1, members, directs: directNeed, income: BigInt(income) * tokenUnit, extra: BigInt(extra) * tokenUnit, upline: BigInt(upline) * tokenUnit };
-  });
+  return SINGLE_LEG_TABLE.map(([members, directNeed, income, extra, upline], index) => ({
+    level: index + 1, members, directs: directNeed, income: BigInt(income) * tokenUnit,
+    extra: BigInt(extra) * tokenUnit, upline: BigInt(upline) * tokenUnit,
+  }));
 }
 
-function singleLegNetReward(level: SingleLegLevel, _reentry = false) {
+function singleLegNetReward(level: SingleLegLevel, reentry = false) {
+  if (reentry && level.level <= 3) return BigInt([5, 14, 25][level.level - 1]) * tokenUnit;
   return level.income - level.extra;
 }
 
-function singleLegAllocationNote(level: SingleLegLevel, _reentry = false) {
+function singleLegAllocationNote(level: SingleLegLevel, reentry = false) {
+  if (reentry && level.level === 3) return `${usdt(level.extra)} USDT retained; next basket created until Re-entry #3`;
   if (level.extra === 0n) return undefined;
   return `${usdt(level.extra)} USDT retained; next re-entry created until the 3-cycle limit`;
 }

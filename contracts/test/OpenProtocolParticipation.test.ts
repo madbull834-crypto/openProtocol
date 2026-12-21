@@ -64,16 +64,6 @@ describe("OpenProtocolParticipation", function () {
     return BigInt(await ethers.provider.getStorage(await protocol.getAddress(), slot));
   }
 
-  async function setPrivateUint8Uint64(protocol: any, label: string, key: number, value: bigint) {
-    const build = await artifacts.getBuildInfo("src/OpenProtocolParticipation.sol:OpenProtocolParticipation");
-    const layout = build!.output.contracts["src/OpenProtocolParticipation.sol"].OpenProtocolParticipation.storageLayout;
-    const base = BigInt(layout.storage.find((entry: any) => entry.label === label)!.slot);
-    const slot = ethers.keccak256(ethers.AbiCoder.defaultAbiCoder().encode(["uint8", "uint256"], [key, base]));
-    await ethers.provider.send("hardhat_setStorageAt", [
-      await protocol.getAddress(), slot, ethers.zeroPadValue(ethers.toBeHex(value), 32),
-    ]);
-  }
-
   async function setAddressUint8(protocol: any, label: string, account: string, value: number) {
     const build = await artifacts.getBuildInfo("src/OpenProtocolParticipation.sol:OpenProtocolParticipation");
     const layout = build!.output.contracts["src/OpenProtocolParticipation.sol"].OpenProtocolParticipation.storageLayout;
@@ -93,6 +83,35 @@ describe("OpenProtocolParticipation", function () {
     await ethers.provider.send("hardhat_setStorageAt", [
       await protocol.getAddress(), slot, ethers.zeroPadValue(ethers.toBeHex(value), 32),
     ]);
+  }
+
+  async function storageSlot(label: string): Promise<bigint> {
+    const build = await artifacts.getBuildInfo("src/OpenProtocolParticipation.sol:OpenProtocolParticipation");
+    const layout = build!.output.contracts["src/OpenProtocolParticipation.sol"].OpenProtocolParticipation.storageLayout;
+    return BigInt(layout.storage.find((entry: any) => entry.label === label)!.slot);
+  }
+
+  async function setUint256(protocol: any, label: string, value: bigint) {
+    await ethers.provider.send("hardhat_setStorageAt", [
+      await protocol.getAddress(), ethers.toBeHex(await storageSlot(label), 32), ethers.toBeHex(value, 32),
+    ]);
+  }
+
+  async function getUint256(protocol: any, label: string) {
+    return BigInt(await ethers.provider.getStorage(await protocol.getAddress(), await storageSlot(label)));
+  }
+
+  async function setUint256Uint8Uint256(protocol: any, label: string, outerKey: bigint, innerKey: number, value: bigint) {
+    const base = await storageSlot(label);
+    const outer = ethers.keccak256(ethers.AbiCoder.defaultAbiCoder().encode(["uint256", "uint256"], [outerKey, base]));
+    const slot = ethers.keccak256(ethers.AbiCoder.defaultAbiCoder().encode(["uint8", "bytes32"], [innerKey, outer]));
+    await ethers.provider.send("hardhat_setStorageAt", [await protocol.getAddress(), slot, ethers.toBeHex(value, 32)]);
+  }
+
+  async function setUint8Uint64(protocol: any, label: string, key: number, value: bigint) {
+    const base = await storageSlot(label);
+    const slot = ethers.keccak256(ethers.AbiCoder.defaultAbiCoder().encode(["uint8", "uint256"], [key, base]));
+    await ethers.provider.send("hardhat_setStorageAt", [await protocol.getAddress(), slot, ethers.toBeHex(value, 32)]);
   }
 
   function currentWeek(timestamp: number) {
@@ -235,35 +254,19 @@ describe("OpenProtocolParticipation", function () {
     expect(await protocol.heldRoyalty(genesis.address)).to.equal(0n);
   });
 
-  it("exposes the exact pool tables and original ten-level percentages", async function () {
-    const { protocol } = await fixture();
-    expect(await protocol.singleLegQuote(1)).to.deep.equal([
-      10n, 1n, 6_000_000n, 0n, 1_000_000n, 100_000n,
-    ]);
-    expect(await protocol.singleLegQuote(2)).to.deep.equal([
-      40n, 3n, 15_000_000n, 0n, 2_000_000n, 200_000n,
-    ]);
-    expect(await protocol.singleLegQuote(3)).to.deep.equal([
-      35n, 4n, 35_000_000n, 9_000_000n, 3_000_000n, 3_000_000n,
-    ]);
-    // Main positions use lifetime directs; re-entry positions use the same cumulative table with fresh directs only.
-    const totals = [];
-    for (let level = 1; level <= 10; level++) totals.push((await protocol.singleLegQuote(level)).directs);
-    expect(totals).to.deep.equal([1n, 3n, 4n, 7n, 11n, 15n, 20n, 25n, 30n, 35n]);
-    expect(await protocol.singleLegQuote(10)).to.deep.equal([
-      3_700n, 35n, 15_000_000_000n, 0n, 2_500_000_000n, 2_500_000_000n,
-    ]);
-  });
-
-  it("uses the Single-Leg direct requirements from the published table", async function () {
-    const { protocol } = await fixture();
-    const quote1 = await protocol.singleLegQuote(1);
-    const quote2 = await protocol.singleLegQuote(2);
-    const quote3 = await protocol.singleLegQuote(3);
-    expect(quote1.directs).to.equal(1);
-    expect(quote2.directs).to.equal(3);
-    expect(quote3.directs).to.equal(4);
-    expect((await protocol.singleLegQuote(4)).directs).to.equal(7);
+  it("uses exclusive cumulative directs 1, 3 and 5 for Main Levels 1–3", async function () {
+    const { genesis, alice, protocol, token } = await fixture();
+    await protocol.connect(alice).register(genesis.address);
+    for (let level = 1; level <= 3; level++) await setUint8Uint64(protocol, "lineCursor", level, 1_000n);
+    await addMembers(protocol, token, alice.address, 1);
+    expect(await protocol.singleLegLevel(alice.address)).to.equal(1);
+    await addMembers(protocol, token, alice.address, 2);
+    expect(await protocol.singleLegLevel(alice.address)).to.equal(2);
+    await addMembers(protocol, token, alice.address, 1);
+    expect(await protocol.singleLegLevel(alice.address)).to.equal(2);
+    await addMembers(protocol, token, alice.address, 1);
+    expect(await protocol.singleLegLevel(alice.address)).to.equal(3);
+    expect(await protocol.singleLegReentries(alice.address)).to.equal(1);
   });
 
   it("pays 1/0.1 and 2/0.2 USDT to U1/U2 at Single-Leg Levels 1 and 2", async function () {
@@ -516,16 +519,18 @@ describe("OpenProtocolParticipation", function () {
     expect(await protocol.lineOwnerAt(2)).to.equal(alice.address);
   });
 
-  it("requires 35 Level 2 positions and reinvests 9 USDT from the Level 3 reward", async function () {
+  it("requires 140 Level 2 positions and reinvests 9 USDT from the Main Level 3 reward", async function () {
     const { genesis, protocol, token } = await fixture();
-    // Three-way breadth-first growth gives the first 35 positions after genesis enough directs for Level 2.
-    await addTernaryTree(protocol, token, genesis.address, 108);
-    expect(await protocol.singleLegReached(2)).to.equal(36); // genesis plus 35 qualified positions after it
+    // Three-way breadth-first growth gives the first 140 positions after genesis enough directs for Level 2.
+    await addTernaryTree(protocol, token, genesis.address, 423);
+    expect(await protocol.singleLegReached(2)).to.equal(141); // genesis plus 140 qualified positions after it
     expect(await protocol.singleLegLevel(genesis.address)).to.equal(2);
     expect((await protocol.singleLegInfo(genesis.address)).reentry).to.equal(0);
     await addMembers(protocol, token, genesis.address, 1);
+    expect(await protocol.singleLegLevel(genesis.address)).to.equal(2);
+    await addMembers(protocol, token, genesis.address, 1);
     expect(await protocol.singleLegLevel(genesis.address)).to.equal(3);
-    expect(await protocol.singleLegReached(2)).to.be.greaterThanOrEqual(36);
+    expect(await protocol.singleLegReached(2)).to.be.greaterThanOrEqual(141);
     expect(await protocol.singleLegReentries(genesis.address) + 1n).to.equal(2);
     expect(await protocol.singleLegReentries(genesis.address)).to.equal(1);
     const reentry = (await protocol.singleLegInfo(genesis.address)).reentry;
@@ -547,33 +552,30 @@ describe("OpenProtocolParticipation", function () {
     // The first new direct after re-entry combines with the 10+ global positions to earn Level 1.
     expect((await protocol.singleLegInfo(genesis.address)).reentryLvl).to.equal(1);
     expect((await protocol.getParticipant(genesis.address)).directCount - baseline).to.equal(1);
-    expect((await pool(protocol, genesis.address, SINGLE)) - before).to.be.greaterThanOrEqual(6_000_000n);
+    expect((await pool(protocol, genesis.address, SINGLE)) - before).to.be.greaterThanOrEqual(5_000_000n);
   });
 
   it("caps Single-Leg at three re-entries and retains 9 USDT from every Level 3 reward", async function () {
     const { genesis, alice, protocol, token } = await fixture();
     await protocol.connect(alice).register(genesis.address);
+    for (let level = 1; level <= 3; level++) await setUint8Uint64(protocol, "lineCursor", level, 1_000n);
 
-    // Each breadth-first ternary generation supplies the global Level-2-qualified positions required
-    // by Alice's currently active position. The fourth fresh direct reaches Level 3.
+    // Each basket consumes its own five-direct sequence. The fifth direct pays only that basket's L3.
     for (let completedPosition = 0; completedPosition < 4; completedPosition++) {
       const entriesBefore = await protocol.singleLegReentries(alice.address) + 1n;
       const reentriesBefore = await protocol.singleLegReentries(alice.address);
-
-      // A fresh outside root gets only three directs, so it cannot itself trigger Level 3.
-      const [outsideRoot] = await addMembers(protocol, token, genesis.address, 1);
-      await addTernaryTree(protocol, token, outsideRoot.address, 108);
       await addMembers(protocol, token, alice.address, 3);
-      const beforeLevel3 = await protocol.incomeByReason(alice.address, SINGLE) + await protocol.pendingSingleLegIncome(alice.address);
+      await addMembers(protocol, token, alice.address, 1);
+      const beforeLevel3 = await pool(protocol, alice.address, SINGLE);
       await addMembers(protocol, token, alice.address, 1);
 
-      const afterLevel3 = await protocol.incomeByReason(alice.address, SINGLE) + await protocol.pendingSingleLegIncome(alice.address);
-      expect(afterLevel3 - beforeLevel3).to.equal(26_000_000n);
+      const afterLevel3 = await pool(protocol, alice.address, SINGLE);
+      expect(afterLevel3 - beforeLevel3).to.equal(completedPosition === 0 ? 26_000_000n : 25_000_000n);
       if (completedPosition < 3) {
         expect(await protocol.singleLegReentries(alice.address) + 1n).to.equal(entriesBefore + 1n);
         expect(await protocol.singleLegReentries(alice.address)).to.equal(reentriesBefore + 1n);
       } else {
-        // Re-entry #3 receives 26 USDT at Level 3, retains 9 USDT in the contract, and does
+        // Re-entry #3 receives 25 USDT at Level 3, retains 9 USDT in the contract, and does
         // not create a fourth re-entry position.
         expect(await protocol.singleLegReentries(alice.address) + 1n).to.equal(entriesBefore);
         expect(await protocol.singleLegReentries(alice.address)).to.equal(3n);
@@ -589,15 +591,17 @@ describe("OpenProtocolParticipation", function () {
     await protocol.connect(alice).register(genesis.address); // Alice has only one direct after Bob joins.
     await protocol.connect(bob).register(alice.address);
 
-    // Bob's first three directs and their breadth-first descendants create 35 Level-2-qualified positions.
-    await addTernaryTree(protocol, token, bob.address, 108);
+    for (let level = 1; level <= 3; level++) await setUint8Uint64(protocol, "lineCursor", level, 1_000n);
+    await addMembers(protocol, token, bob.address, 3);
     expect(await protocol.singleLegLevel(bob.address)).to.equal(2);
     expect(await protocol.singleLegLevel(alice.address)).to.be.lessThan(3);
     expect(await protocol.singleLegLevel(genesis.address)).to.be.lessThan(3);
     const rootBefore = await protocol.incomeByReason(genesis.address, SINGLE);
     await addMembers(protocol, token, bob.address, 1);
+    expect(await protocol.singleLegLevel(bob.address)).to.equal(2);
+    await addMembers(protocol, token, bob.address, 1);
     expect(await protocol.singleLegLevel(bob.address)).to.equal(3);
-    expect((await protocol.incomeByReason(genesis.address, SINGLE)) - rootBefore).to.equal(6_000_000n);
+    expect((await protocol.incomeByReason(genesis.address, SINGLE)) - rootBefore).to.equal(3_300_000n);
     expect(await protocol.singleLegLevel(alice.address)).to.be.lessThan(3);
     // The registration already processed the advancement. A later sync cannot recreate either flushed share.
     const flushedAfter = await protocol.incomeByReason(genesis.address, SINGLE);
@@ -725,26 +729,11 @@ describe("OpenProtocolParticipation", function () {
     await expect(protocol.closeWeek(week)).to.emit(protocol, "WeekClosed");
   });
 
-  it("allows the owner to seed this week's pre-upgrade Superstar qualifiers once", async function () {
-    const { alice, protocol } = await fixture();
-    const week = currentWeek((await ethers.provider.getBlock("latest"))!.timestamp);
-    await expect(protocol.connect(alice).seedUpgradeState(week, 2))
-      .to.be.revertedWithCustomError(protocol, "OwnableUnauthorizedAccount");
-    await protocol.seedUpgradeState(week, 2);
-    expect((await protocol.weeklyCompetition(week)).winningDirects).to.equal(2n);
-    await expect(protocol.seedUpgradeState(week, 3)).to.be.revertedWithCustomError(protocol, "SuperstarNotClaimable");
-  });
-
-  it("seeds the historical Level-3 qualification order once", async function () {
-    const { alice, protocol } = await fixture();
-    await setPrivateUint8Uint64(protocol, "singleLegReached", 3, 2n);
-    await expect(protocol.connect(alice).seedSingleLegQualification([1, 2]))
-      .to.be.revertedWithCustomError(protocol, "OwnableUnauthorizedAccount");
-    await protocol.seedSingleLegQualification([1, 2]);
-    expect(await protocol.singleLegQualificationIndex(3, 1)).to.equal(1n);
-    expect(await protocol.singleLegQualificationIndex(3, 2)).to.equal(2n);
-    await expect(protocol.seedSingleLegQualification([1, 2]))
-      .to.be.revertedWithCustomError(protocol, "SuperstarNotClaimable");
+  it("retains the executed royalty-reallocation storage slot for upgrade compatibility", async function () {
+    expect(await storageSlot("approvedRoyaltyReallocationCompleted")).to.be.greaterThan(0n);
+    expect(await storageSlot("singleLegScheduler")).to.equal(
+      (await storageSlot("approvedRoyaltyReallocationCompleted")) + 1n,
+    );
   });
 
   it("rejects invalid registrations and insufficient allowance", async function () {

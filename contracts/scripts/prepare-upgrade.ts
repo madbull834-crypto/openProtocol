@@ -1,5 +1,4 @@
 import { artifacts, ethers, upgrades } from "hardhat";
-import { buildUpgradeMigrationState } from "./upgrade-migration-state";
 
 function required(name: string): string {
   const value = process.env[name]?.trim();
@@ -29,9 +28,8 @@ async function main() {
   const implementation = await upgrades.prepareUpgrade(proxy, factory, { kind: "uups" });
   const protocol = await ethers.getContractAt("OpenProtocolParticipation", proxy);
   const owner = await protocol.owner();
-  const migration = await buildUpgradeMigrationState(proxy);
-  const migrationData = protocol.interface.encodeFunctionData("seedUpgradeState", [migration.week, migration.eligible]);
-  const data = protocol.interface.encodeFunctionData("upgradeToAndCall", [implementation, migrationData]);
+  // Single-Leg scheduler migration is lazy and idempotent per member; no one-time calldata is required.
+  const data = protocol.interface.encodeFunctionData("upgradeToAndCall", [implementation, "0x"]);
   const artifact = await artifacts.readArtifact("OpenProtocolParticipation");
 
   console.log(JSON.stringify({
@@ -40,14 +38,9 @@ async function main() {
     currentOwner: owner,
     newImplementation: implementation,
     runtimeBytes: (artifact.deployedBytecode.length - 2) / 2,
-    migrationSnapshot: {
-      block: migration.snapshotBlock,
-      week: migration.week.toString(),
-      eligible: migration.eligible.toString(),
-    },
     audit: auditWaived ? { waived: true, risk: "Unaudited mainnet implementation explicitly accepted by operator" } : { waived: false, reportSha256: auditReportSha256 },
     safeTransaction: { to: proxy, value: "0", data },
-    instruction: "Superstar count is snapshot-sensitive. Rebuild it immediately before submission; independently verify the implementation first.",
+    instruction: "Independently verify the implementation bytecode and exact proxy before submitting the upgrade transaction.",
   }, null, 2));
 }
 
