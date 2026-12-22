@@ -1537,12 +1537,12 @@ function singleLegTeamProgress(line: SingleLegLineData | undefined, level: numbe
     if (level <= 2) return line.reentryTeam;
     if (line.reentryMetAt[level]) return target;
     return line.reentryLevel === level - 1 && line.reentryQualifiedAfter !== undefined
-      ? legacyRaw ? line.reentryQualifiedAfter : Math.floor(line.reentryQualifiedAfter / 4) : undefined;
+      ? legacyRaw && level >= 4 ? line.reentryQualifiedAfter : Math.floor(line.reentryQualifiedAfter / 4) : undefined;
   }
   if (level <= 2) return line.team;
   if (line.metAt[level]) return target;
   return line.qualifiedLevel === level - 1 && line.qualifiedAfter !== undefined
-    ? legacyRaw ? line.qualifiedAfter : Math.floor(line.qualifiedAfter / 4) : undefined;
+    ? legacyRaw && level >= 4 ? line.qualifiedAfter : Math.floor(line.qualifiedAfter / 4) : undefined;
 }
 
 function useSingleLegLevels(): SingleLegLevel[] {
