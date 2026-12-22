@@ -1458,7 +1458,7 @@ function PoolMatrixPanel({ kind, address, directCount = 0n, currentLevel = 0, ma
 function ReentryView({ address, line, directs, singleLeg, entries, reentries, legacyRaw }: {
   address?: Address; line?: SingleLegLineData; directs: number; singleLeg?: number; entries?: bigint; reentries?: bigint; legacyRaw: boolean;
 }) {
-  const levels = useSingleLegLevels(legacyRaw);
+  const levels = useSingleLegLevels();
   const freshDirects = line?.freshDirects ?? 0;
   const { members: needTeam, directs: needDirects, extra: amount } = levels[2];
   const teamQuery = useOnchainTeam(address);
@@ -1545,9 +1545,9 @@ function singleLegTeamProgress(line: SingleLegLineData | undefined, level: numbe
     ? legacyRaw ? line.qualifiedAfter : Math.floor(line.qualifiedAfter / 4) : undefined;
 }
 
-function useSingleLegLevels(legacyRaw = false): SingleLegLevel[] {
+function useSingleLegLevels(): SingleLegLevel[] {
   return SINGLE_LEG_TABLE.map(([members, directNeed, income, extra, upline], index) => ({
-    level: index + 1, members: legacyRaw && index >= 2 ? members * 4 : members, directs: directNeed, income: BigInt(income) * tokenUnit,
+    level: index + 1, members, directs: directNeed, income: BigInt(income) * tokenUnit,
     extra: BigInt(extra) * tokenUnit, upline: BigInt(upline) * tokenUnit,
   }));
 }
@@ -1599,7 +1599,7 @@ function SingleLegNextLevel({ address, directValue, line, next, reentry = false,
 }
 
 function SingleLegTree({ address, directs, currentLevel, line, lineLoading, lineError, legacyRaw }: { address?: Address; directs?: bigint; currentLevel?: number; line?: SingleLegLineData; lineLoading: boolean; lineError: boolean; legacyRaw: boolean }) {
-  const levels = useSingleLegLevels(legacyRaw);
+  const levels = useSingleLegLevels();
   const directValue = Number(directs ?? 0n);
   const done = line?.primaryLevel ?? currentLevel ?? 0;
   const teamValue = done >= 3 ? line?.qualifiedAfter ?? 0 : line?.team ?? 0;
