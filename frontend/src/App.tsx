@@ -568,7 +568,6 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
       { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "clubMemberCount", args: [2] },
       { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "clubMemberCount", args: [3] },
       { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "clubMemberCount", args: [4] },
-      { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "getLevelTeamCounts", args: [account] },
       { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "heldRoyalty", args: [account] },
       { address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "royaltyClaimable", args: [account] },
       ...[1, 2, 3, 4, 5].map(rank => ({ address: protocolAddress, abi: protocolAbi, chainId: requiredChainId, functionName: "weeklyClubRoyalty" as const, args: [currentWeek, rank] as const })),
@@ -608,7 +607,7 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
   const pendingSingleLeg = rewards.data?.[5]?.result as bigint | undefined;
   const pendingWorking = rewards.data?.[6]?.result as bigint | undefined;
   const pendingNonWorking = rewards.data?.[7]?.result as bigint | undefined;
-  const pendingNonWorkingWithdrawable = rewards.data?.[28]?.result as bigint | undefined;
+  const pendingNonWorkingWithdrawable = rewards.data?.[27]?.result as bigint | undefined;
   const queued = (pendingSingleLeg ?? 0n) + (pendingWorking ?? 0n) + (pendingNonWorking ?? 0n);
   const singleLeg = rewards.data?.[8]?.result as number | undefined;
   const pendingFiveStar = rewards.data?.[9]?.result as bigint | undefined;
@@ -622,6 +621,7 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
   const indexedHistory = useIncomeHistory(isMember(participant) ? address : undefined);
   const history = useOnchainIncome(isMember(participant) ? address : undefined, rules, indexedHistory.data?.recent);
   const directReferrals = useOnchainDirects(isMember(participant) ? address : undefined);
+  const referralTree = useOnchainTeam(isMember(participant) ? address : undefined);
   // Single-Leg is one global line: your team is everyone who joined after your position.
   const singleLegLine = useSingleLegLine(isMember(participant) ? address : undefined, 10);
   const slTeam = singleLegLine.data?.team;
@@ -638,13 +638,14 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
   const superstarReserve = rewards.data?.[14]?.result as bigint | undefined;
   const pendingClub = rewards.data?.[15]?.result as bigint | undefined;
   const clubMembers = [16, 17, 18, 19].map(i => rewards.data?.[i]?.result as bigint | undefined);
-  const levelTeam = rewards.data?.[20]?.result as readonly bigint[] | undefined;
+  const levelTeam = referralTree.data && Array.from({ length: 10 }, (_, index) =>
+    BigInt(referralTree.data.filter(member => member.depth === index + 1).length));
   // Non-Working levels count only after entering at Single-Leg Level 1 (ignores levels stored under the old rule).
   // Every member enters Non-Working on joining; it is independent of Single-Leg.
   const nonWorkingShown = nonWorking ?? 0;
-  const heldRoyalty = rewards.data?.[21]?.result as bigint | undefined;
-  const royaltyClaimable = rewards.data?.[22]?.result as boolean | undefined;
-  const weeklyClubFunds = [23, 24, 25, 26, 27].map(i => rewards.data?.[i]?.result as bigint | undefined);
+  const heldRoyalty = rewards.data?.[20]?.result as bigint | undefined;
+  const royaltyClaimable = rewards.data?.[21]?.result as boolean | undefined;
+  const weeklyClubFunds = [22, 23, 24, 25, 26].map(i => rewards.data?.[i]?.result as bigint | undefined);
   const clubFunds = useClubFunds();
   const pendingRoyalty = pendingFiveStar === undefined && pendingClub === undefined ? undefined : (pendingFiveStar ?? 0n) + (pendingClub ?? 0n) + (heldRoyalty ?? 0n);
   useEffect(() => { if (claimReceipt.isSuccess) { void history.refetch(); void indexedHistory.refetch(); } }, [claimReceipt.isSuccess]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -1480,7 +1481,7 @@ function ReentryView({ address, line, directs, singleLeg, entries, reentries }: 
     <div className="view-heading"><div><small>Single-Leg re-entry</small><h4>Up to 3 sequential re-entries</h4></div><p>Main Level 3 pays {usdt(singleLegNetReward(levels[2]))} USDT and creates Re-entry #1. Each re-entry Level 3 pays {usdt(singleLegNetReward(levels[2], true))} USDT; {usdt(amount)} USDT remains in the shared reserve. Re-entry #1 creates #2, #2 creates #3, and #3 creates no fourth basket. Each direct counts only in the currently active basket.</p></div>
     <div className="db-summary">
       <div className="primary"><span className="db-sum-icon"><Zap size={16}/></span><small>Your re-entries</small><b>{reentries === undefined && !mine ? "—" : `${mine} / 3`}</b><span>{mine > 0 ? `${3 - mine} re-entry cycle${3 - mine === 1 ? "" : "s"} remaining` : `First unlocks at Single-Leg Level 3 · you are at Level ${singleLeg ?? 0}`}</span></div>
-      <div><span className="db-sum-icon"><Layers size={16}/></span><small>Your latest re-entry position</small><b>{line?.reentry ? `#${line.reentryQualificationPosition}` : "—"}</b><span>{line?.reentry ? `Level ${line.reentryLevel} / 10 · ${line.reentryLevel >= 3 ? line.reentryQualifiedAfter ?? 0 : line.reentryTeam} qualified after it · ${freshDirects} new directs` : `${entries?.toString() ?? "1"} entry so far`}</span></div>
+      <div><span className="db-sum-icon"><Layers size={16}/></span><small>Your latest re-entry position</small><b>{line?.reentry ? `#${line.reentry}` : "—"}</b><span>{line?.reentry ? `Level ${line.reentryLevel} / 10 · ${line.reentryLevel >= 3 ? line.reentryQualifiedAfter ?? 0 : line.reentryTeam} qualified after it · ${freshDirects} new directs` : `${entries?.toString() ?? "1"} entry so far`}</span></div>
       <div><span className="db-sum-icon"><Users size={16}/></span><small>Team members re-entered</small><b>{teamQuery.isLoading ? "—" : reentered.length.toLocaleString()}</b><span>Across your 10-level team</span></div>
     </div>
 
@@ -1601,7 +1602,7 @@ function SingleLegTree({ address, directs, currentLevel, line, lineLoading, line
   const directValue = Number(directs ?? 0n);
   const done = line?.primaryLevel ?? currentLevel ?? 0;
   const teamValue = done >= 3 ? line?.qualifiedAfter ?? 0 : line?.team ?? 0;
-  const shownPosition = done >= 3 ? line?.primaryQualificationPosition : line?.primary;
+  const shownPosition = line?.primary;
   const earned = levels.slice(0, done).reduce((sum, level) => sum + singleLegNetReward(level), 0n);
   const remaining = levels.slice(done).reduce((sum, level) => sum + singleLegNetReward(level), 0n);
 
@@ -1623,12 +1624,12 @@ function SingleLegTree({ address, directs, currentLevel, line, lineLoading, line
 
     <div className="sl-team">
       <div className="sl-team-head">
-        <div><small>{done >= 3 ? `Level ${done} qualification order` : "Global line · First come, first served"}</small><h4>{done >= 3 ? "Qualified after you" : "Joined after you"}</h4></div>
+        <div><small>Global line · Permanent position</small><h4>{done >= 3 ? "Qualified after you" : "Joined after you"}</h4></div>
         <span>Your position #{shownPosition ?? "—"} · {teamValue.toLocaleString()} after you</span>
       </div>
       {lineLoading && <p className="db-foot-note">Loading the Single-Leg line…</p>}
       {lineError && <p className="db-warn">Couldn't read the Single-Leg line from the contract right now.</p>}
-      {done >= 3 && <p className="db-foot-note">This position follows the order in which members qualified for the current level. Your permanent registration position remains unchanged on-chain.</p>}
+      {done >= 3 && <p className="db-foot-note">Your permanent global position is shown above. Level 3+ progress still follows qualification order internally without changing that position.</p>}
       {done < 3 && line && line.after.length === 0 && <p className="db-empty-note">Nobody has joined after you yet. Everyone who joins the platform after you counts, whoever referred them.</p>}
       {done < 3 && line && line.after.length > 0 && <ul className="sl-team-list">{line.after.map(entry => <li key={entry.position}>
         <span className="sl-team-depth">#{entry.position}</span>

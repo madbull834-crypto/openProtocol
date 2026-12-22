@@ -26,7 +26,6 @@ export const protocolAbi = [
   { type: "function", name: "DIRECT_SHARE_BPS", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
   { type: "function", name: "SUPERSTAR_MIN_DIRECTS", stateMutability: "view", inputs: [], outputs: [{ type: "uint64" }] },
   { type: "function", name: "workingAllocation", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
-  { type: "function", name: "getLevelTeamCounts", stateMutability: "view", inputs: [{ name: "account", type: "address" }], outputs: [{ type: "uint64[10]" }] },
   { type: "function", name: "pendingClubReward", stateMutability: "view", inputs: [{ name: "account", type: "address" }], outputs: [{ type: "uint256" }] },
   { type: "function", name: "clubMemberCount", stateMutability: "view", inputs: [{ name: "rank", type: "uint8" }], outputs: [{ type: "uint64" }] },
   { type: "function", name: "getMatrixChildren", stateMutability: "view", inputs: [{ name: "account", type: "address" }], outputs: [{ type: "address[2]" }] },
