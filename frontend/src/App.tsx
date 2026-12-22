@@ -666,6 +666,7 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
   const shareText = encodeURIComponent(`Join my team on Open Protocol: ${link}`);
 
   const registered = Boolean(participant?.id);
+  const legacySingleLegDisplay = Boolean(participant && participant.id <= LEGACY_SINGLE_LEG_MAX_MEMBER_ID);
   const isActive = Number(participant?.directCount ?? 0n) >= rules.activationDirects;
   const availableBalance = withdrawable === undefined ? undefined : withdrawable + teamIncome.movable;
   const fees = claimFees(availableBalance, rules);
@@ -884,7 +885,7 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
           const level = singleLegLine.data?.primaryLevel ?? singleLeg ?? 0;
           const done = level >= 10;
           const [nextMembers, nextDirects] = SINGLE_LEG_TABLE[Math.min(level, 9)];
-          const counted = singleLegTeamProgress(singleLegLine.data, level + 1, nextMembers);
+          const counted = singleLegTeamProgress(singleLegLine.data, level + 1, nextMembers, false, legacySingleLegDisplay);
           const progress = done ? 100 : counted === undefined ? undefined : Math.min(100, counted / nextMembers * 100);
           return <div className="db-card single-leg-card">
             <div className="db-section-head"><div><small>Single-Leg pool</small><h3>Single-Leg team</h3></div><button className="db-text-btn" onClick={() => { setNetworkView("single"); setTab("network"); }}>View <ChevronRight size={14}/></button></div>
@@ -1025,8 +1026,8 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
         </div>
         {networkView === "working" && <><WorkingMatrixView address={address} directCount={participant?.directCount} workingLevel={working}/><WorkingDistributionPanel directs={directCount} heldForUpgrade={heldForUpgrade} rules={rules}/></>}
         {networkView === "nonworking" && <NonWorkingTree address={address} directCount={participant?.directCount} currentLevel={nonWorking}/>}
-        {networkView === "single" && <SingleLegTree address={address} directs={participant?.directCount} currentLevel={singleLeg} line={singleLegLine.data} lineLoading={singleLegLine.isLoading} lineError={singleLegLine.isError} legacyRaw={Boolean(participant && participant.id <= LEGACY_SINGLE_LEG_MAX_MEMBER_ID)}/>}
-        {networkView === "reentry" && <ReentryView address={address} line={singleLegLine.data} directs={directCount} singleLeg={singleLeg} entries={singleLegEntries} reentries={singleLegReentries} legacyRaw={Boolean(participant && participant.id <= LEGACY_SINGLE_LEG_MAX_MEMBER_ID)}/>}
+        {networkView === "single" && <SingleLegTree address={address} directs={participant?.directCount} currentLevel={singleLeg} line={singleLegLine.data} lineLoading={singleLegLine.isLoading} lineError={singleLegLine.isError} legacyRaw={legacySingleLegDisplay}/>}
+        {networkView === "reentry" && <ReentryView address={address} line={singleLegLine.data} directs={directCount} singleLeg={singleLeg} entries={singleLegEntries} reentries={singleLegReentries} legacyRaw={legacySingleLegDisplay}/>}
       </div>}
 
       {tab === "royalty" && <div className="db-stack">
