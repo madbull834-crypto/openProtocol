@@ -12,6 +12,7 @@ const MAX_TEAM_DEPTH = 10;
 const MAX_TEAM_MEMBERS = 2_000;
 const PAGE = 5_000n;
 const SINGLE_LEG_MEMBERS = [0, 10, 40, 35, 60, 250, 600, 1_000, 1_500, 2_500, 3_700] as const;
+export const singleLegEntriesPerPlacement = (level: number) => level <= 3 ? 1 : level === 4 ? 2 : 3;
 
 /**
  * The 10-level sponsor team read straight from the contract: each level's members come from
@@ -90,7 +91,7 @@ export function useSingleLegLine(address?: Address, limit = 50) {
       };
       const membersMet = (position: number, level: number, orders: number[]) => level <= 3
         ? position > 0 && position < cursors[level - 1]
-        : qualifiedAfterOrder(orders, level - 1) >= SINGLE_LEG_MEMBERS[level];
+        : qualifiedAfterOrder(orders, level - 1) >= SINGLE_LEG_MEMBERS[level] * singleLegEntriesPerPlacement(level);
       const qualifiedLevel = Math.max(2, primaryLevel);
       const countQualifiedAfter = async (position: number, ownLevel: number, requiredLevel: number) => {
         if (!position || requiredLevel >= 10 || (requiredLevel < 3 && membersMet(position, requiredLevel + 1, []))) return undefined;

@@ -36,9 +36,12 @@ const config: HardhatUserConfig = {
   solidity: {
     version: "0.8.28",
     // Optimize for deployable bytecode size; this upgradeable prototype is close to the EIP-170 limit.
-    settings: { optimizer: { enabled: true, runs: 1 }, viaIR: true },
+    settings: { optimizer: { enabled: true, runs: 0 }, viaIR: true },
   },
   networks: {
+    hardhat: {
+      chains: { 56: { hardforkHistory: { shanghai: 0 } } },
+    },
     bscTestnet: {
       url: process.env.BSC_TESTNET_RPC_URL ?? "https://data-seed-prebsc-1-s1.bnbchain.org:8545",
       chainId: 97,

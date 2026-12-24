@@ -243,7 +243,9 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
 
     // Storage reserved for future implementations. New state must be appended here
     // and the gap reduced by the same number of slots.
-    uint256[4] private __gap;
+    // Main and Re-entry #1 each use 64 bits: qualification timestamp above an 8-bit paid count.
+    mapping(address => uint128) public singleLegLevel6Schedules;
+    uint256[3] private __gap;
 
     event ParticipantRegistered(address indexed account, address indexed sponsor, uint64 indexed memberId, uint64 joinedAt);
     event MatrixPlaced(address indexed account, address indexed parent, uint64 position);
@@ -423,10 +425,6 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
         uint256 debt = clubRewardDebt[account];
         return accumulated > debt ? (accumulated - debt) / ACC : 0;
     }
-    /// @notice Team size at each of the 10 sponsor levels below `account` (index 0 = level 1 = directs).
-    function getLevelTeamCounts(address account) external view returns (uint64[10] memory counts) {
-        for (uint8 level = 1; level <= MAX_UPLINE; ++level) counts[level - 1] = levelTeamCount[account][level];
-    }
     /// @notice Re-checks all of `account`'s Single-Leg positions and pays any pool income that is now
     /// backed and unlocked. Permissionless, so a keeper can push payouts after reserves grow.
     function syncSingleLeg(address account) external nonReentrant {
@@ -438,17 +436,11 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
         _flushPayouts();
     }
 
-    /// @notice An account's primary and latest re-entry position, their levels, and current line length.
+    /// @notice An account's primary and active re-entry position, their levels, and current line length.
     function singleLegInfo(address account) external view returns (uint64 primary, uint8 primaryLevel, uint64 reentry, uint8 reentryLvl, uint64 line, uint64 freshDirects) {
         reentry = reentryPosition[account];
         reentryLvl = reentryLevel[account];
-        uint8 cycle = uint8(singleLegReentries[account]);
-        if (cycle > 1) {
-            ReentryCycleData storage data = laterReentry[account][cycle];
-            reentry = data.position;
-            reentryLvl = data.level;
-        }
-        freshDirects = _basketDirects(uint32(singleLegScheduler[account]), cycle);
+        freshDirects = _basketDirects(uint32(singleLegScheduler[account]), reentry == 0 ? 0 : 1);
         return (_primaryOf(account), singleLegLevel[account], reentry, reentryLvl, _lineLen(), freshDirects);
     }
     function lineOwnerAt(uint64 position) public view returns (address) {
@@ -462,6 +454,7 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
 
         uint256 sharedReserve = singleLegReserve;
         uint256 singleAmount = _takeBacked(pendingSingleLegIncome, account, capacity, sharedReserve);
+        singleAmount += _takeSingleLegLevel6(account, sharedReserve - singleAmount);
         uint256 workingAmount;
         uint256 nonWorkingAmount;
         unchecked {
@@ -743,9 +736,9 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
     }
     function _processAccountPositions(address account) private {
         _migrateSingleLegScheduler(account);
-        // At most 40 stages exist (four baskets x ten levels). Re-run after each advance because
+        // At most 20 active stages exist. Re-run after each advance because
         // queued directs may immediately belong to the next stage, but never to two stages.
-        for (uint8 i; i < 40; ++i) {
+        for (uint8 i; i < 20; ++i) {
             _routeSingleLegDirects(account);
             (uint8 cycle, uint8 targetLevel) = _nextSingleLegStage(account);
             if (targetLevel == 0 || !_processPosition(account, cycle, targetLevel)) break;
@@ -792,46 +785,45 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
         if (position == reentryPosition[account]) return 1;
         return laterReentryCycle[position];
     }
-    function _createReentry(address account, uint8 cycle) private {
-        if (cycle == 0 || cycle > 3 || _positionOf(account, cycle) != 0) return;
-        uint64 position = _addToLine(account);
-        if (cycle == 1) {
-            reentryPosition[account] = position;
-        } else {
-            ReentryCycleData storage data = laterReentry[account][cycle];
-            data.position = position;
-            laterReentryCycle[position] = cycle;
-        }
+    function _createReentry(address account) private {
+        if (reentryPosition[account] != 0) return;
+        reentryPosition[account] = _addToLine(account);
         singleLegReentries[account]++;
         singleLegEntries[account]++;
     }
 
     /// @dev Processes exactly the active stage. Re-entry L1–L3 has no upline payout; those amounts remain
-    /// in the shared reserve. Every L3 retains 9 USDT and creates only the next basket (R3 creates none).
+    /// in the shared reserve. Every L3 retains 9 USDT. Only Main L3 creates a re-entry.
     function _processPosition(address account, uint8 cycle, uint8 level) private returns (bool advanced) {
         uint64 position = _positionOf(account, cycle);
         if (position == 0 || !_singleLegMembersReady(position, level)) return false;
-        if (_basketDirects(uint32(singleLegScheduler[account]), cycle) < _singleLegDirects(level)) return false;
+        uint128 scheduler = singleLegScheduler[account];
+        if (_basketDirects(uint32(scheduler), cycle) < _singleLegDirects(level)) return false;
 
         uint256 ownAmount;
-        if (cycle != 0 && level <= 3) ownAmount = (level == 1 ? 5 : level == 2 ? 14 : 25) * tokenUnit;
-        else ownAmount = _singleLegIncome(level) * tokenUnit;
-        if (level == 3) {
-            uint256 retained = 9 * tokenUnit;
-            if (cycle == 0) ownAmount -= retained;
-            singleLegReentryConsumed += retained;
-        }
-        pendingSingleLegIncome[account] += ownAmount;
-        _queuePayout(account);
-
         uint256 u1Amount;
         uint256 u2Amount;
-        if (cycle == 0 || level >= 4) {
-            u1Amount = _singleLegUpline(level) * tokenUnit;
-            u2Amount = level <= 3 ? level * tokenUnit / 10 : u1Amount;
-            address u1 = participants[account].sponsor;
-            _queueSingleLegUpline(u1, level, u1Amount);
-            _queueSingleLegUpline(u1 == address(0) ? address(0) : participants[u1].sponsor, level, u2Amount);
+        if (!_singleLegRestoredPaid(scheduler, cycle, level)) {
+            if (cycle != 0 && level <= 3) ownAmount = (level == 1 ? 5 : level == 2 ? 14 : 25) * tokenUnit;
+            else ownAmount = _singleLegIncome(level) * tokenUnit;
+            if (level == 3) {
+                uint256 retained = 9 * tokenUnit;
+                if (cycle == 0) ownAmount -= retained;
+                singleLegReentryConsumed += retained;
+            }
+            if (level == 6) {
+                singleLegLevel6Schedules[account] |= uint128(block.timestamp << (8 + 64 * uint256(cycle)));
+            } else {
+                pendingSingleLegIncome[account] += ownAmount;
+            }
+            _queuePayout(account);
+            if (cycle == 0 || level >= 4) {
+                u1Amount = _singleLegUpline(level) * tokenUnit;
+                u2Amount = level <= 3 ? level * tokenUnit / 10 : u1Amount;
+                address u1 = participants[account].sponsor;
+                _queueSingleLegUpline(u1, level, u1Amount);
+                _queueSingleLegUpline(u1 == address(0) ? address(0) : participants[u1].sponsor, level, u2Amount);
+            }
         }
 
         _setBasketLevel(account, cycle, level);
@@ -841,25 +833,45 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
             singleLegQualificationIndex[level][position] = reached;
         }
         if (level == 2 && position < _cursor(3)) singleLegBehind[3]++;
-        if (level == 3 && cycle < 3) _createReentry(account, cycle + 1);
+        if (level == 3 && cycle == 0) _createReentry(account);
         emit PoolIncomeQueued(account, 1, level, ownAmount + u1Amount + u2Amount);
         return true;
     }
 
+    function _takeSingleLegLevel6(address account, uint256 reserve) private returns (uint256 amount) {
+        uint128 schedules = singleLegLevel6Schedules[account];
+        if (schedules == 0) return 0;
+        uint256 installment = 10 * tokenUnit;
+        uint256 available = reserve / installment;
+        uint128 processed = schedules;
+        for (uint256 shift; shift < 128 && available != 0; shift += 64) {
+            uint64 schedule = uint64(schedules >> shift);
+            uint256 start = schedule >> 8;
+            if (start == 0) continue;
+            uint256 matured = (block.timestamp - start) / 1 days;
+            if (matured > 50) matured = 50;
+            uint256 outstanding = matured - uint8(schedule);
+            if (outstanding > available) outstanding = available;
+            available -= outstanding;
+            processed += uint128(outstanding << shift);
+            amount += outstanding * installment;
+        }
+        if (processed != schedules) singleLegLevel6Schedules[account] = processed;
+    }
+
+    function _singleLegRestoredPaid(uint128 scheduler, uint8 cycle, uint8 level) private pure returns (bool) {
+        return level <= 3 && (scheduler & uint128(1 << (97 + cycle * 3 + level - 1))) != 0;
+    }
+
     function _positionOf(address account, uint8 cycle) private view returns (uint64) {
-        if (cycle == 0) return _primaryOf(account);
-        if (cycle == 1) return reentryPosition[account];
-        return laterReentry[account][cycle].position;
+        return cycle == 0 ? _primaryOf(account) : reentryPosition[account];
     }
     function _basketLevel(address account, uint8 cycle) private view returns (uint8) {
-        if (cycle == 0) return singleLegLevel[account];
-        if (cycle == 1) return reentryLevel[account];
-        return laterReentry[account][cycle].level;
+        return cycle == 0 ? singleLegLevel[account] : reentryLevel[account];
     }
     function _setBasketLevel(address account, uint8 cycle, uint8 level) private {
         if (cycle == 0) singleLegLevel[account] = level;
-        else if (cycle == 1) reentryLevel[account] = level;
-        else laterReentry[account][cycle].level = level;
+        else reentryLevel[account] = level;
     }
     function _basketDirects(uint32 packed, uint8 cycle) private pure returns (uint8) {
         return uint8(packed >> (uint256(cycle) * 8));
@@ -871,12 +883,12 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
 
     /// @dev Returns the only basket and level allowed to consume the next direct credit.
     function _nextSingleLegStage(address account) private view returns (uint8 cycle, uint8 level) {
-        for (cycle = 0; cycle < 4; ++cycle) {
+        for (cycle = 0; cycle < 2; ++cycle) {
             uint8 completed = _basketLevel(account, cycle);
             if (completed < 3) return (cycle, completed + 1);
         }
         for (level = 4; level <= 10; ++level) {
-            for (cycle = 0; cycle < 4; ++cycle) {
+            for (cycle = 0; cycle < 2; ++cycle) {
                 if (_basketLevel(account, cycle) < level) return (cycle, level);
             }
         }
@@ -906,7 +918,7 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
     function _migrateSingleLegScheduler(address account) private {
         if (singleLegScheduler[account] >> 96 != 0) return;
         uint32 packed;
-        for (uint8 cycle; cycle < 4; ++cycle) {
+        for (uint8 cycle; cycle < 2; ++cycle) {
             uint8 level = _basketLevel(account, cycle);
             uint8 credits = level == 0 ? 0 : uint8(_singleLegDirects(level));
             if (cycle == 0 && participants[account].directCount > credits) {
@@ -916,7 +928,7 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
             packed = _setBasketDirects(packed, cycle, credits);
         }
         singleLegScheduler[account] = uint128(packed) | (uint128(1) << 96);
-        if (singleLegLevel[account] >= 3 && reentryPosition[account] == 0) _createReentry(account, 1);
+        if (singleLegLevel[account] >= 3) _createReentry(account);
     }
 
     function _singleLegMembersReady(uint64 position, uint8 level) private view returns (bool) {
@@ -1009,11 +1021,10 @@ contract OpenProtocolParticipation is Initializable, OwnableUpgradeable, UUPSUpg
         unchecked { return uint16(table >> (16 * (uint256(level) - 1))); }
     }
 
-    /// @dev Raw qualifying-position thresholds. The UI displays Levels 3–10 divided by four so the
-    /// published fallback remains 10,40,35,60,250,600,1000,1500,2500,3700.
+    /// @dev Raw qualifying entries per level, using the Hybrid Single-Leg placement ratios.
     function _singleLegMembers(uint8 level) private pure returns (uint64) {
-        return _singleLegTableValue(level, 10 | (40 << 16) | (140 << 32) | (240 << 48) | (1_000 << 64)
-            | (2_400 << 80) | (4_000 << 96) | (6_000 << 112) | (10_000 << 128) | (14_800 << 144));
+        return _singleLegTableValue(level, 10 | (40 << 16) | (35 << 32) | (120 << 48) | (750 << 64)
+            | (1_800 << 80) | (3_000 << 96) | (4_500 << 112) | (7_500 << 128) | (11_100 << 144));
     }
 
     /// @dev Cumulative personal-direct requirements for each Single-Leg level.

@@ -10,7 +10,7 @@ import { erc20Abi, protocolAbi } from "./contracts/abi";
 import { useUi } from "./store/ui";
 import { formatToken, memberCode, shortAddress, tokenUnit } from "./utils/format";
 import { incomeName, incomeStreams, useClubFunds, useIncomeHistory, useLedger, usePoolSources, type CreditSource, type LedgerFilter } from "./income";
-import { useOnchainDirects, useOnchainIncome, useOnchainTeam, useProtocolRules, useSingleLegLine, type ProtocolRules, type RankRule } from "./onchain";
+import { singleLegEntriesPerPlacement, useOnchainDirects, useOnchainIncome, useOnchainTeam, useProtocolRules, useSingleLegLine, type ProtocolRules, type RankRule } from "./onchain";
 import { Landing } from "./Landing";
 import { SiteFooter } from "./SiteFooter";
 
@@ -24,7 +24,6 @@ const allocation = [
 const configured = Boolean(protocolAddress);
 const fade = { initial: { opacity: 0, y: 10 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0 }, transition: { duration: .4, ease: [.25, .1, .25, 1] } } as const;
 const WEEK_SECONDS = 7 * 24 * 60 * 60;
-const LEGACY_SINGLE_LEG_MAX_MEMBER_ID = 533n;
 // Sunday 06:29 UTC is Sunday 11:59 AM IST. This matches the contract's shifted Unix week.
 const ROYALTY_WEEK_SHIFT_SECONDS = 3 * 24 * 60 * 60 + 17 * 60 * 60 + 31 * 60;
 
@@ -666,7 +665,6 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
   const shareText = encodeURIComponent(`Join my team on Open Protocol: ${link}`);
 
   const registered = Boolean(participant?.id);
-  const legacySingleLegDisplay = Boolean(participant && participant.id <= LEGACY_SINGLE_LEG_MAX_MEMBER_ID);
   const isActive = Number(participant?.directCount ?? 0n) >= rules.activationDirects;
   const availableBalance = withdrawable === undefined ? undefined : withdrawable + teamIncome.movable;
   const fees = claimFees(availableBalance, rules);
@@ -885,7 +883,7 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
           const level = singleLegLine.data?.primaryLevel ?? singleLeg ?? 0;
           const done = level >= 10;
           const [nextMembers, nextDirects] = SINGLE_LEG_TABLE[Math.min(level, 9)];
-          const counted = singleLegTeamProgress(singleLegLine.data, level + 1, nextMembers, false, legacySingleLegDisplay);
+          const counted = singleLegTeamProgress(singleLegLine.data, level + 1, nextMembers);
           const progress = done ? 100 : counted === undefined ? undefined : Math.min(100, counted / nextMembers * 100);
           return <div className="db-card single-leg-card">
             <div className="db-section-head"><div><small>Single-Leg pool</small><h3>Single-Leg team</h3></div><button className="db-text-btn" onClick={() => { setNetworkView("single"); setTab("network"); }}>View <ChevronRight size={14}/></button></div>
@@ -928,7 +926,7 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
         </div>
 
         <div className="db-lifecycle">
-          <article><span className="db-icon"><Zap size={16}/></span><small>Single-Leg entries</small><b>{singleLegEntries?.toString() ?? "—"}</b><em>{singleLegReentries?.toString() ?? "0"} / 3 automatic re-entries</em></article>
+          <article><span className="db-icon"><Zap size={16}/></span><small>Single-Leg entries</small><b>{singleLegEntries?.toString() ?? "—"}</b><em>{singleLegReentries?.toString() ?? "0"} re-entries recorded</em></article>
           <article><span className="db-icon"><Award size={16}/></span><small>Non-Working level</small><b>{nonWorkingShown} <i>/ 15</i></b><em>Entered on joining with your 5 USDT · global first-come-first-served queue</em></article>
           <article><span className="db-icon"><ShieldCheck size={16}/></span><small>Pool rank limit</small><b>None</b><em>Rank applies only to Royalty Club income</em></article>
         </div>
@@ -1026,8 +1024,8 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
         </div>
         {networkView === "working" && <><WorkingMatrixView address={address} directCount={participant?.directCount} workingLevel={working}/><WorkingDistributionPanel directs={directCount} heldForUpgrade={heldForUpgrade} rules={rules}/></>}
         {networkView === "nonworking" && <NonWorkingTree address={address} directCount={participant?.directCount} currentLevel={nonWorking}/>}
-        {networkView === "single" && <SingleLegTree address={address} directs={participant?.directCount} currentLevel={singleLeg} line={singleLegLine.data} lineLoading={singleLegLine.isLoading} lineError={singleLegLine.isError} legacyRaw={legacySingleLegDisplay}/>}
-        {networkView === "reentry" && <ReentryView address={address} line={singleLegLine.data} directs={directCount} singleLeg={singleLeg} entries={singleLegEntries} reentries={singleLegReentries} legacyRaw={legacySingleLegDisplay}/>}
+        {networkView === "single" && <SingleLegTree address={address} directs={participant?.directCount} currentLevel={singleLeg} line={singleLegLine.data} lineLoading={singleLegLine.isLoading} lineError={singleLegLine.isError}/>}
+        {networkView === "reentry" && <ReentryView address={address} line={singleLegLine.data} directs={directCount} singleLeg={singleLeg} entries={singleLegEntries} reentries={singleLegReentries}/>}
       </div>}
 
       {tab === "royalty" && <div className="db-stack">
@@ -1455,9 +1453,9 @@ function PoolMatrixPanel({ kind, address, directCount = 0n, currentLevel = 0, ma
   </div>;
 }
 
-/** Single-Leg re-entry: up to three sequential baskets with exclusive direct credits. */
-function ReentryView({ address, line, directs, singleLeg, entries, reentries, legacyRaw }: {
-  address?: Address; line?: SingleLegLineData; directs: number; singleLeg?: number; entries?: bigint; reentries?: bigint; legacyRaw: boolean;
+/** Single-Leg re-entry: one active re-entry with exclusive direct credits. */
+function ReentryView({ address, line, directs, singleLeg, entries, reentries }: {
+  address?: Address; line?: SingleLegLineData; directs: number; singleLeg?: number; entries?: bigint; reentries?: bigint;
 }) {
   const levels = useSingleLegLevels();
   const freshDirects = line?.freshDirects ?? 0;
@@ -1472,7 +1470,7 @@ function ReentryView({ address, line, directs, singleLeg, entries, reentries, le
       ]) : [],
     query: { enabled: configured && members.length > 0, refetchInterval: 30_000 },
   });
-  const teamValue = singleLegTeamProgress(line, 3, needTeam, false, legacyRaw);
+  const teamValue = singleLegTeamProgress(line, 3, needTeam);
   const mine = Number(reentries ?? (line?.reentry ? 1n : 0n));
   const reentered = members
     .map((member, index) => ({ ...member, reentries: Number(reads.data?.[index * 2]?.result ?? 0), level: Number(reads.data?.[index * 2 + 1]?.result ?? 0) }))
@@ -1480,14 +1478,14 @@ function ReentryView({ address, line, directs, singleLeg, entries, reentries, le
   const teamProgress = Math.min(100, (teamValue ?? 0) / needTeam * 100);
 
   return <div className="progression-view reentry-view">
-    <div className="view-heading"><div><small>Single-Leg re-entry</small><h4>Up to 3 sequential re-entries</h4></div><p>Main Level 3 pays {usdt(singleLegNetReward(levels[2]))} USDT and creates Re-entry #1. Each re-entry Level 3 pays {usdt(singleLegNetReward(levels[2], true))} USDT; {usdt(amount)} USDT remains in the shared reserve. Re-entry #1 creates #2, #2 creates #3, and #3 creates no fourth basket. Each direct counts only in the currently active basket.</p></div>
+    <div className="view-heading"><div><small>Single-Leg re-entry</small><h4>Re-entry #1</h4></div><p>Main Level 3 pays {usdt(singleLegNetReward(levels[2]))} USDT and creates Re-entry #1. Re-entry Level 3 pays {usdt(singleLegNetReward(levels[2], true))} USDT, with {usdt(amount)} USDT retained in the shared reserve. From Level 4 onward, Main completes each level before Re-entry #1. Each direct counts only in the active basket.</p></div>
     <div className="db-summary">
-      <div className="primary"><span className="db-sum-icon"><Zap size={16}/></span><small>Your re-entries</small><b>{reentries === undefined && !mine ? "—" : `${mine} / 3`}</b><span>{mine > 0 ? `${3 - mine} re-entry cycle${3 - mine === 1 ? "" : "s"} remaining` : `First unlocks at Single-Leg Level 3 · you are at Level ${singleLeg ?? 0}`}</span></div>
-      <div><span className="db-sum-icon"><Layers size={16}/></span><small>Your latest re-entry position</small><b>{line?.reentry ? `#${line.reentry}` : "—"}</b><span>{line?.reentry ? `Level ${line.reentryLevel} / 10 · ${line.reentryLevel >= 3 ? line.reentryQualifiedAfter ?? 0 : line.reentryTeam} qualified after it · ${freshDirects} new directs` : `${entries?.toString() ?? "1"} entry so far`}</span></div>
+      <div className="primary"><span className="db-sum-icon"><Zap size={16}/></span><small>Re-entries recorded</small><b>{reentries === undefined && !mine ? "—" : mine}</b><span>{mine > 0 ? "Re-entry #1 is your active basket" : `Unlocks after Main Level 3 · Main Level ${singleLeg ?? 0}`}</span></div>
+      <div><span className="db-sum-icon"><Layers size={16}/></span><small>Re-entry #1 position</small><b>{line?.reentry ? `#${line.reentry}` : "—"}</b><span>{line?.reentry ? `Level ${line.reentryLevel} / 10 · ${line.reentryLevel >= 3 ? line.reentryQualifiedAfter ?? 0 : line.reentryTeam} qualified after it · ${freshDirects} new directs` : `${entries?.toString() ?? "1"} entry so far`}</span></div>
       <div><span className="db-sum-icon"><Users size={16}/></span><small>Team members re-entered</small><b>{teamQuery.isLoading ? "—" : reentered.length.toLocaleString()}</b><span>Across your 10-level team</span></div>
     </div>
 
-    {line?.reentry ? <SingleLegNextLevel address={address} directValue={freshDirects} line={line} next={levels[line.reentryLevel]} reentry legacyRaw={legacyRaw}/>
+    {line?.reentry ? <SingleLegNextLevel address={address} directValue={freshDirects} line={line} next={levels[line.reentryLevel]} reentry/>
       : mine > 0 && <p className="db-foot-note">Re-entry progress is currently unavailable.</p>}
 
     {mine === 0 && <div className="db-card reentry-progress">
@@ -1514,7 +1512,7 @@ function ReentryView({ address, line, directs, singleLeg, entries, reentries, le
   </div>;
 }
 
-/** Visible table. Levels 3–10 normalize four contract qualification baskets into one displayed ID. */
+/** Published Single-Leg placement targets and rewards. */
 const SINGLE_LEG_TABLE = [
   [10, 1, 6, 0, 1], [40, 3, 15, 0, 2], [35, 5, 35, 9, 3], [60, 8, 50, 0, 5], [250, 12, 150, 0, 10],
   [600, 16, 500, 0, 30], [1_000, 21, 1_500, 0, 100], [1_500, 26, 3_500, 0, 400], [2_500, 31, 10_000, 0, 1_000], [3_700, 35, 15_000, 0, 2_500],
@@ -1531,19 +1529,20 @@ type SingleLegLevel = {
   upline: bigint;
 };
 
-function singleLegTeamProgress(line: SingleLegLineData | undefined, level: number, target: number, reentry = false, legacyRaw = false) {
+function singleLegTeamProgress(line: SingleLegLineData | undefined, level: number, target: number, reentry = false) {
   if (!line) return undefined;
+  const ratio = singleLegEntriesPerPlacement(level);
   if (reentry) {
     if (!line.reentry) return undefined;
     if (level <= 2) return line.reentryTeam;
     if (line.reentryMetAt[level]) return target;
     return line.reentryLevel === level - 1 && line.reentryQualifiedAfter !== undefined
-      ? legacyRaw && level >= 4 ? line.reentryQualifiedAfter : Math.floor(line.reentryQualifiedAfter / 4) : undefined;
+      ? Math.floor(line.reentryQualifiedAfter / ratio) : undefined;
   }
   if (level <= 2) return line.team;
   if (line.metAt[level]) return target;
   return line.qualifiedLevel === level - 1 && line.qualifiedAfter !== undefined
-    ? legacyRaw && level >= 4 ? line.qualifiedAfter : Math.floor(line.qualifiedAfter / 4) : undefined;
+    ? Math.floor(line.qualifiedAfter / ratio) : undefined;
 }
 
 function useSingleLegLevels(): SingleLegLevel[] {
@@ -1559,19 +1558,19 @@ function singleLegNetReward(level: SingleLegLevel, reentry = false) {
 }
 
 function singleLegAllocationNote(level: SingleLegLevel, reentry = false) {
-  if (reentry && level.level === 3) return `${usdt(level.extra)} USDT retained; next basket created until Re-entry #3`;
+  if (reentry && level.level === 3) return `${usdt(level.extra)} USDT retained in the shared reserve`;
   if (level.extra === 0n) return undefined;
-  return `${usdt(level.extra)} USDT retained; next re-entry created until the 3-cycle limit`;
+  return `${usdt(level.extra)} USDT retained; Re-entry #1 created`;
 }
 
-function SingleLegNextLevel({ address, directValue, line, next, reentry = false, legacyRaw = false }: {
-  address?: Address; directValue: number; line?: SingleLegLineData; next?: SingleLegLevel; reentry?: boolean; legacyRaw?: boolean;
+function SingleLegNextLevel({ address, directValue, line, next, reentry = false }: {
+  address?: Address; directValue: number; line?: SingleLegLineData; next?: SingleLegLevel; reentry?: boolean;
 }) {
   if (!next) return <div className="sl-next sl-complete"><Award size={22}/><div><h4>All 10 levels complete</h4><p>You have unlocked every Single-Leg reward.</p></div></div>;
 
   // Levels 1 and 2 use the global count after your position; Level 3+ counts qualified positions.
   const usesGlobalCount = next.level <= 2;
-  const countedTeam = singleLegTeamProgress(line, next.level, next.members, reentry, legacyRaw);
+  const countedTeam = singleLegTeamProgress(line, next.level, next.members, reentry);
   const positionLabel = reentry ? "your re-entry" : "you";
   const teamLabel = usesGlobalCount ? `Global positions after ${positionLabel}` : `After ${positionLabel} at Level ${next.level - 1}+`;
   const teamLeft = countedTeam !== undefined ? Math.max(0, next.members - countedTeam) : undefined;
@@ -1599,7 +1598,7 @@ function SingleLegNextLevel({ address, directValue, line, next, reentry = false,
     </div>;
 }
 
-function SingleLegTree({ address, directs, currentLevel, line, lineLoading, lineError, legacyRaw }: { address?: Address; directs?: bigint; currentLevel?: number; line?: SingleLegLineData; lineLoading: boolean; lineError: boolean; legacyRaw: boolean }) {
+function SingleLegTree({ address, directs, currentLevel, line, lineLoading, lineError }: { address?: Address; directs?: bigint; currentLevel?: number; line?: SingleLegLineData; lineLoading: boolean; lineError: boolean }) {
   const levels = useSingleLegLevels();
   const directValue = Number(directs ?? 0n);
   const done = line?.primaryLevel ?? currentLevel ?? 0;
@@ -1615,7 +1614,7 @@ function SingleLegTree({ address, directs, currentLevel, line, lineLoading, line
       <div><span>3</span><b>Earn the level reward</b><p>When both targets are met, the level's reward is added to your team income automatically.</p></div>
     </div>
 
-    <SingleLegNextLevel address={address} directValue={directValue} line={line} next={levels[done]} legacyRaw={legacyRaw}/>
+    <SingleLegNextLevel address={address} directValue={directValue} line={line} next={levels[done]}/>
 
     <div className="sl-summary">
       <div><small>Levels done</small><b>{done} / 10</b></div>

@@ -85,6 +85,13 @@ describe("OpenProtocolParticipation", function () {
     ]);
   }
 
+  async function privateAddressUint8(protocol: any, label: string, account: string, key: number): Promise<bigint> {
+    const base = await storageSlot(label);
+    const outer = ethers.keccak256(ethers.AbiCoder.defaultAbiCoder().encode(["address", "uint256"], [account, base]));
+    const slot = ethers.keccak256(ethers.AbiCoder.defaultAbiCoder().encode(["uint8", "bytes32"], [key, outer]));
+    return BigInt(await ethers.provider.getStorage(await protocol.getAddress(), slot));
+  }
+
   async function storageSlot(label: string): Promise<bigint> {
     const build = await artifacts.getBuildInfo("src/OpenProtocolParticipation.sol:OpenProtocolParticipation");
     const layout = build!.output.contracts["src/OpenProtocolParticipation.sol"].OpenProtocolParticipation.storageLayout;
@@ -222,7 +229,8 @@ describe("OpenProtocolParticipation", function () {
       // 3 Star only once the 16th member lands on level 2.
       expect(await protocol.starRank(genesis.address)).to.equal(index === 3 ? 3 : 2);
     }
-    expect((await protocol.getLevelTeamCounts(genesis.address)).slice(0, 2)).to.deep.equal([4n, 16n]);
+    expect(await privateAddressUint8(protocol, "levelTeamCount", genesis.address, 1)).to.equal(4n);
+    expect(await privateAddressUint8(protocol, "levelTeamCount", genesis.address, 2)).to.equal(16n);
     // Each direct has 4 directs of its own, so they are 2 Star.
     expect(await protocol.starRank(directs[0].address)).to.equal(2);
   });
@@ -482,10 +490,13 @@ describe("OpenProtocolParticipation", function () {
     await protocol.connect(bob).register(alice.address);
     await protocol.connect(carol).register(alice.address);
     await protocol.connect(dave).register(bob.address);
-    const counts = await protocol.getLevelTeamCounts(genesis.address);
-    expect(counts.slice(0, 4)).to.deep.equal([1n, 2n, 1n, 0n]);
+    expect(await privateAddressUint8(protocol, "levelTeamCount", genesis.address, 1)).to.equal(1n);
+    expect(await privateAddressUint8(protocol, "levelTeamCount", genesis.address, 2)).to.equal(2n);
+    expect(await privateAddressUint8(protocol, "levelTeamCount", genesis.address, 3)).to.equal(1n);
+    expect(await privateAddressUint8(protocol, "levelTeamCount", genesis.address, 4)).to.equal(0n);
     expect(await protocol.teamCount(genesis.address)).to.equal(4);
-    expect((await protocol.getLevelTeamCounts(alice.address)).slice(0, 2)).to.deep.equal([2n, 1n]);
+    expect(await privateAddressUint8(protocol, "levelTeamCount", alice.address, 1)).to.equal(2n);
+    expect(await privateAddressUint8(protocol, "levelTeamCount", alice.address, 2)).to.equal(1n);
   });
 
   it("keeps an on-chain income ledger, withdrawal totals and referral lists", async function () {
@@ -519,18 +530,18 @@ describe("OpenProtocolParticipation", function () {
     expect(await protocol.lineOwnerAt(2)).to.equal(alice.address);
   });
 
-  it("requires 140 Level 2 positions and reinvests 9 USDT from the Main Level 3 reward", async function () {
+  it("requires 35 Level 2 positions and reinvests 9 USDT from the Main Level 3 reward", async function () {
     const { genesis, protocol, token } = await fixture();
-    // Three-way breadth-first growth gives the first 140 positions after genesis enough directs for Level 2.
-    await addTernaryTree(protocol, token, genesis.address, 423);
-    expect(await protocol.singleLegReached(2)).to.equal(141); // genesis plus 140 qualified positions after it
+    // Three-way breadth-first growth gives genesis and 35 positions after it enough directs for Level 2.
+    await addTernaryTree(protocol, token, genesis.address, 108);
+    expect(await protocol.singleLegReached(2)).to.equal(36);
     expect(await protocol.singleLegLevel(genesis.address)).to.equal(2);
     expect((await protocol.singleLegInfo(genesis.address)).reentry).to.equal(0);
     await addMembers(protocol, token, genesis.address, 1);
     expect(await protocol.singleLegLevel(genesis.address)).to.equal(2);
     await addMembers(protocol, token, genesis.address, 1);
     expect(await protocol.singleLegLevel(genesis.address)).to.equal(3);
-    expect(await protocol.singleLegReached(2)).to.be.greaterThanOrEqual(141);
+    expect(await protocol.singleLegReached(2)).to.be.greaterThanOrEqual(36);
     expect(await protocol.singleLegReentries(genesis.address) + 1n).to.equal(2);
     expect(await protocol.singleLegReentries(genesis.address)).to.equal(1);
     const reentry = (await protocol.singleLegInfo(genesis.address)).reentry;
@@ -555,35 +566,66 @@ describe("OpenProtocolParticipation", function () {
     expect((await pool(protocol, genesis.address, SINGLE)) - before).to.be.greaterThanOrEqual(5_000_000n);
   });
 
-  it("caps Single-Leg at three re-entries and retains 9 USDT from every Level 3 reward", async function () {
+  it("orders Main and R1 and settles their L6 schedules without paying an installment twice", async function () {
     const { genesis, alice, protocol, token } = await fixture();
     await protocol.connect(alice).register(genesis.address);
     for (let level = 1; level <= 3; level++) await setUint8Uint64(protocol, "lineCursor", level, 1_000n);
 
     // Each basket consumes its own five-direct sequence. The fifth direct pays only that basket's L3.
-    for (let completedPosition = 0; completedPosition < 4; completedPosition++) {
-      const entriesBefore = await protocol.singleLegReentries(alice.address) + 1n;
-      const reentriesBefore = await protocol.singleLegReentries(alice.address);
+    for (let completedPosition = 0; completedPosition < 2; completedPosition++) {
       await addMembers(protocol, token, alice.address, 3);
       await addMembers(protocol, token, alice.address, 1);
       const beforeLevel3 = await pool(protocol, alice.address, SINGLE);
+      const retainedBefore = await getUint256(protocol, "singleLegReentryConsumed");
       await addMembers(protocol, token, alice.address, 1);
 
       const afterLevel3 = await pool(protocol, alice.address, SINGLE);
       expect(afterLevel3 - beforeLevel3).to.equal(completedPosition === 0 ? 26_000_000n : 25_000_000n);
-      if (completedPosition < 3) {
-        expect(await protocol.singleLegReentries(alice.address) + 1n).to.equal(entriesBefore + 1n);
-        expect(await protocol.singleLegReentries(alice.address)).to.equal(reentriesBefore + 1n);
-      } else {
-        // Re-entry #3 receives 25 USDT at Level 3, retains 9 USDT in the contract, and does
-        // not create a fourth re-entry position.
-        expect(await protocol.singleLegReentries(alice.address) + 1n).to.equal(entriesBefore);
-        expect(await protocol.singleLegReentries(alice.address)).to.equal(3n);
-      }
+      expect(await getUint256(protocol, "singleLegReentryConsumed")).to.equal(retainedBefore + 9_000_000n);
+      expect(await protocol.singleLegReentries(alice.address)).to.equal(1n);
+      expect((await protocol.singleLegInfo(alice.address)).reentryLvl).to.equal(completedPosition === 0 ? 0n : 3n);
     }
 
-    expect(await protocol.singleLegReentries(alice.address) + 1n).to.equal(4n); // original + three re-entries
-    expect(await protocol.singleLegReentries(alice.address)).to.equal(3n);
+    const r1 = (await protocol.singleLegInfo(alice.address)).reentry;
+    const order = await protocol.singleLegQualificationIndex(3, r1);
+    await setUint8Uint64(protocol, "singleLegReached", 3, order + 120n);
+    await addMembers(protocol, token, alice.address, 3);
+    expect(await protocol.singleLegLevel(alice.address)).to.equal(4n);
+    expect((await protocol.singleLegInfo(alice.address)).reentryLvl).to.equal(3n);
+    await addMembers(protocol, token, alice.address, 3);
+    expect((await protocol.singleLegInfo(alice.address)).reentryLvl).to.equal(4n);
+    expect(await protocol.singleLegReentries(alice.address)).to.equal(1n);
+
+    const topUp = 10_000_000_000n;
+    await token.mint(await protocol.getAddress(), topUp);
+    await setUint256(protocol, "singleLegReserve", topUp);
+    const level4Order = await protocol.singleLegQualificationIndex(4, r1);
+    await setUint8Uint64(protocol, "singleLegReached", 4, level4Order + 750n);
+    await addMembers(protocol, token, alice.address, 8);
+    expect((await protocol.singleLegInfo(alice.address)).reentryLvl).to.equal(5n);
+
+    const level5Order = await protocol.singleLegQualificationIndex(5, r1);
+    await setUint8Uint64(protocol, "singleLegReached", 5, level5Order + 1_799n);
+    await addMembers(protocol, token, alice.address, 8);
+    expect(await protocol.singleLegLevel(alice.address)).to.equal(6n);
+    expect((await protocol.singleLegInfo(alice.address)).reentryLvl).to.equal(5n);
+    const beforeLevel6 = await pool(protocol, alice.address, SINGLE);
+    await setUint8Uint64(protocol, "singleLegReached", 5, level5Order + 1_800n);
+    await protocol.syncSingleLeg(alice.address);
+    expect((await protocol.singleLegInfo(alice.address)).reentryLvl).to.equal(6n);
+    expect(await pool(protocol, alice.address, SINGLE)).to.equal(beforeLevel6);
+
+    await ethers.provider.send("evm_increaseTime", [86_400]);
+    await protocol.syncSingleLeg(alice.address);
+    expect(await pool(protocol, alice.address, SINGLE)).to.equal(beforeLevel6 + 20_000_000n);
+    await protocol.syncSingleLeg(alice.address);
+    expect(await pool(protocol, alice.address, SINGLE)).to.equal(beforeLevel6 + 20_000_000n);
+
+    await ethers.provider.send("evm_increaseTime", [60 * 86_400]);
+    await protocol.syncSingleLeg(alice.address);
+    expect(await pool(protocol, alice.address, SINGLE)).to.equal(beforeLevel6 + 1_000_000_000n);
+    await protocol.syncSingleLeg(alice.address);
+    expect(await pool(protocol, alice.address, SINGLE)).to.equal(beforeLevel6 + 1_000_000_000n);
   });
 
   it("flushes Level 3 upline shares to the root when the uplines are still behind", async function () {
