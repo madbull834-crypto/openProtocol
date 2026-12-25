@@ -789,7 +789,7 @@ i.dev{background:linear-gradient(90deg,#1477d6,var(--blue))}
 .sl-bar{height:8px;margin-top:10px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}.sl-bar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--gold),var(--gold-soft));transition:width .5s}.sl-req .ok .sl-bar i{background:var(--green)}
 .sl-todo{display:flex;align-items:flex-start;gap:8px;margin-top:16px;font-size:14px;line-height:1.5;color:var(--ink-2)}.sl-todo svg{flex:none;margin-top:3px;color:var(--gold)}.sl-todo b{color:var(--ink)}
 .sl-complete{display:flex;align-items:center;gap:14px;border-color:rgba(62,211,156,.5);color:var(--green)}.sl-complete h4{font-size:20px;margin:0;color:var(--ink)}.sl-complete p{margin-top:4px;font-size:14px;color:var(--ink-2)}
-.sl-summary{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--tile-border);border-radius:12px;background:var(--tile)}
+.sl-summary{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--tile-border);border-radius:12px;background:var(--tile)}
 .sl-summary div{padding:14px 16px}.sl-summary div+div{border-left:1px solid var(--tile-border)}.sl-summary b{display:block;margin-top:6px;font-size:18px;font-variant-numeric:tabular-nums}.sl-summary em{font-size:12px;font-style:normal;color:var(--ink-3)}
 .sl-table{border:1px solid var(--tile-border);border-radius:12px;overflow:hidden}
 .sl-row{display:grid;grid-template-columns:1fr 1fr 1fr 1.4fr .9fr;gap:12px;align-items:center;padding:12px 16px;border-top:1px solid var(--tile-border);font-size:14px;font-variant-numeric:tabular-nums}
@@ -853,7 +853,7 @@ i.dev{background:linear-gradient(90deg,#1477d6,var(--blue))}
 }
 @media(max-width:640px){
   .db-network{padding:16px 12px!important}
-  .sl-summary{grid-template-columns:repeat(2,1fr)}.sl-summary div{padding:12px 10px}.sl-summary div+div{border-top:0;border-left:1px solid var(--tile-border)}.sl-summary div:nth-child(3){border-left:0;border-top:1px solid var(--tile-border)}.sl-summary div:nth-child(4){border-top:1px solid var(--tile-border)}
+  .sl-summary{grid-template-columns:repeat(2,1fr)}.sl-summary div{padding:12px 10px}.sl-summary div+div{border-top:0;border-left:1px solid var(--tile-border)}.sl-summary div:nth-child(3){grid-column:1/-1;border-left:0;border-top:1px solid var(--tile-border)}
   .sl-summary small{font-size:9px;letter-spacing:.06em}.sl-summary b{font-size:15px}
   .sl-next{padding:18px 14px}.sl-next h4,.sl-reward b{font-size:22px}
   .sl-req small{margin-top:8px}

@@ -1623,7 +1623,6 @@ function SingleLegTree({ address, currentLevel, line, lineLoading, lineError, or
 
     <div className="sl-summary">
       <div><small>Levels done</small><b>{done} / 10</b></div>
-      <div><small>Your Single-Leg team</small><b>{teamValue.toLocaleString()} <em>members</em></b></div>
       <div><small>Level rewards earned</small><b>{usdt(earned)} <em>USDT</em></b></div>
       <div><small>Remaining level rewards</small><b>{usdt(remaining)} <em>USDT</em></b></div>
     </div>
