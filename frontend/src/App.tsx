@@ -886,6 +886,7 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
           const done = level >= 10;
           const [nextMembers, nextDirects] = SINGLE_LEG_TABLE[Math.min(level, 9)];
           const counted = singleLegTeamProgress(singleLegLine.data, level + 1, nextMembers, false, originalSingleLegDisplay);
+          const mainDirects = singleLegLine.data?.mainDirects;
           const progress = done ? 100 : counted === undefined ? undefined : Math.min(100, counted / nextMembers * 100);
           return <div className="db-card single-leg-card">
             <div className="db-section-head"><div><small>Single-Leg pool</small><h3>Single-Leg team</h3></div><button className="db-text-btn" onClick={() => { setNetworkView("single"); setTab("network"); }}>View <ChevronRight size={14}/></button></div>
@@ -894,7 +895,7 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
               <div className="single-leg-stats">
                 <div><small>Current level</small><b>{level} <i>/ 10</i></b></div>
                 <div><small>{done ? "Next level" : `Level ${level + 1} · In progress`}</small><b>{done ? "—" : `${counted === undefined ? "—" : Math.min(counted, nextMembers).toLocaleString()} / ${nextMembers.toLocaleString()}`}</b><span>{done ? "All levels complete" : level >= 3 ? originalSingleLegDisplay ? "Qualified team entries" : "Qualified placements" : level < 2 ? "Global positions after you" : `Positions after you at Level ${level}+`}</span></div>
-                <div><small>Directs required</small><b>{done ? "—" : nextDirects}</b><span>{done ? "" : level >= 3 ? `${directCount} lifetime directs` : directCount >= nextDirects ? "Requirement met" : `You have ${directCount}`}</span></div>
+                <div><small>Main referral credits</small><b>{done ? "—" : `${mainDirects === undefined ? "—" : Math.min(mainDirects, nextDirects)} / ${nextDirects}`}</b><span>{done ? "" : mainDirects === undefined ? "Progress unavailable" : `${directCount} lifetime referrals`}</span></div>
               </div>
             </div>
             <div className="single-leg-progress"><div><span>{done ? "Single-Leg Level 10 complete" : `Level ${level + 1} · Team progress`}</span><b>{progress === undefined ? "—" : `${Math.round(progress)}%`}</b></div><i><em style={{ width: `${progress ?? 0}%` }}/></i></div>
@@ -1026,8 +1027,8 @@ function Referrals({ address, participant, onParticipate }: { address?: Address;
         </div>
         {networkView === "working" && <><WorkingMatrixView address={address} directCount={participant?.directCount} workingLevel={working}/><WorkingDistributionPanel directs={directCount} heldForUpgrade={heldForUpgrade} rules={rules}/></>}
         {networkView === "nonworking" && <NonWorkingTree address={address} directCount={participant?.directCount} currentLevel={nonWorking}/>}
-        {networkView === "single" && <SingleLegTree address={address} directs={participant?.directCount} currentLevel={singleLeg} line={singleLegLine.data} lineLoading={singleLegLine.isLoading} lineError={singleLegLine.isError} originalDisplay={originalSingleLegDisplay}/>}
-        {networkView === "reentry" && <ReentryView address={address} line={singleLegLine.data} directs={directCount} singleLeg={singleLeg} entries={singleLegEntries} reentries={singleLegReentries} originalDisplay={originalSingleLegDisplay}/>}
+        {networkView === "single" && <SingleLegTree address={address} currentLevel={singleLeg} line={singleLegLine.data} lineLoading={singleLegLine.isLoading} lineError={singleLegLine.isError} originalDisplay={originalSingleLegDisplay}/>}
+        {networkView === "reentry" && <ReentryView address={address} line={singleLegLine.data} singleLeg={singleLeg} entries={singleLegEntries} reentries={singleLegReentries} originalDisplay={originalSingleLegDisplay}/>}
       </div>}
 
       {tab === "royalty" && <div className="db-stack">
@@ -1456,11 +1457,12 @@ function PoolMatrixPanel({ kind, address, directCount = 0n, currentLevel = 0, ma
 }
 
 /** Single-Leg re-entry: one active re-entry with exclusive direct credits. */
-function ReentryView({ address, line, directs, singleLeg, entries, reentries, originalDisplay }: {
-  address?: Address; line?: SingleLegLineData; directs: number; singleLeg?: number; entries?: bigint; reentries?: bigint; originalDisplay: boolean;
+function ReentryView({ address, line, singleLeg, entries, reentries, originalDisplay }: {
+  address?: Address; line?: SingleLegLineData; singleLeg?: number; entries?: bigint; reentries?: bigint; originalDisplay: boolean;
 }) {
   const levels = useSingleLegLevels();
   const freshDirects = line?.freshDirects ?? 0;
+  const directs = line?.mainDirects;
   const { members: needTeam, directs: needDirects, extra: amount } = levels[2];
   const teamQuery = useOnchainTeam(address);
   const members = teamQuery.data ?? [];
@@ -1487,16 +1489,16 @@ function ReentryView({ address, line, directs, singleLeg, entries, reentries, or
       <div><span className="db-sum-icon"><Users size={16}/></span><small>Team members re-entered</small><b>{teamQuery.isLoading ? "—" : reentered.length.toLocaleString()}</b><span>Across your 10-level team</span></div>
     </div>
 
-    {line?.reentry ? <SingleLegNextLevel address={address} directValue={freshDirects} line={line} next={levels[line.reentryLevel]} reentry originalDisplay={originalDisplay}/>
+    {line?.reentry ? <SingleLegNextLevel address={address} line={line} next={levels[line.reentryLevel]} reentry originalDisplay={originalDisplay}/>
       : mine > 0 && <p className="db-foot-note">Re-entry progress is currently unavailable.</p>}
 
     {mine === 0 && <div className="db-card reentry-progress">
       <div className="db-section-head"><div><small>Your progress</small><h3>Road to your re-entry</h3></div><span className="db-tag">Level {singleLeg ?? 0} / 3</span></div>
       <div className="club-reqs">
         <div><div><span>After you at Level 2+</span><b>{teamValue === undefined ? "—" : Math.min(teamValue, needTeam).toLocaleString()} / {needTeam}</b></div><div className="db-bar"><i style={{ width: `${teamProgress}%` }}/></div></div>
-        <div><div><span>Direct referrals</span><b>{Math.min(directs, needDirects)} / {needDirects}</b></div><div className="db-bar"><i style={{ width: `${Math.min(100, directs / Math.max(1, needDirects) * 100)}%` }}/></div></div>
+        <div><div><span>Main referral credits</span><b>{directs === undefined ? "—" : Math.min(directs, needDirects)} / {needDirects}</b></div><div className="db-bar"><i style={{ width: `${Math.min(100, (directs ?? 0) / needDirects * 100)}%` }}/></div></div>
       </div>
-      <p className="db-foot-note">{teamValue !== undefined && teamValue >= needTeam && directs >= needDirects ? "Requirements met. Your re-entry is recorded when the contract processes your position." : `${needTeam} positions after you must reach Single-Leg Level 2.`}</p>
+      <p className="db-foot-note">{teamValue !== undefined && teamValue >= needTeam && directs !== undefined && directs >= needDirects ? "Requirements met. Your re-entry is recorded when the contract processes your position." : `${needTeam} positions after you must reach Single-Leg Level 2.`}</p>
     </div>}
 
     <div className="db-card">
@@ -1565,8 +1567,8 @@ function singleLegAllocationNote(level: SingleLegLevel, reentry = false) {
   return `${usdt(level.extra)} USDT retained; Re-entry #1 created`;
 }
 
-function SingleLegNextLevel({ address, directValue, line, next, reentry = false, originalDisplay }: {
-  address?: Address; directValue: number; line?: SingleLegLineData; next?: SingleLegLevel; reentry?: boolean; originalDisplay: boolean;
+function SingleLegNextLevel({ address, line, next, reentry = false, originalDisplay }: {
+  address?: Address; line?: SingleLegLineData; next?: SingleLegLevel; reentry?: boolean; originalDisplay: boolean;
 }) {
   if (!next) return <div className="sl-next sl-complete"><Award size={22}/><div><h4>All 10 levels complete</h4><p>You have unlocked every Single-Leg reward.</p></div></div>;
 
@@ -1577,14 +1579,15 @@ function SingleLegNextLevel({ address, directValue, line, next, reentry = false,
   const positionLabel = reentry ? "your re-entry" : "you";
   const teamLabel = entryDisplay ? "Qualified team entries" : next.level >= 4 ? "Qualified placements" : usesGlobalCount ? `Global positions after ${positionLabel}` : `After ${positionLabel} at Level ${next.level - 1}+`;
   const teamLeft = countedTeam !== undefined ? Math.max(0, next.members - countedTeam) : undefined;
-  const directsLeft = Math.max(0, next.directs - directValue);
+  const directValue = reentry ? line?.freshDirects : line?.mainDirects;
+  const directsLeft = directValue === undefined ? undefined : Math.max(0, next.directs - directValue);
   const allocation = singleLegAllocationNote(next, reentry);
   const reward = singleLegNetReward(next, reentry);
   const todo = [
     teamLeft !== undefined && teamLeft > 0 && (usesGlobalCount
       ? `wait for ${teamLeft.toLocaleString()} more ${teamLeft === 1 ? "position" : "positions"} after ${positionLabel}`
       : `wait for ${teamLeft.toLocaleString()} more ${teamLeft === 1 ? "position" : "positions"} after ${positionLabel} to reach Single-Leg Level ${next.level - 1}`),
-    directsLeft > 0 && `personally invite ${directsLeft} more ${directsLeft === 1 ? "person" : "people"}`,
+    directsLeft !== undefined && directsLeft > 0 && `record ${directsLeft} more referral ${directsLeft === 1 ? "credit" : "credits"} for ${reentry ? "Re-entry #1" : "Main"}`,
   ].filter(Boolean) as string[];
   const bar = (have: number, need: number) => <div className="sl-bar"><i style={{ width: `${need ? Math.min(100, have / need * 100) : 100}%` }}/></div>;
 
@@ -1595,15 +1598,14 @@ function SingleLegNextLevel({ address, directValue, line, next, reentry = false,
       </div>
       <div className="sl-req">
         <div className={!entryDisplay && teamLeft === 0 ? "ok" : ""}><div><span><Users size={15}/> {teamLabel}</span><b>{countedTeam === undefined ? "—" : Math.min(countedTeam, next.members).toLocaleString()} / {next.members.toLocaleString()}</b></div>{bar(countedTeam ?? 0, next.members)}<small>{entryDisplay ? "Original dashboard count" : teamLeft === 0 ? <><Check size={12}/> Target met</> : teamLeft === undefined ? "Progress unavailable" : `${teamLeft.toLocaleString()} more needed`}</small></div>
-        <div className={directsLeft === 0 && !(entryDisplay && !reentry) ? "ok" : ""}><div><span><UserRoundCheck size={15}/> {reentry ? "New directs since re-entry" : entryDisplay ? "Lifetime direct referrals" : "Direct referrals"}</span><b>{Math.min(directValue, next.directs)} / {next.directs}</b></div>{bar(directValue, next.directs)}<small>{entryDisplay && !reentry ? `${directValue} total referrals` : directsLeft === 0 ? <><Check size={12}/> Target met</> : `${directsLeft} more needed`}</small></div>
+        <div className={directsLeft === 0 ? "ok" : ""}><div><span><UserRoundCheck size={15}/> {reentry ? "Re-entry referral credits" : "Main referral credits"}</span><b>{directValue === undefined ? "—" : Math.min(directValue, next.directs)} / {next.directs}</b></div>{bar(directValue ?? 0, next.directs)}<small>{directsLeft === 0 ? <><Check size={12}/> Target met</> : directsLeft === undefined ? "Progress unavailable" : `${directsLeft} more needed`}</small></div>
       </div>
-      <p className="sl-todo"><Zap size={15}/><span>{!address ? "Connect your wallet to see your progress." : entryDisplay ? "Level completion and rewards follow the current contract requirements." : teamLeft === undefined ? "Both requirements must be met to earn the reward." : todo.length ? <>To earn <b>{usdt(reward)} USDT</b>, {todo.join(" and ")}.{allocation ? ` ${allocation}.` : ""}</> : "Requirements met. The reward is recorded when the contract processes your position."}</span></p>
+      <p className="sl-todo"><Zap size={15}/><span>{!address ? "Connect your wallet to see your progress." : entryDisplay ? "Level completion and rewards follow the current contract requirements." : teamLeft === undefined || directsLeft === undefined ? "On-chain progress is unavailable." : todo.length ? <>To earn <b>{usdt(reward)} USDT</b>, {todo.join(" and ")}.{allocation ? ` ${allocation}.` : ""}</> : "Requirements met. The reward is recorded when the contract processes your position."}</span></p>
     </div>;
 }
 
-function SingleLegTree({ address, directs, currentLevel, line, lineLoading, lineError, originalDisplay }: { address?: Address; directs?: bigint; currentLevel?: number; line?: SingleLegLineData; lineLoading: boolean; lineError: boolean; originalDisplay: boolean }) {
+function SingleLegTree({ address, currentLevel, line, lineLoading, lineError, originalDisplay }: { address?: Address; currentLevel?: number; line?: SingleLegLineData; lineLoading: boolean; lineError: boolean; originalDisplay: boolean }) {
   const levels = useSingleLegLevels();
-  const directValue = Number(directs ?? 0n);
   const done = line?.primaryLevel ?? currentLevel ?? 0;
   const teamValue = done >= 3 ? line?.qualifiedAfter ?? 0 : line?.team ?? 0;
   const shownPosition = line?.primary;
@@ -1617,7 +1619,7 @@ function SingleLegTree({ address, directs, currentLevel, line, lineLoading, line
       <div><span>3</span><b>Earn the level reward</b><p>The contract records the level reward once your basket qualifies.</p></div>
     </div>
 
-    <SingleLegNextLevel address={address} directValue={directValue} line={line} next={levels[done]} originalDisplay={originalDisplay}/>
+    <SingleLegNextLevel address={address} line={line} next={levels[done]} originalDisplay={originalDisplay}/>
 
     <div className="sl-summary">
       <div><small>Levels done</small><b>{done} / 10</b></div>

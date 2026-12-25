@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { keccak256, toHex, type Address } from "viem";
+import { encodeAbiParameters, keccak256, toHex, type Address } from "viem";
 import { usePublicClient, useReadContracts } from "wagmi";
 import { chainId, protocolAddress } from "./config";
 import { protocolAbi } from "./contracts/abi";
@@ -13,6 +13,8 @@ const MAX_TEAM_MEMBERS = 2_000;
 const PAGE = 5_000n;
 const SINGLE_LEG_MEMBERS = [0, 10, 40, 35, 60, 250, 600, 1_000, 1_500, 2_500, 3_700] as const;
 export const singleLegEntriesPerPlacement = (level: number) => level <= 3 ? 1 : level === 4 ? 2 : 3;
+// Main and Re-entry referral credits are packed in the first two bytes of the scheduler word.
+const SINGLE_LEG_SCHEDULER_SLOT = 98n;
 
 /**
  * The 10-level sponsor team read straight from the contract: each level's members come from
@@ -74,6 +76,11 @@ export function useSingleLegLine(address?: Address, limit = 50) {
       const contract = { address: protocolAddress, abi: protocolAbi };
       const blockNumber = await client.getBlockNumber();
       const [primary, primaryLevel, reentry, reentryLevel, line, freshDirects] = await client.readContract({ ...contract, blockNumber, functionName: "singleLegInfo", args: [address] });
+      // After Re-entry opens, singleLegInfo returns Re-entry credits. Read Main credits separately.
+      const mainDirectsRead = reentry ? client.getStorageAt({
+        address: protocolAddress, blockNumber,
+        slot: keccak256(encodeAbiParameters([{ type: "address" }, { type: "uint256" }], [address, SINGLE_LEG_SCHEDULER_SLOT])),
+      }).then(word => word ? Number(BigInt(word) & 0xffn) : undefined).catch(() => undefined) : Number(freshDirects);
       // Level L's member condition is met once the level's cursor has passed the position (contract _sweepLine).
       const levelReads = await client.multicall({ blockNumber, allowFailure: false, contracts: [
         ...Array.from({ length: 10 }, (_, index) => ({ ...contract, functionName: "lineCursor" as const, args: [index + 1] as const })),
@@ -130,9 +137,10 @@ export function useSingleLegLine(address?: Address, limit = 50) {
       const reentryQualifiedAfter = reentryLevel >= 3 ? qualifiedAfterOrder(reentryOrders, reentryLevel) : legacyReentryQualifiedAfter;
       const primaryQualificationPosition = primaryLevel >= 3 ? primaryOrders[primaryLevel - 3] : Number(primary);
       const reentryQualificationPosition = reentryLevel >= 3 ? reentryOrders[reentryLevel - 3] : Number(reentry);
-      const [details, entryDetails] = await Promise.all([
+      const [details, entryDetails, mainDirects] = await Promise.all([
         owners.length ? client.multicall({ blockNumber, allowFailure: false, contracts: owners.map(owner => ({ ...contract, functionName: "getParticipant" as const, args: [owner] as const })) }) : [],
         owners.length ? client.multicall({ blockNumber, allowFailure: false, contracts: owners.map(owner => ({ ...contract, functionName: "singleLegInfo" as const, args: [owner] as const })) }) : [],
+        mainDirectsRead,
       ]);
       const after: LinePosition[] = positions.map((position, index) => ({
         position, address: owners[index], memberId: details[index].id.toString(), reentry: entryDetails[index][2] === BigInt(position),
@@ -140,7 +148,8 @@ export function useSingleLegLine(address?: Address, limit = 50) {
       return {
         primary: Number(primary), primaryLevel: Number(primaryLevel), reentry: Number(reentry), reentryLevel: Number(reentryLevel),
         primaryQualificationPosition, reentryQualificationPosition,
-        line: Number(line), team: Number(line) - Number(primary), reentryTeam: reentry ? Number(line) - Number(reentry) : 0, freshDirects: Number(freshDirects), after,
+        line: Number(line), team: Number(line) - Number(primary), reentryTeam: reentry ? Number(line) - Number(reentry) : 0,
+        mainDirects, freshDirects: Number(freshDirects), after,
         /** metAt[L]: your first position has enough members after it for Level L (index 1–10). */
         metAt: [false, ...Array.from({ length: 10 }, (_, index) => membersMet(Number(primary), index + 1, primaryOrders))],
         qualifiedLevel, qualifiedAfter,

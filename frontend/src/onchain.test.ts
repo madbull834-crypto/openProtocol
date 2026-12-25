@@ -3,7 +3,7 @@ import type { Address } from "viem";
 import { useSingleLegLine } from "./onchain";
 
 const { client, useQuery } = vi.hoisted(() => ({
-  client: { getBlockNumber: vi.fn(), readContract: vi.fn(), multicall: vi.fn() },
+  client: { getBlockNumber: vi.fn(), getStorageAt: vi.fn(), readContract: vi.fn(), multicall: vi.fn() },
   useQuery: vi.fn<(options: { queryFn: (context: { signal: AbortSignal }) => Promise<unknown> }) => unknown>(),
 }));
 
@@ -14,11 +14,11 @@ vi.mock("./config", () => ({ chainId: 97, protocolAddress: "0x000000000000000000
 const member = (id: number) => `0x${id.toString(16).padStart(40, "0")}` as Address;
 const owners = [member(1), member(2), member(3), member(4), member(2), member(6)];
 const lineInfo = new Map([
-  [member(1), [1n, 2, 0n, 0, 30n]],
-  [member(2), [2n, 3, 5n, 2, 30n]],
-  [member(3), [3n, 1, 0n, 0, 30n]],
-  [member(4), [4n, 2, 0n, 0, 30n]],
-  [member(6), [6n, 2, 0n, 0, 30n]],
+  [member(1), [1n, 2, 0n, 0, 30n, 3n]],
+  [member(2), [2n, 3, 5n, 2, 30n, 3n]],
+  [member(3), [3n, 1, 0n, 0, 30n, 1n]],
+  [member(4), [4n, 2, 0n, 0, 30n, 3n]],
+  [member(6), [6n, 2, 0n, 0, 30n, 3n]],
 ]);
 
 describe("Single-Leg progress", () => {
@@ -32,6 +32,7 @@ describe("Single-Leg progress", () => {
     level3Reached = 0n;
     primaryLevel3Order = 0n;
     client.getBlockNumber.mockResolvedValue(100n);
+    client.getStorageAt.mockResolvedValue("0x0307");
     client.readContract.mockImplementation(({ args: [account] }) => lineInfo.get(account));
     client.multicall.mockImplementation(({ blockNumber, contracts }) => {
       expect(blockNumber).toBe(100n);
@@ -74,9 +75,15 @@ describe("Single-Leg progress", () => {
     });
   });
 
-  it("shows Level 4 progress from Level 3 qualification order", async () => {
-    level3Reached = 65n;
+  it("reads Main credits separately from Re-entry without changing the qualified-entry count", async () => {
+    level3Reached = 69n;
     primaryLevel3Order = 5n;
-    expect(await readProgress(2)).toMatchObject({ primaryLevel: 3, qualifiedLevel: 3, qualifiedAfter: 60 });
+    expect(await readProgress(2)).toMatchObject({
+      primaryLevel: 3, qualifiedLevel: 3, qualifiedAfter: 64, mainDirects: 7, freshDirects: 3,
+    });
+    const progress = await useQuery.mock.calls[0][0].queryFn({ signal: new AbortController().signal }) as { metAt: boolean[] };
+    expect(progress.metAt[4]).toBe(false);
+    expect(client.getStorageAt).toHaveBeenCalledWith(expect.objectContaining({ blockNumber: 100n }));
   });
+
 });
